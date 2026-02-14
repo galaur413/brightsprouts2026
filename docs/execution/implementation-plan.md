@@ -1,0 +1,494 @@
+# BrightSprouts - Implementation Plan
+
+## 1. Implementation Strategy
+
+### Key Constraint: Expo Go First, Dev Client Later
+
+- **Phases 0-7**: Must work in Expo Go (no native modules) for fast UI iteration
+  - Use Firebase JS SDK (`firebase` package) instead of `@react-native-firebase/*`
+  - Email-only auth (no social auth SDKs yet)
+  - Mock IAP/subscriptions (no RevenueCat yet)
+  - All Expo SDK packages (expo-av, expo-speech, expo-image, matter-js) work in Expo Go
+- **Phases 8-10**: Switch to Expo Dev Client for native modules
+  - `@react-native-firebase/*`, social auth, RevenueCat, push notifications
+
+### Docker Development Environment
+
+- Full dev container: Node.js 20 + Expo CLI + Firebase emulators
+- `docker compose up` starts everything
+- No local Node/Firebase setup needed
+- Reproducible across all developer machines
+
+---
+
+## 2. Dependency Graph
+
+```
+Phase 0 (Docker + Project Init)
+   |
+Phase 1 (Design System + Theme)
+   |
+   +----------+----------+
+   |                     |
+Phase 2                Phase 6
+(Nav + Screen Shells)  (Backend: Firestore + Cloud Functions)
+   |                     |        ← PARALLEL TRACK
+Phase 3                  |
+(Auth + State)           |
+   |                     |
+Phase 4                  |
+(Physics Engine)         |
+   |                     |
+Phase 5                  |
+(Content Creation)       |
+   |                     |
+   +----------+----------+
+              |
+Phase 7 (Frontend ↔ Backend Integration)  ← JOIN POINT
+   |
+Phase 8 (Native Migration: Dev Client + Social Auth + RevenueCat)
+   |
+Phase 9 (Subscriptions + Parental Controls wiring)
+   |
+Phase 10 (Polish, Accessibility, Performance)
+```
+
+**Critical path**: 0 → 1 → 2 → 3 → 4 → 5 → 7 → 8 → 9 → 10
+**Parallel track**: Phase 6 runs alongside Phases 2-5
+**Expo Go window**: Phases 0-7 (fast UI iteration)
+**Dev Client window**: Phases 8-10 (native features)
+
+---
+
+## 3. Phase Details
+
+### Phase 0: Docker + Expo Project Scaffold
+
+| | |
+|---|---|
+| **Agent** | coder |
+| **Size** | S |
+| **Expo Go** | Yes |
+| **Dependencies** | None |
+
+**Goal**: Reproducible Docker dev environment + initialized Expo TypeScript project
+
+**Deliverables**:
+- `Dockerfile`, `docker-compose.yml`, `.dockerignore`
+- `app.json`, `package.json`, `tsconfig.json`, `babel.config.js`
+- `.eslintrc.js`, `.prettierrc`, `jest.config.js`
+- `src/App.tsx` (minimal entry)
+- `.env.example` (Firebase config template)
+
+**Dependencies to install** (Expo Go-compatible only):
+- `firebase` (JS SDK), `zustand`, `@react-navigation/native`, `@react-navigation/native-stack`
+- `react-native-reanimated`, `react-native-gesture-handler`, `react-native-safe-area-context`, `react-native-screens`
+- `expo-av`, `expo-speech`, `expo-image`, `expo-image-picker`, `expo-image-manipulator`
+- `expo-font`, `expo-splash-screen`, `expo-haptics`, `matter-js`
+- Do NOT install: `@react-native-firebase/*`, `react-native-purchases`, social auth SDKs
+
+**Acceptance Criteria**:
+- [ ] `docker compose up` starts successfully
+- [ ] `npx expo start` launches Metro bundler
+- [ ] App loads in Expo Go on iOS/Android
+- [ ] `npm test` passes
+- [ ] TypeScript compiles without errors
+
+---
+
+### Phase 1: Design System + Shared Components
+
+| | |
+|---|---|
+| **Agent** | mobile-dev |
+| **Size** | M |
+| **Expo Go** | Yes |
+| **Dependencies** | Phase 0 |
+
+**Goal**: Complete visual foundation (colors, typography, spacing) + reusable UI components
+
+**Deliverables**:
+- `src/theme/` — colors.ts, typography.ts, spacing.ts, shadows.ts, index.ts
+- `src/components/ui/` — Button, Card, TextInput, Typography, Avatar, Modal, LoadingSpinner, Icon, SafeAreaWrapper
+- `src/components/layout/` — ScreenContainer, Header
+- `src/screens/DevComponentShowcase.tsx` — visual gallery of all components
+- Tests for Button, TextInput, Typography
+
+**Design Notes**:
+- Warm pastels: cream bg #FAF8F5, soft pink, yellow, teal, green, light blue
+- Playful hand-drawn font (e.g., BubblegumSans)
+- Large touch targets: min 48x48
+- Rounded corners everywhere
+- Use `Pressable` not `TouchableOpacity`
+- Use `expo-image` for all images
+
+**Acceptance Criteria**:
+- [ ] DevComponentShowcase screen renders all components
+- [ ] All components display correctly in Expo Go
+- [ ] Theme values are consistent across all components
+- [ ] Component tests pass
+
+---
+
+### Phase 2: Navigation + All Screen Shells
+
+| | |
+|---|---|
+| **Agent** | mobile-dev |
+| **Size** | M |
+| **Expo Go** | Yes |
+| **Dependencies** | Phase 1 |
+| **Parallel with** | Phase 6 |
+
+**Goal**: Complete navigation graph + placeholder shells for all 11 screens and 5 modals
+
+**Deliverables**:
+- `src/navigation/` — RootNavigator, AuthNavigator, MainNavigator, types.ts
+- `src/screens/` — All 11 screens as shells (screen name + "Next" button)
+- `src/components/modals/` — All 5 modals as shells
+- Fully typed navigation params (no `any` types)
+
+**Navigation Flow**:
+- LoadingScreen → SignUp/LogIn → MainScreen
+- MainScreen → (tap ball) → GamePlayScreen → Celebration → MainScreen
+- MainScreen bottom-left → AgeVerification → CreateGame → AddImageVoiceCue
+- MainScreen bottom-right → AgeVerification → ParentControls
+- ParentControls → EditMyGames → EditGame
+
+**Acceptance Criteria**:
+- [ ] Entire app flow tappable end-to-end
+- [ ] All modals open and dismiss correctly
+- [ ] Back navigation works on every screen
+- [ ] No `any` types in navigation
+- [ ] Deep link structure is valid
+
+---
+
+### Phase 3: Authentication + Zustand State
+
+| | |
+|---|---|
+| **Agent** | coder |
+| **Size** | M |
+| **Expo Go** | Yes |
+| **Dependencies** | Phase 2 |
+| **Parallel with** | Phase 6 |
+
+**Goal**: Email/password auth via Firebase JS SDK + Zustand stores for auth and user state
+
+**Deliverables**:
+- `src/services/firebase/config.ts` — Firebase JS SDK init from env vars
+- `src/services/firebase/auth.ts` — signUp, signIn, signOut, onAuthStateChanged
+- `src/stores/authStore.ts` — user, isAuthenticated, isLoading, actions
+- `src/stores/userProfileStore.ts` — displayName, language, subscription tier
+- `src/hooks/useAuth.ts`, `src/hooks/useAuthGuard.ts`
+- Updated SignUpScreen, LogInScreen, LoadingScreen with real forms + validation
+
+**Acceptance Criteria**:
+- [ ] Sign up with email/password → land on MainScreen
+- [ ] Log in with existing account works
+- [ ] Auth persists across app restart (auto-login)
+- [ ] Sign out returns to LogIn screen
+- [ ] Form validation shows inline errors
+- [ ] Loading states on submit buttons
+
+---
+
+### Phase 4: Main Screen Physics Engine
+
+| | |
+|---|---|
+| **Agent** | mobile-dev |
+| **Size** | L |
+| **Expo Go** | Yes |
+| **Dependencies** | Phase 3 |
+| **Parallel with** | Phase 6 |
+
+**Goal**: Interactive physics-based bouncing ball home screen with Matter.js
+
+**Deliverables**:
+- `src/engine/` — PhysicsEngine.ts, BallBody.ts, CollisionHandler.ts, types.ts
+- `src/components/game/` — PhysicsCanvas, Ball, BallRenderer
+- `src/hooks/usePhysicsEngine.ts`
+- Updated MainScreen with full physics scene
+
+**Physics Configuration**:
+- Gravity: 0.8
+- Ball restitution: 0.7
+- Balls spawn at top and fall with gravity
+- Swipe applies force + haptic feedback
+- Tap navigates to GamePlayScreen
+- Cap at 15-20 rendered balls
+- Pause on screen unfocus
+- Use Matter.Sleeping for settled balls
+
+**Acceptance Criteria**:
+- [ ] 4-8 colorful balls bounce naturally on screen
+- [ ] Tap on ball navigates to GamePlayScreen
+- [ ] Swipe triggers haptic + ball movement
+- [ ] 45+ fps on mid-range device
+- [ ] Physics pauses when app backgrounds
+
+---
+
+### Phase 5: Game Content Creation + Media
+
+| | |
+|---|---|
+| **Agent** | mobile-dev |
+| **Size** | L |
+| **Expo Go** | Yes |
+| **Dependencies** | Phase 4 |
+| **Parallel with** | Phase 6 |
+
+**Goal**: Create/edit games with image picking + audio recording + TTS
+
+**Deliverables**:
+- `src/services/media/` — audioRecorder, audioPlayer, tts, imagePicker
+- `src/stores/gameStore.ts` — games list, CRUD actions (local-only for now)
+- `src/stores/gameCreationStore.ts` — wizard state machine
+- `src/components/game/` — GameGrid, GameTile, AudioRecordButton, ImagePickerButton
+- Updated screens: GamePlayScreen (3x3 grid with audio), CreateGameScreen, AddImageVoiceCueScreen, EditMyGamesScreen, EditGameScreen
+
+**Audio Priority**: Pre-recorded file → User recording → TTS fallback
+**Recording Specs**: AAC .m4a, 44100Hz, mono, max 10s
+
+**Acceptance Criteria**:
+- [ ] Create a game with 9 tiles (each has image + voice cue or label)
+- [ ] Play game: audio prompt plays, correct/incorrect feedback works
+- [ ] Edit existing game (change images, re-record audio)
+- [ ] Delete game with confirmation
+- [ ] Games persist locally across app restarts
+- [ ] TTS plays correctly for all 5 languages
+
+---
+
+### Phase 6: Backend (Firestore + Cloud Functions)
+
+| | |
+|---|---|
+| **Agent** | backend-dev |
+| **Size** | M |
+| **Expo Go** | N/A (backend only) |
+| **Dependencies** | Phase 1 |
+| **Runs parallel with** | Phases 2-5 |
+
+**Goal**: Firestore schema, security rules, and Cloud Functions deployed to emulators
+
+**Deliverables**:
+- `firebase/` — firestore.rules, firebase.json, .firebaserc
+- `firebase/functions/src/` — onCreate (user profile), onDelete (COPPA data purge), syncGame, webhook stub
+- `src/types/` — firestore.ts, game.ts, user.ts (shared TypeScript interfaces)
+- Firestore rules unit tests
+
+**Collections**: users/{userId}, users/{userId}/customGames/{gameId}, gamePacks/{packId}, feedback/{feedbackId}, appConfig/global
+
+**Security Rules**:
+- Users can only read/write their own user document and subcollections
+- gamePacks are read-only for all authenticated users
+- appConfig is read-only for all authenticated users
+- feedback is write-only (users can submit but not read others')
+
+**Acceptance Criteria**:
+- [ ] Firebase emulators start successfully
+- [ ] Security rules unit tests pass
+- [ ] Cloud Functions deploy to emulators
+- [ ] COPPA data purge function deletes all user data
+- [ ] Shared TypeScript types match Firestore schema
+
+---
+
+### Phase 7: Frontend ↔ Backend Integration
+
+| | |
+|---|---|
+| **Agent** | coder |
+| **Size** | L |
+| **Expo Go** | Yes |
+| **Dependencies** | Phase 5 + Phase 6 (join point) |
+
+**Goal**: Connect all frontend state to Firestore. Upload media to Cloud Storage. Real-time sync.
+
+**Deliverables**:
+- `src/services/firebase/firestore.ts` — CRUD for games + user profiles
+- `src/services/firebase/storage.ts` — upload/download images + audio
+- Updated Zustand stores to sync with Firestore (not just local)
+- Updated MainScreen to load real game data from Firestore
+- Updated ParentControlsScreen, AgeVerificationScreen, LanguageSelectionModal
+
+**Acceptance Criteria**:
+- [ ] Games created on device sync to Firestore
+- [ ] Media uploads to Cloud Storage successfully
+- [ ] Data visible on re-login (different device/session)
+- [ ] App works offline with local cache (Firestore offline persistence)
+- [ ] Language selection persists to Firestore
+- [ ] User profile updates sync correctly
+
+---
+
+### Phase 8: Native Migration (Dev Client)
+
+| | |
+|---|---|
+| **Agent** | mobile-dev |
+| **Size** | L |
+| **Expo Go** | **NO** (switches to Dev Client) |
+| **Dependencies** | Phase 7 |
+
+**Goal**: ONE migration phase — swap Firebase JS SDK → native SDK, add social auth + RevenueCat + push notifications
+
+**Deliverables**:
+- `app.config.ts` (dynamic config with config plugins), `eas.json`
+- Migrate `src/services/firebase/*.ts` internals to `@react-native-firebase/*` (same public API surface)
+- Add Google + Apple sign-in to SignUp/LogIn screens
+- `src/services/purchases/revenueCat.ts` — init, offerings, purchase flow
+- `src/stores/subscriptionStore.ts`
+- `src/services/firebase/messaging.ts` — push notification registration
+- Updated StartTrialModal, PlanSelectionModal with real RevenueCat flow
+
+**New Packages**:
+- `@react-native-firebase/*` (app, auth, firestore, storage, messaging, functions)
+- `react-native-purchases`
+- `@react-native-google-signin/google-signin`
+- `expo-apple-authentication`
+
+**Acceptance Criteria**:
+- [ ] App builds via EAS Dev Client (not Expo Go)
+- [ ] Google sign-in works
+- [ ] Apple sign-in works
+- [ ] RevenueCat shows offerings (products configured in dashboard)
+- [ ] Sandbox IAP purchase completes successfully
+- [ ] Push notification token registers
+- [ ] No data loss from Firebase JS → native migration
+- [ ] All existing functionality still works
+
+---
+
+### Phase 9: Subscriptions + Parental Controls Wiring
+
+| | |
+|---|---|
+| **Agent** | coder |
+| **Size** | M |
+| **Expo Go** | No |
+| **Dependencies** | Phase 8 |
+
+**Goal**: Complete subscription gating logic, wire all parent controls, feedback form
+
+**Deliverables**:
+- `src/services/subscription/gating.ts` — feature gating per subscription tier
+- `src/components/game/LockedOverlay.tsx` — lock icon + upgrade prompt
+- Updated FeedbackModal (star rating + text → Firestore)
+- Updated MainScreen (locked balls for premium packs)
+- Updated CreateGameScreen (free tier limit enforcement)
+- Complete ParentControlsScreen (all 8 buttons functional)
+
+**Subscription Tiers**:
+- **Free**: Preloaded packs only, 1 custom game, English only
+- **Trial** (7 days): All features unlocked
+- **Premium**: Unlimited everything
+
+**Acceptance Criteria**:
+- [ ] Free users see lock icons on premium content
+- [ ] Free users limited to 1 custom game (upgrade prompt on 2nd)
+- [ ] Free users see lock on non-English languages
+- [ ] Trial/premium users have full access to everything
+- [ ] Feedback form submits rating + text to Firestore
+- [ ] All 8 parent control buttons are functional
+- [ ] "Manage Subscription" links to native platform settings
+- [ ] "Delete Account" triggers full COPPA data purge
+
+---
+
+### Phase 10: Polish + Accessibility + Performance
+
+| | |
+|---|---|
+| **Agent** | reviewer + mobile-dev |
+| **Size** | M |
+| **Expo Go** | No |
+| **Dependencies** | Phase 9 |
+
+**Goal**: Accessibility audit, performance optimization, animations, splash screen, app icon
+
+**Deliverables**:
+- All screens + components: `accessibilityLabel`, `accessibilityRole`, `accessibilityHint` props
+- Splash screen + app icon assets
+- Performance optimizations: React.memo on list items, useCallback stabilization, physics engine optimization
+- Loading screen entrance animation
+- Ball entrance/exit animations on Main Screen
+- Error boundary component for graceful crash handling
+
+**Acceptance Criteria**:
+- [ ] VoiceOver fully navigable on iOS
+- [ ] TalkBack fully navigable on Android
+- [ ] 45+ fps physics rendering on mid-range devices
+- [ ] < 3 second cold start time
+- [ ] No memory leaks (verified via profiler)
+- [ ] Zero TypeScript errors
+- [ ] Zero ESLint warnings
+- [ ] All unit tests pass
+- [ ] App icon and splash screen display correctly
+
+---
+
+## 4. Execution Summary
+
+| Phase | Name | Agent | Size | Expo Go? | Parallel? |
+|-------|------|-------|------|----------|-----------|
+| 0 | Docker + Scaffold | coder | S | Yes | — |
+| 1 | Design System | mobile-dev | M | Yes | — |
+| 2 | Navigation + Shells | mobile-dev | M | Yes | with Phase 6 |
+| 3 | Auth + State | coder | M | Yes | with Phase 6 |
+| 4 | Physics Engine | mobile-dev | L | Yes | with Phase 6 |
+| 5 | Content Creation | mobile-dev | L | Yes | with Phase 6 |
+| 6 | Backend (Firestore) | backend-dev | M | N/A | with Phases 2-5 |
+| 7 | Integration | coder | L | Yes | — (join point) |
+| 8 | Native Migration | mobile-dev | L | **No** | — |
+| 9 | Subscriptions | coder | M | No | — |
+| 10 | Polish + QA | reviewer + mobile-dev | M | No | — |
+
+---
+
+## 5. Swarm Configuration
+
+```
+Topology: hierarchical (2 parallel tracks)
+Max agents: 3 (coordinator + 1 frontend + 1 backend)
+
+Lead Coordinator
+  |
+  +-- Frontend Track (sequential: Phases 0→1→2→3→4→5→7→8→9→10)
+  |     Agents: mobile-dev, coder
+  |
+  +-- Backend Track (Phase 6, then joins frontend at Phase 7)
+        Agent: backend-dev
+```
+
+---
+
+## 6. Verification Plan
+
+### Per-Phase Verification
+1. `npm test` passes
+2. `npx tsc --noEmit` passes (zero TypeScript errors)
+3. App loads in Expo Go (Phases 0-7) or Dev Client (Phases 8+)
+4. `npm run lint` passes (zero warnings)
+
+### Milestone Verification
+
+| Milestone | Verification |
+|-----------|-------------|
+| Phase 4 complete | FPS benchmark on physical device (target: 45+ fps) |
+| Phase 7 complete | End-to-end: create game → sync to Firestore → visible on another device |
+| Phase 8 complete | All auth providers work. Sandbox IAP purchase completes |
+| Phase 10 complete | Accessibility audit (VoiceOver + TalkBack). Performance profiling. Memory leak check |
+
+### Pre-Submission Checklist
+- [ ] All phases complete with acceptance criteria met
+- [ ] Full E2E test suite passes
+- [ ] Performance benchmarks within targets
+- [ ] Accessibility audit passed
+- [ ] COPPA legal review completed
+- [ ] App Store / Play Store metadata prepared
+- [ ] Privacy policy and terms of service published
