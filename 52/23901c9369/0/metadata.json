@@ -1,0 +1,41 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "5223901c9369",
+  "session_id": "e69bf6dc-7cb6-4d82-a38c-f9ab3db54ba7",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-14T23:03:17.902619Z",
+  "branch": "master",
+  "checkpoints_count": 5,
+  "files_touched": [
+    "assets/images/background.png",
+    "src/components/layout/Header.tsx",
+    "src/components/layout/ScreenContainer.tsx",
+    "src/components/main-screen/PhysicsCanvas.tsx",
+    "src/components/ui/SafeAreaWrapper.tsx",
+    "src/navigation/AuthNavigator.tsx",
+    "src/navigation/MainNavigator.tsx",
+    "src/screens/LoadingScreen.tsx",
+    "src/theme/colors.ts"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "00649b2c-3755-404a-a179-5fe98c02d886",
+  "checkpoint_transcript_start": 1097,
+  "transcript_lines_at_start": 1097,
+  "token_usage": {
+    "input_tokens": 55,
+    "cache_creation_tokens": 45153,
+    "cache_read_tokens": 4194289,
+    "output_tokens": 1659,
+    "api_call_count": 37
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-14T23:03:16.202298Z",
+    "agent_lines": 3,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 3,
+    "agent_percentage": 100
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/e69bf6dc-7cb6-4d82-a38c-f9ab3db54ba7.jsonl"
+}
