@@ -5,7 +5,6 @@ import { colors } from '../../theme';
 
 interface ScreenContainerProps {
   children: React.ReactNode;
-  backgroundColor?: string;
   edges?: Array<'top' | 'bottom' | 'left' | 'right'>;
   scrollable?: boolean;
   style?: ViewStyle;
@@ -15,7 +14,6 @@ interface ScreenContainerProps {
 
 export const ScreenContainer: React.FC<ScreenContainerProps> = ({
   children,
-  backgroundColor = colors.background,
   edges = ['top', 'bottom', 'left', 'right'],
   scrollable = false,
   style,
@@ -37,7 +35,7 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
 
   return (
     <SafeAreaView
-      style={[styles.container, { backgroundColor }, style]}
+      style={[styles.container, { backgroundColor: colors.background }, style]}
       edges={edges}
       testID={testID}
     >

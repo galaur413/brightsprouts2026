@@ -33,9 +33,9 @@ export const LoadingScreen: React.FC<RootScreenProps<'Loading'>> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.background,
     padding: spacing.lg,
   },
   spinnerContainer: {
