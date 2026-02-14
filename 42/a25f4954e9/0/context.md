@@ -1,0 +1,317 @@
+# Session Context
+
+## User Prompts
+
+### Prompt 1
+
+Implement the following plan:
+
+# Save Product Documents to docs/product/
+
+## Context
+
+The BrightSprouts project has a complete PRD (from PDF), architecture plan, and implementation plan that were developed in a previous session but never saved to the repo. The user needs these stored in `docs/product/` so they persist as project reference documents.
+
+## Plan
+
+Create `docs/product/` directory with 3 files:
+
+### File 1: `docs/product/PRD.md`
+Transcribe the full PRD from the original "BrightSprout ...
+
+### Prompt 2
+
+List all installed skills
+
+### Prompt 3
+
+please implement the plan and build the app using agents and swarm according to the plan
+
+### Prompt 4
+
+<task-notification>
+<task-id>ac20b38</task-id>
+<status>completed</status>
+<summary>Agent "Phase 0: Docker + Expo scaffold" completed</summary>
+<result>Both Bash and Write permissions are currently denied. These tools are essential to complete your task. Here is what I need to do and why:
+
+## What I need permission for:
+
+### Write tool (file creation)
+I need to create approximately 30+ files:
+- **package.json** - Defines all project dependencies
+- **app.json** - Expo configuration
+- **tsconfig.js...
+
+### Prompt 5
+
+<teammate-message teammate_id="team-lead" summary="Phase 1 design system complete: 20 files, 7 tests pass">
+Phase 1 design system and shared UI components are complete. All files compile with zero TypeScript errors in src/ and all 7 Button tests pass.
+
+## Files Created (20 total)
+
+### Theme Files (5 files) - src/theme/
+- `colors.ts` - Full color palette (backgrounds, primary/secondary/accent/tertiary, semantic colors, game-specific, ball colors)
+- `typography.ts` - Font families, sizes (xs-hero)...
+
+### Prompt 6
+
+<task-notification>
+<task-id>ac3498f</task-id>
+<status>completed</status>
+<summary>Agent "Phase 1: Design System + Components" completed</summary>
+<result>The design system and shared UI components are complete. Here is a summary of everything created.
+
+## Files Created (20 total)
+
+### Theme Files (5 files) -- `/Users/garrett/Documents/claudeprojects/brightsprouts/src/theme/`
+
+| File | Purpose |
+|------|---------|
+| `colors.ts` | Full color palette: backgrounds, primary/secondary/accent/tertiary...
+
+### Prompt 7
+
+<task-notification>
+<task-id>a62628d</task-id>
+<status>completed</status>
+<summary>Agent "Phase 6: Backend Firestore + Functions" completed</summary>
+<result>All files are in place. Here is a summary of everything created.
+
+---
+
+## Phase 6 Backend -- Complete
+
+### Files Created
+
+#### Firebase Configuration (under `/Users/garrett/Documents/claudeprojects/brightsprouts/firebase/`)
+
+| File | Purpose |
+|------|---------|
+| `firebase.json` | Firebase project config: Firestore, Functions, Storage, Emu...
+
+### Prompt 8
+
+<task-notification>
+<task-id>a774fa2</task-id>
+<status>completed</status>
+<summary>Agent "Phase 2: Navigation + Screen Shells" completed</summary>
+<result>All source files pass TypeScript type checking with zero errors. Here is a summary of everything created.
+
+---
+
+## Phase 2 Complete: Navigation Graph + Screen/Modal Shells
+
+### Files Created (22 total)
+
+#### Navigation Layer (5 files in `/Users/garrett/Documents/claudeprojects/brightsprouts/src/navigation/`)
+
+- **`types.ts`** -- All navigation...
+
+### Prompt 9
+
+<teammate-message teammate_id="team-lead" summary="Phase 3 complete: auth implementation with zero TS errors">
+Phase 3 implementation is complete. All files pass TypeScript checking with zero errors in src/.
+
+Here is a summary of all files created and modified:
+
+## New Files Created (8 files)
+
+### 1. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/config/firebase.ts`
+Firebase JS SDK initialization with `initializeApp`, `initializeAuth` (with AsyncStorage persistence via `getReactNativ...
+
+### Prompt 10
+
+<task-notification>
+<task-id>a701da5</task-id>
+<status>completed</status>
+<summary>Agent "Phase 3: Auth + Zustand State" completed</summary>
+<result>Phase 3 is complete. Here is a summary of everything implemented:
+
+## Files Created
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/config/firebase.ts`** -- Firebase JS SDK initialization with `initializeAuth` using `getReactNativePersistence(AsyncStorage)` for persistence, plus Firestore and Storage exports. All config from `EXPO_PUBL...
+
+### Prompt 11
+
+<teammate-message teammate_id="team-lead" summary="Phase 4 complete - all files pass TypeScript">
+Phase 4 is complete. All files pass TypeScript type checking (zero errors in Phase 4 files; only pre-existing test runner type errors in tests/unit/).
+
+Here is a summary of all files created/modified:
+
+## New Files Created
+
+### Engine Layer (src/engine/)
+1. **src/engine/types.ts** - BallConfig, PhysicsConfig, WallBounds, BallPosition interfaces and DEFAULT_PHYSICS_CONFIG constant
+2. **src/engine/Phy...
+
+### Prompt 12
+
+<task-notification>
+<task-id>a36c359</task-id>
+<status>completed</status>
+<summary>Agent "Phase 4: Physics Engine MainScreen" completed</summary>
+<result>Phase 4 is complete. Here is a summary of everything built:
+
+## Files Created
+
+### Engine Layer (`/Users/garrett/Documents/claudeprojects/brightsprouts/src/engine/`)
+
+**`src/engine/types.ts`** - Core type definitions:
+- `BallConfig` - id, label, radius, color, imageUrl, gameId, packType, isPremium
+- `PhysicsConfig` - gravity (0.8), restitution ...
+
+### Prompt 13
+
+as we make decisions and changes please update our saved documents so we can reference in the future
+
+### Prompt 14
+
+<task-notification>
+<task-id>a70d981</task-id>
+<status>completed</status>
+<summary>Agent "Phase 5: Game Content Creation + Media" completed</summary>
+<result>All files are in place. Here is a summary of everything built for Phase 5.
+
+---
+
+## Phase 5 Complete -- Game Content Creation System + Game Play
+
+### New Files Created (13 files)
+
+**Media Services** (`/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/media/`):
+
+1. **`audioRecorder.ts`** -- Wraps expo-av Recording API with `...
+
+### Prompt 15
+
+should we pause for UI testing after phase 7 and before phase 8?
+
+### Prompt 16
+
+run `npx tsc --noEmit` and `npm test` as a verification step once phase 7 is complete
+
+### Prompt 17
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically analyze the entire conversation:
+
+1. The user started by asking to implement a detailed plan to save product documents to docs/product/
+2. I created 3 product docs (PRD.md, architecture.md, implementation-plan.md) and .gitignore
+3. User then requested different directory structure: PRD in docs/product/, architect...
+
+### Prompt 18
+
+<teammate-message teammate_id="team-lead" summary="Phase 7 complete - all files created and modified">
+Phase 7 (JOIN POINT) implementation is complete. Zero TypeScript errors in source files. Here is a summary of everything created and modified:
+
+## NEW FILES CREATED (4 services + 1 hook)
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/firebase/firestoreService.ts`
+Full Firestore CRUD using Firebase JS SDK:
+- **User Profile**: createUserProfile, getUserProfile, updateUse...
+
+### Prompt 19
+
+<task-notification>
+<task-id>aa8e3c3</task-id>
+<status>completed</status>
+<summary>Agent "Phase 7: Frontend-Backend Integration" completed</summary>
+<result>Phase 7 implementation is complete. Here is a summary of all changes:
+
+---
+
+## NEW FILES CREATED (5 files)
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/firebase/firestoreService.ts`**
+Firestore CRUD using Firebase JS SDK (`firebase/firestore`):
+- User Profile: `createUserProfile`, `getUserProfile`, `updateUserProfil...
+
+### Prompt 20
+
+i got the following error when scanning the QR code on my ioS device in expo. see attached image
+
+### Prompt 21
+
+[Image: source: /Users/garrett/Downloads/Screenshot 2026-02-13 at 10.19.27 PM.png]
+
+### Prompt 22
+
+error when loading expo go [runtime not ready]: FirebaseError: Firebase: Error (auth/invalid-api-key).
+
+createErrorInternal
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:190211:45
+_assert
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:190218:31
+anonymous
+    &platform=ios&dev=tr...
+
+### Prompt 23
+
+Option 2 — skip Firebase for now, just test UI
+
+### Prompt 24
+
+new error when loading expo
+
+### Prompt 25
+
+[Image: source: /Users/garrett/Downloads/Screenshot 2026-02-13 at 10.29.59 PM.png]
+
+### Prompt 26
+
+ok, the app loaded but crashes as soon as i tap the screen
+
+### Prompt 27
+
+do i need to clear the build and re run expo?
+
+### Prompt 28
+
+ok, the app loaded. A couple of issues 1) on the main screan we need to add padding so the balls can't rest near the edges of the screen so the user doesn't accidentally tap or swipe off the app 2) on the main screen, the "+" icon and "settings" icon get in the way of the resting spot of the balls, lets move the icons to the top of the screen 3) i was trying to create a game and when i went to make a game tile and use my camera to take a picture nothing happened, the camera app never opened
+
+### Prompt 29
+
+can the walls just not be penetrable?
+
+### Prompt 30
+
+issues 1) the balls hardly move and there is little to no velocity when interactive with them 2) the icons moved to the top need to be spread out and evenly spaced like they were previously on the bottom, they also should be further down on the screen to not overlap with ios device elements like the charge and wireless icons
+
+### Prompt 31
+
+i go to create a game, I select add cover image, then "take photo" and nothing happens. Should some sort of error logging be added to help diagnose?
+
+### Prompt 32
+
+it didn't work, logs are "WARN  [expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality.
+ LOG  [ImagePicker] Opening camera...
+ LOG  [imagePicker] Requesting camera permission...
+ LOG  [imagePicker] Camera permission status: granted
+ LOG  [imagePicker] Launching camera...
+ LOG  [ImagePicker] Opening camera...
+ LOG  [imagePicker] Requesting camera permission...
+ LOG  [imagePicker] Camera permission ...
+
+### Prompt 33
+
+taking photos works now, going back to the main screen and the balls that the user can move around. When one ball is interacted with and starts moving, when you tap and swipe on another it's very hard to get any movement out of the second ball
+
+### Prompt 34
+
+i want to be able to interact with multiple balls at once, right now it's very hard i can only interact with one at once
+
+### Prompt 35
+
+that helped, can we give more acceleration to the balls when the user swipes
+
+### Prompt 36
+
+increase it more
+
+### Prompt 37
+
+ok lets save and note our progress and push it to git, I have more UI tweaks to do, what is the best way to give you UI direction and mock ups?
+
