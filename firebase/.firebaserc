@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "brightsprouts-dev",
+    "staging": "brightsprouts-staging",
+    "production": "brightsprouts-prod"
+  }
+}

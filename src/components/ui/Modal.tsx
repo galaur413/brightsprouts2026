@@ -1,0 +1,121 @@
+import React, { useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  Modal as RNModal,
+  Animated,
+  Dimensions,
+} from 'react-native';
+import { colors, spacing, borderRadius, typography, shadows } from '../../theme';
+
+interface ModalProps {
+  visible: boolean;
+  onClose: () => void;
+  title?: string;
+  children: React.ReactNode;
+  testID?: string;
+}
+
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+export const Modal: React.FC<ModalProps> = ({
+  visible,
+  onClose,
+  title,
+  children,
+  testID,
+}) => {
+  const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+
+  useEffect(() => {
+    if (visible) {
+      Animated.spring(slideAnim, {
+        toValue: 0,
+        useNativeDriver: true,
+        damping: 20,
+        stiffness: 150,
+      }).start();
+    } else {
+      Animated.timing(slideAnim, {
+        toValue: SCREEN_HEIGHT,
+        duration: 250,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [visible, slideAnim]);
+
+  return (
+    <RNModal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      testID={testID}
+    >
+      <View style={styles.overlay}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={onClose}
+          accessibilityLabel="Close modal"
+          accessibilityRole="button"
+        />
+        <Animated.View
+          style={[
+            styles.content,
+            { transform: [{ translateY: slideAnim }] },
+          ]}
+        >
+          <View style={styles.handle} />
+          {title && (
+            <Text
+              style={styles.title}
+              accessibilityRole="header"
+            >
+              {title}
+            </Text>
+          )}
+          <View style={styles.body}>{children}</View>
+        </Animated.View>
+      </View>
+    </RNModal>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  content: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: borderRadius.xl,
+    borderTopRightRadius: borderRadius.xl,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xxl,
+    paddingTop: spacing.md,
+    maxHeight: SCREEN_HEIGHT * 0.85,
+    ...shadows.lg,
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginBottom: spacing.md,
+  },
+  title: {
+    ...typography.h2,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+  },
+  body: {
+    paddingBottom: spacing.md,
+  },
+});

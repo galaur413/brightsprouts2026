@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "BrightSprouts",
+    "slug": "brightsprouts",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "brightsprouts",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FAF8F5"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.brightsprouts.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#FAF8F5"
+      },
+      "package": "com.brightsprouts.app"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-splash-screen",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "BrightSprouts needs camera access so you can take photos for your custom games.",
+          "photosPermission": "BrightSprouts needs photo access so you can pick images for your custom games."
+        }
+      ]
+    ]
+  }
+}

@@ -55,9 +55,15 @@ yarn-error.log*
 tmp/
 temp/
 
-# Claude Flow
+# Claude Flow / Claude Code
+.claude/
 .claude-flow/
 .swarm/
 .entire/
 .agents/
 .cursor/
+.mcp.json
+
+# Firebase compiled output
+firebase/functions/lib/
+firebase/functions/node_modules/
