@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
+import { Audio } from 'expo-av';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { Header } from '../components/layout/Header';
 import { Typography } from '../components/ui/Typography';
+import { Icon } from '../components/ui/Icon';
 import { GameGrid } from '../components/game/GameGrid';
 import { CelebrationOverlay } from '../components/game/CelebrationOverlay';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
+import { fontFamilies } from '../theme/typography';
 import { useGameStore } from '../stores/gameStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { audioPlayer, ttsService } from '../services/media';
@@ -93,6 +95,11 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
 
   useEffect(() => {
     mountedRef.current = true;
+    // Reset audio mode to playback (recording screen may have left it in record mode)
+    Audio.setAudioModeAsync({
+      allowsRecordingIOS: false,
+      playsInSilentModeIOS: true,
+    }).catch(() => {});
     initializeGame();
     return () => {
       mountedRef.current = false;
@@ -228,29 +235,24 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
     navigation.navigate('MainScreen');
   }, [navigation]);
 
+  const tileCount = shuffledTiles.length as 4 | 6 | 9;
+
   const currentTarget =
     targetOrder.length > 0 && currentTargetIdx < targetOrder.length
       ? shuffledTiles[targetOrder[currentTargetIdx]]
       : null;
 
-  const progress =
-    targetOrder.length > 0
-      ? `${Math.min(currentTargetIdx + 1, targetOrder.length)} / ${targetOrder.length}`
-      : '';
+  const handleBack = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    ttsService.stop();
+    audioPlayer.cleanup();
+    navigation.goBack();
+  }, [navigation]);
 
   return (
-    <ScreenContainer testID="game-play-screen">
-      <Header
-        title={gameName || 'Game Play'}
-        showBack
-        onBack={() => {
-          ttsService.stop();
-          audioPlayer.cleanup();
-          navigation.goBack();
-        }}
-      />
+    <ScreenContainer testID="game-play-screen" edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.content}>
-        {currentTarget && !showCelebration && (
+        {currentTarget && !showCelebration && packType === 'bundled' && (
           <View style={styles.promptContainer}>
             <Typography
               variant="h2"
@@ -258,14 +260,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
               align="center"
               style={styles.promptText}
             >
-              Find: {currentTarget.label}
-            </Typography>
-            <Typography
-              variant="caption"
-              color={colors.textLight}
-              align="center"
-            >
-              {progress}
+              {currentTarget.label}
             </Typography>
           </View>
         )}
@@ -277,21 +272,20 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
             highlightedIndex={highlightedIndex}
             highlightColor={highlightColor}
             disabled={isProcessing || showCelebration}
+            tileCount={tileCount || undefined}
           />
         </View>
-
-        {currentTarget && !showCelebration && (
-          <View style={styles.replayContainer}>
-            <Typography
-              variant="caption"
-              color={colors.textSecondary}
-              align="center"
-            >
-              Tap the right picture!
-            </Typography>
-          </View>
-        )}
       </View>
+
+      {/* Back button - bottom left */}
+      <Pressable
+        onPress={handleBack}
+        style={styles.backButton}
+        accessibilityLabel="Go back"
+        accessibilityRole="button"
+      >
+        <Icon name="back" size={28} color="#8ECFC0" />
+      </Pressable>
 
       <CelebrationOverlay
         visible={showCelebration}
@@ -320,7 +314,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  replayContainer: {
-    marginTop: spacing.lg,
+  backButton: {
+    position: 'absolute',
+    bottom: 30,
+    left: spacing.lg,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

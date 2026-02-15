@@ -248,13 +248,21 @@ Phase 10 (Polish, Accessibility, Performance)
 - `src/stores/gameStore.ts` — games list, CRUD actions (local-only for now)
 - `src/stores/gameCreationStore.ts` — wizard state machine
 - `src/components/game/` — GameGrid, GameTile, AudioRecordButton, ImagePickerButton
-- Updated screens: GamePlayScreen (3x3 grid with audio), CreateGameScreen, AddImageVoiceCueScreen, EditMyGamesScreen, EditGameScreen
+- Updated screens: GamePlayScreen (dynamic grid with audio), CreateGameScreen, AddImageVoiceCueScreen, EditMyGamesScreen, EditGameScreen
 
 **Audio Priority**: Pre-recorded file → User recording → TTS fallback
-**Recording Specs**: AAC .m4a, 44100Hz, mono, max 10s
+**Recording Specs**: AAC .aac, 44100Hz, mono, max 3s (hold-to-record)
+
+**GamePlayScreen UI**:
+- Bundled packs: shows tile label text (e.g., "giraffe") above grid + TTS audio cue
+- Custom games: no text label shown, audio-only cues from user recordings
+- Dynamic tile sizing: 4 tiles (140px, 2-col), 6 tiles (130px, 2-col), 9 tiles (96px, 3-col)
+- Removed: Header, progress counter, "Tap the right picture!" hint
+- Back button: teal arrow icon, bottom-left corner
+- Audio mode reset on mount (fixes playback after recording screen)
 
 **Acceptance Criteria**:
-- [ ] Create a game with 9 tiles (each has image + voice cue or label)
+- [ ] Create a game with 4, 6, or 9 tiles (each has image + voice recording)
 - [ ] Play game: audio prompt plays, correct/incorrect feedback works
 - [ ] Edit existing game (change images, re-record audio)
 - [ ] Delete game with confirmation

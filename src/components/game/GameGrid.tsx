@@ -14,6 +14,7 @@ interface GameGridProps {
   highlightedIndex: number | null;
   highlightColor: 'green' | 'red' | null;
   disabled: boolean;
+  tileCount?: number;
 }
 
 export const GameGrid: React.FC<GameGridProps> = ({
@@ -22,9 +23,15 @@ export const GameGrid: React.FC<GameGridProps> = ({
   highlightedIndex,
   highlightColor,
   disabled,
+  tileCount,
 }) => {
+  const count = tileCount ?? tiles.length;
+  const tileSize = count <= 4 ? 140 : count <= 6 ? 130 : 96;
+  const columns = count <= 6 ? 2 : 3;
+  const gap = 12;
+
   return (
-    <View style={styles.grid}>
+    <View style={[styles.grid, { maxWidth: columns * tileSize + gap * (columns + 1), gap }]}>
       {tiles.map((tile, displayIndex) => (
         <GameTile
           key={`${tile.originalIndex}-${displayIndex}`}
@@ -36,6 +43,7 @@ export const GameGrid: React.FC<GameGridProps> = ({
           }
           onPress={() => onTilePress(displayIndex)}
           disabled={disabled}
+          size={tileSize}
         />
       ))}
     </View>

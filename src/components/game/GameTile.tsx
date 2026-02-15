@@ -17,6 +17,7 @@ interface GameTileProps {
   highlightColor: 'green' | 'red' | null;
   onPress: () => void;
   disabled: boolean;
+  size?: number;
 }
 
 export const GameTile: React.FC<GameTileProps> = ({
@@ -26,6 +27,7 @@ export const GameTile: React.FC<GameTileProps> = ({
   highlightColor,
   onPress,
   disabled,
+  size = 96,
 }) => {
   const shakeAnim = useRef(new Animated.Value(0)).current;
   const borderAnim = useRef(new Animated.Value(0)).current;
@@ -118,6 +120,8 @@ export const GameTile: React.FC<GameTileProps> = ({
           style={[
             styles.container,
             {
+              width: size,
+              height: size,
               borderColor: borderColorAnimated,
               borderWidth: borderWidthAnimated,
               backgroundColor: imageUri ? colors.surface : bgColor,
@@ -154,8 +158,6 @@ const styles = StyleSheet.create({
     margin: spacing.xs,
   },
   container: {
-    width: 96,
-    height: 96,
     borderRadius: borderRadius.md,
     overflow: 'hidden',
     alignItems: 'center',
