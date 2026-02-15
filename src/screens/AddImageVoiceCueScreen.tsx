@@ -222,6 +222,10 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     }
   }, [tiles, navigation]);
 
+  // Dynamic tile sizing: 2 columns for 4/6, 3 columns for 9
+  const gridColumns = tileCount === 9 ? 3 : 2;
+  const tileSize = tileCount === 9 ? 100 : tileCount === 6 ? 130 : 140;
+
   return (
     <ScreenContainer testID="add-image-voice-cue-screen" edges={['top', 'left', 'right', 'bottom']}>
       {/* Title section */}
@@ -262,13 +266,13 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
                   tileCount === count && styles.tileCountTextSelected,
                 ]}
               >
-                {count} Tiles
+                {count} TILES
               </Text>
             </Pressable>
           ))}
         </View>
 
-        <View style={styles.tileGrid}>
+        <View style={[styles.tileGrid, { maxWidth: gridColumns * tileSize + spacing.md * (gridColumns + 1) }]}>
           {tiles.map((tile, index) => {
             const hasImage = !!tile.imageUri;
             const hasAudioOrLabel = !!(tile.audioUri || tile.label.trim());
@@ -288,6 +292,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
                 <View
                   style={[
                     styles.tile,
+                    { width: tileSize, height: tileSize },
                     isTileComplete && styles.tileComplete,
                   ]}
                 >
@@ -452,8 +457,6 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   );
 };
 
-const TILE_SIZE = 100;
-
 const styles = StyleSheet.create({
   titleSection: {
     paddingHorizontal: spacing.lg,
@@ -520,11 +523,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: spacing.md,
-    maxWidth: TILE_SIZE * 3 + spacing.md * 4,
   },
   tile: {
-    width: TILE_SIZE,
-    height: TILE_SIZE,
     borderRadius: 16,
     backgroundColor: colors.surface,
     overflow: 'hidden',
