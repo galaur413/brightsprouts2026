@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing, typography, touchTargets } from '../../theme';
 import { Icon } from '../ui/Icon';
 
@@ -23,7 +24,10 @@ export const Header: React.FC<HeaderProps> = ({
       <View style={styles.leftSlot}>
         {showBack && onBack && (
           <Pressable
-            onPress={onBack}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              onBack!();
+            }}
             style={styles.backButton}
             accessibilityLabel="Go back"
             accessibilityRole="button"

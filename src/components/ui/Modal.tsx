@@ -8,6 +8,7 @@ import {
   Animated,
   Dimensions,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing, borderRadius, typography, shadows } from '../../theme';
 
 interface ModalProps {
@@ -57,7 +58,10 @@ export const Modal: React.FC<ModalProps> = ({
       <View style={styles.overlay}>
         <Pressable
           style={styles.backdrop}
-          onPress={onClose}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            onClose();
+          }}
           accessibilityLabel="Close modal"
           accessibilityRole="button"
         />

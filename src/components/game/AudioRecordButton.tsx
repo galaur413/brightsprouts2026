@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Pressable, StyleSheet, Animated } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { Icon } from '../ui/Icon';
 import { Typography } from '../ui/Typography';
 import { colors, spacing, borderRadius } from '../../theme';
@@ -66,6 +67,7 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
   }, [recordState, pulseAnim]);
 
   const handlePress = useCallback(async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     if (recordState === 'idle') {
       try {
         await audioRecorder.startRecording();
@@ -98,6 +100,7 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
   }, [recordState, audioUri, isPlayingBack, onRecordingComplete]);
 
   const handleReRecord = useCallback(async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     await audioPlayer.stopSound();
     setIsPlayingBack(false);
     onClear();

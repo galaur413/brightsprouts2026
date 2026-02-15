@@ -5,6 +5,7 @@ import { Header } from '../components/layout/Header';
 import { Button } from '../components/ui/Button';
 import { TextInput } from '../components/ui/TextInput';
 import { Typography } from '../components/ui/Typography';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
 import { useAuthStore } from '../stores/authStore';
 import {
@@ -156,7 +157,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ navigation }) => {
           </Button>
 
           <Pressable
-            onPress={handleGoToLogIn}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              handleGoToLogIn();
+            }}
             accessibilityLabel="Go to log in"
             accessibilityRole="link"
             style={styles.linkContainer}

@@ -5,6 +5,7 @@ import { Header } from '../components/layout/Header';
 import { Typography } from '../components/ui/Typography';
 import { GameGrid } from '../components/game/GameGrid';
 import { CelebrationOverlay } from '../components/game/CelebrationOverlay';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
 import { useGameStore } from '../stores/gameStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
@@ -169,6 +170,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
 
       if (displayIndex === targetDisplayIndex) {
         // Correct
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         setIsProcessing(true);
         setHighlightedIndex(displayIndex);
         setHighlightColor('green');
@@ -189,6 +191,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
         }, 800);
       } else {
         // Incorrect
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
         setIsProcessing(true);
         setHighlightedIndex(displayIndex);
         setHighlightColor('red');

@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { Typography } from '../components/ui/Typography';
 import { Card } from '../components/ui/Card';
 import { Icon } from '../components/ui/Icon';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing, borderRadius } from '../theme';
 import { useGameStore } from '../stores/gameStore';
 import type { MainScreenProps } from '../navigation/types';
@@ -55,7 +56,10 @@ export const EditMyGamesScreen: React.FC<MainScreenProps<'EditMyGames'>> = ({
   const renderGameItem = useCallback(
     ({ item }: { item: CustomGame }) => (
       <Pressable
-        onPress={() => handleEditGame(item.id)}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          handleEditGame(item.id);
+        }}
         accessibilityLabel={`Edit ${item.name}`}
         accessibilityRole="button"
         style={({ pressed }) => [pressed && styles.itemPressed]}
@@ -87,7 +91,10 @@ export const EditMyGamesScreen: React.FC<MainScreenProps<'EditMyGames'>> = ({
               </Typography>
             </View>
             <Pressable
-              onPress={() => handleDeleteGame(item.id, item.name)}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                handleDeleteGame(item.id, item.name);
+              }}
               accessibilityLabel={`Delete ${item.name}`}
               accessibilityRole="button"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -140,7 +147,10 @@ export const EditMyGamesScreen: React.FC<MainScreenProps<'EditMyGames'>> = ({
         rightAction={
           customGames.length > 0 ? (
             <Pressable
-              onPress={handleCreateNew}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                handleCreateNew();
+              }}
               accessibilityLabel="Create new game"
               accessibilityRole="button"
             >

@@ -10,6 +10,7 @@ import { Modal } from '../components/ui/Modal';
 import { Icon } from '../components/ui/Icon';
 import { AudioRecordButton } from '../components/game/AudioRecordButton';
 import { ImagePickerButton } from '../components/game/ImagePickerButton';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing, borderRadius } from '../theme';
 import { useGameStore } from '../stores/gameStore';
 import type { MainScreenProps } from '../navigation/types';
@@ -247,7 +248,10 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
             return (
               <Pressable
                 key={tile.index}
-                onPress={() => handleTilePress(tile.index)}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                  handleTilePress(tile.index);
+                }}
                 accessibilityLabel={`Tile ${tile.index + 1}`}
                 accessibilityRole="button"
                 style={({ pressed }) => [pressed && styles.tilePressed]}

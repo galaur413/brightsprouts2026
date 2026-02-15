@@ -14,7 +14,9 @@
 | **Audio** | expo-av | Recording voice cues + playing audio files |
 | **Images** | expo-image + expo-image-manipulator | High-perf display with caching + client-side compression before upload |
 | **Storage** | Cloud sync from day one | Firestore offline persistence + file system cache for media |
-| **Game Packs** | 2-3 bundled in app, rest on-demand | Fast first experience, small app size |
+| **Haptics** | expo-haptics | Tactile feedback on every interaction: buttons, tiles, keyboard, celebrations |
+| **Fonts** | SuperbusyActivity (Regular, Text, Outline) | Custom playful hand-drawn typeface for all UI text |
+| **Game Packs** | 8 bundled in app (4 free, 4 premium), custom user-created | Fast first experience with themed icon balls |
 
 ---
 
@@ -25,11 +27,11 @@ brightsprouts/
 ├── app.json / eas.json / tsconfig.json / babel.config.js
 ├── firestore.rules / firestore.indexes.json
 ├── assets/
-│   ├── fonts/                         # Playful hand-drawn font (e.g. BubblegumSans)
+│   ├── fonts/                         # SuperbusyActivity-Regular, Text, Outline
 │   ├── images/                        # Logo, splash, icons
 │   ├── audio/                         # Loading screen giggle sound
-│   └── game-packs/                    # Bundled packs (animals, colors, foods)
-│       └── {pack}/manifest.json + images/ + audio/
+│   └── game-packs/                    # 8 bundled packs with icon images
+│       └── icons/                    # lady_bug, monkey, broccoli, mountain, banana, fish, pig, car
 ├── src/
 │   ├── navigation/                    # React Navigation setup
 │   │   ├── RootNavigator.tsx

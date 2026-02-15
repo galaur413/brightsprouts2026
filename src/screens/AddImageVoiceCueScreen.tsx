@@ -10,6 +10,7 @@ import { Modal } from '../components/ui/Modal';
 import { Icon } from '../components/ui/Icon';
 import { AudioRecordButton } from '../components/game/AudioRecordButton';
 import { ImagePickerButton } from '../components/game/ImagePickerButton';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing, borderRadius } from '../theme';
 import { useGameCreationStore } from '../stores/gameCreationStore';
 import { useGameStore } from '../stores/gameStore';
@@ -146,7 +147,10 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
             return (
               <Pressable
                 key={index}
-                onPress={() => handleTilePress(index)}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                  handleTilePress(index);
+                }}
                 accessibilityLabel={`Tile ${index + 1}${isTileComplete ? ', complete' : ''}`}
                 accessibilityRole="button"
                 style={({ pressed }) => [pressed && styles.tilePressed]}

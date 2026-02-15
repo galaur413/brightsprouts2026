@@ -6,6 +6,7 @@ import {
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
+import * as Haptics from 'expo-haptics';
 import { Typography } from '../ui/Typography';
 import { colors, borderRadius, spacing } from '../../theme';
 
@@ -104,7 +105,10 @@ export const GameTile: React.FC<GameTileProps> = ({
       ]}
     >
       <Pressable
-        onPress={onPress}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          onPress();
+        }}
         disabled={disabled}
         accessibilityLabel={label}
         accessibilityRole="button"

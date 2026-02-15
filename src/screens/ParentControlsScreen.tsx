@@ -5,6 +5,7 @@ import { Header } from '../components/layout/Header';
 import { Typography } from '../components/ui/Typography';
 import { Icon } from '../components/ui/Icon';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing, borderRadius, touchTargets } from '../theme';
 import { useAuthStore } from '../stores/authStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
@@ -38,7 +39,10 @@ const MenuItem: React.FC<MenuItemProps> = ({
   accessibilityLabel,
 }) => (
   <Pressable
-    onPress={onPress}
+    onPress={() => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      onPress();
+    }}
     accessibilityLabel={accessibilityLabel}
     accessibilityRole="button"
     style={({ pressed }) => [
@@ -247,7 +251,10 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
           ) : (
             <>
               <Pressable
-                onPress={handleSignOut}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                  handleSignOut();
+                }}
                 accessibilityLabel="Sign out"
                 accessibilityRole="button"
                 style={({ pressed }) => [
@@ -260,7 +267,10 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
                 </Typography>
               </Pressable>
               <Pressable
-                onPress={handleDeleteAccount}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                  handleDeleteAccount();
+                }}
                 accessibilityLabel="Delete account"
                 accessibilityRole="button"
                 style={({ pressed }) => [

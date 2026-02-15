@@ -10,6 +10,7 @@ import {
 import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import { useGameCreationStore } from '../stores/gameCreationStore';
@@ -81,6 +82,7 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
 
   const handleNext = useCallback(() => {
     if (!isNextEnabled) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     navigation.navigate('AddImageVoiceCue', { gameId: 'new' });
   }, [isNextEnabled, navigation]);
 
@@ -130,7 +132,10 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
 
         <RNTextInput
           value={name}
-          onChangeText={validateName}
+          onChangeText={(text) => {
+            Haptics.selectionAsync().catch(() => {});
+            validateName(text);
+          }}
           style={styles.nameInput}
           placeholder=""
           textAlign="center"
@@ -166,7 +171,10 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
 
       {/* Back button - bottom left */}
       <Pressable
-        onPress={handleBack}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          handleBack();
+        }}
         style={styles.backButton}
         accessibilityLabel="Go back"
         accessibilityRole="button"

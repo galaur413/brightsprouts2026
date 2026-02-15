@@ -7,6 +7,7 @@ import {
   ViewStyle,
   KeyboardTypeOptions,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing, borderRadius, typography, touchTargets } from '../../theme';
 
 interface TextInputProps {
@@ -59,7 +60,10 @@ export const TextInput: React.FC<TextInputProps> = ({
       )}
       <RNTextInput
         value={value}
-        onChangeText={onChangeText}
+        onChangeText={(text) => {
+          Haptics.selectionAsync().catch(() => {});
+          onChangeText(text);
+        }}
         placeholder={placeholder}
         placeholderTextColor={colors.textLight}
         secureTextEntry={secureTextEntry}

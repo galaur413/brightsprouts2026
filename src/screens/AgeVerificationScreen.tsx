@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Typography } from '../components/ui/Typography';
 import { Icon } from '../components/ui/Icon';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import type { MainScreenProps } from '../navigation/types';
@@ -20,6 +21,7 @@ export const AgeVerificationScreen: React.FC<
   const handleDigitPress = useCallback(
     (digit: string) => {
       if (digits.length >= 4) return;
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       const next = digits + digit;
       setError('');
       setDigits(next);
@@ -28,12 +30,14 @@ export const AgeVerificationScreen: React.FC<
   );
 
   const handleClear = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setDigits('');
     setError('');
   }, []);
 
   const handleSubmit = useCallback(() => {
     if (digits.length !== 4) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     const year = parseInt(digits, 10);
     if (year < 1900 || year > CURRENT_YEAR) {
       setError('Please enter a valid year');
@@ -135,7 +139,10 @@ export const AgeVerificationScreen: React.FC<
 
       {/* Back button - bottom left */}
       <Pressable
-        onPress={() => navigation.goBack()}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          navigation.goBack();
+        }}
         style={styles.backButton}
         accessibilityLabel="Go back"
         accessibilityRole="button"

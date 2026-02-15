@@ -5,6 +5,7 @@ import { Header } from '../components/layout/Header';
 import { Button } from '../components/ui/Button';
 import { TextInput } from '../components/ui/TextInput';
 import { Typography } from '../components/ui/Typography';
+import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
 import { useAuthStore } from '../stores/authStore';
 import { validateEmail, validatePassword } from '../utils/validation';
@@ -159,7 +160,10 @@ export const LogInScreen: React.FC<LogInScreenProps> = ({ navigation }) => {
           />
 
           <Pressable
-            onPress={handleForgotPassword}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              handleForgotPassword();
+            }}
             disabled={isResetting}
             accessibilityLabel="Forgot password"
             accessibilityRole="link"
@@ -186,7 +190,10 @@ export const LogInScreen: React.FC<LogInScreenProps> = ({ navigation }) => {
           </Button>
 
           <Pressable
-            onPress={handleGoToSignUp}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              handleGoToSignUp();
+            }}
             accessibilityLabel="Go to sign up"
             accessibilityRole="link"
             style={styles.linkContainer}

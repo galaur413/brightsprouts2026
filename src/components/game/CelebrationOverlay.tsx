@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Animated, Dimensions } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { Typography } from '../ui/Typography';
 import { Button } from '../ui/Button';
 import { colors, spacing, borderRadius } from '../../theme';
@@ -44,6 +45,7 @@ export const CelebrationOverlay: React.FC<CelebrationOverlayProps> = ({
 
   useEffect(() => {
     if (visible) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,

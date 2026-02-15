@@ -6,6 +6,7 @@ import { PhysicsCanvas } from '../components/main-screen/PhysicsCanvas';
 import { Icon } from '../components/ui/Icon';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
+import * as Haptics from 'expo-haptics';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { useGameStore } from '../stores/gameStore';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -132,7 +133,10 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
     <ScreenContainer testID="main-screen" edges={['top', 'left', 'right']}>
       {/* Settings corner - top left */}
       <Pressable
-        onPress={handleSettings}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          handleSettings();
+        }}
         style={styles.settingsCorner}
         accessibilityLabel="Open settings"
         accessibilityRole="button"
@@ -142,7 +146,10 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
 
       {/* Add corner - top right */}
       <Pressable
-        onPress={handleCreateGame}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          handleCreateGame();
+        }}
         style={styles.addCorner}
         accessibilityLabel="Create new game"
         accessibilityRole="button"

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Pressable, StyleSheet, Alert, ActionSheetIOS, Platform } from 'react-native';
 import { Image } from 'expo-image';
+import * as Haptics from 'expo-haptics';
 import { Icon } from '../ui/Icon';
 import { Typography } from '../ui/Typography';
 import { colors, spacing, borderRadius } from '../../theme';
@@ -42,6 +43,7 @@ export const ImagePickerButton: React.FC<ImagePickerButtonProps> = ({
   };
 
   const handlePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
         {
@@ -104,7 +106,10 @@ export const ImagePickerButton: React.FC<ImagePickerButtonProps> = ({
 
       {imageUri && onClear && (
         <Pressable
-          onPress={onClear}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            onClear();
+          }}
           style={styles.clearButton}
           accessibilityLabel="Remove image"
           accessibilityRole="button"
