@@ -34,32 +34,36 @@ const PACK_ICON_MAP: Record<string, number> = {
   'vehicles': require('../../assets/game-packs/icons/car_icon.png'),
 };
 
-const TITLE_COLORS = ['#06997A', '#E5677A', '#E5B84D', '#118AB2'];
+// Per-letter pastel colors matching the design
+// B=pink R=yellow I=blue G=green H=purple T=teal
+// S=teal P=blue R=sky blue O=yellow U=green T=peach S=green
+const LETTER_COLORS: Record<string, string[]> = {
+  BRIGHT: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
+  SPROUTS: ['#8ECFC0', '#A8D4E6', '#9DD5ED', '#F9E07F', '#A8D8B9', '#F5CDA7', '#A8D8B9'],
+};
 
 const ColoredTitle: React.FC<{ text: string }> = ({ text }) => {
   const words = text.split(' ');
   return (
     <View>
-      {words.map((word, wordIdx) => (
-        <View key={wordIdx} style={styles.titleWordRow}>
-          {word.split('').map((char, charIdx) => {
-            const globalIdx = words
-              .slice(0, wordIdx)
-              .reduce((sum, w) => sum + w.length, 0) + charIdx;
-            return (
+      {words.map((word, wordIdx) => {
+        const wordColors = LETTER_COLORS[word] || [];
+        return (
+          <View key={wordIdx} style={styles.titleWordRow}>
+            {word.split('').map((char, charIdx) => (
               <Text
                 key={charIdx}
                 style={[
                   styles.titleChar,
-                  { color: TITLE_COLORS[globalIdx % TITLE_COLORS.length] },
+                  { color: wordColors[charIdx] || '#C5B8D9' },
                 ]}
               >
                 {char}
               </Text>
-            );
-          })}
-        </View>
-      ))}
+            ))}
+          </View>
+        );
+      })}
     </View>
   );
 };
@@ -213,7 +217,7 @@ const styles = StyleSheet.create({
     width: CORNER_SIZE,
     height: CORNER_SIZE,
     borderBottomRightRadius: CORNER_SIZE,
-    backgroundColor: '#C8DBE8',
+    backgroundColor: '#E4ECE7',
     alignItems: 'flex-start',
     justifyContent: 'flex-start',
     paddingTop: 10,
@@ -227,7 +231,7 @@ const styles = StyleSheet.create({
     width: CORNER_SIZE,
     height: CORNER_SIZE,
     borderBottomLeftRadius: CORNER_SIZE,
-    backgroundColor: '#FFD166',
+    backgroundColor: '#FBE685',
     alignItems: 'flex-end',
     justifyContent: 'flex-start',
     paddingTop: 10,
