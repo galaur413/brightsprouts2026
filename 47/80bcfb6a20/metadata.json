@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "4780bcfb6a20",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "src/screens/CreateGameScreen.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/47/80bcfb6a20/0/metadata.json",
+      "transcript": "/47/80bcfb6a20/0/full.jsonl",
+      "context": "/47/80bcfb6a20/0/context.md",
+      "content_hash": "/47/80bcfb6a20/0/content_hash.txt",
+      "prompt": "/47/80bcfb6a20/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0
+  }
+}
