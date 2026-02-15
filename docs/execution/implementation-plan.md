@@ -442,7 +442,8 @@ After Phase 7 integration, a comprehensive UI redesign was applied:
 - **MainScreen**: Colored per-letter "BRIGHT SPROUTS" title, kids illustration, 8 game pack icon balls (insects, jungle-animals, vegetables, nature, fruits, sea-animals, farm-animals, vehicles), triangular corner buttons for settings/add
 - **AgeVerificationScreen**: Simplified to centered number pad only (removed title/illustration), scaled UI elements
 - **CreateGameScreen**: Branded title section, simple underline text input for game name, teal NEXT button, removed cover image upload requirement
-- **AddImageVoiceCueScreen**: Branded title section matching CreateGameScreen, bold prompt text "Add your own photos and voice cues to create your own.", clean 100px white rounded tiles (borderRadius 16) with plus icon placeholders, teal FINISHED button, back arrow bottom-left, removed old Header/progress bar/step counter. Empty tiles skip the editor modal and go directly to Take Photo/Choose from Library action sheet; after image selection the editor modal opens for audio/label input
+- **AddImageVoiceCueScreen**: Branded title section matching CreateGameScreen, all-caps prompt "ADD YOUR OWN PHOTOS AND VOICE CUES TO CREATE YOUR OWN.", tile count selector (4/6/9 pill buttons), clean 100px white rounded tiles (borderRadius 16) with plus icon placeholders, teal FINISHED button, back arrow bottom-left, removed old Header/progress bar/step counter. Empty tiles skip the editor modal and go directly to Take Photo/Choose from Library action sheet; after image selection the editor modal opens for audio/label input
+- **Game Creation Store**: Added `tileCount` state (4 | 6 | 9) with `setTileCount` action that dynamically resizes the tiles array, preserving existing tile data when expanding. Removed cover image requirement from `isComplete` check
 
 ### Haptic Feedback (App-Wide)
 Added `expo-haptics` tactile feedback to every interactive element across 18 files:

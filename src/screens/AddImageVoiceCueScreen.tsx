@@ -13,7 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { imagePicker } from '../services/media';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
-import { useGameCreationStore } from '../stores/gameCreationStore';
+import { useGameCreationStore, TileCount } from '../stores/gameCreationStore';
 import { useGameStore } from '../stores/gameStore';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -72,6 +72,8 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   navigation,
 }) => {
   const tiles = useGameCreationStore((s) => s.tiles);
+  const tileCount = useGameCreationStore((s) => s.tileCount);
+  const setTileCount = useGameCreationStore((s) => s.setTileCount);
   const setTileImage = useGameCreationStore((s) => s.setTileImage);
   const setTileAudio = useGameCreationStore((s) => s.setTileAudio);
   const setTileLabel = useGameCreationStore((s) => s.setTileLabel);
@@ -85,6 +87,16 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     null,
   );
   const [showTileEditor, setShowTileEditor] = useState(false);
+
+  const TILE_COUNT_OPTIONS: TileCount[] = [4, 6, 9];
+
+  const handleTileCountChange = useCallback(
+    (count: TileCount) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      setTileCount(count);
+    },
+    [setTileCount],
+  );
 
   const selectedTile =
     selectedTileIndex !== null ? tiles[selectedTileIndex] : null;
@@ -178,7 +190,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     if (!isComplete()) {
       Alert.alert(
         'Incomplete Game',
-        'All 9 tiles need an image and either a voice recording or a label.',
+        `All ${tileCount} tiles need an image and either a voice recording or a label.`,
       );
       return;
     }
@@ -188,7 +200,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     addGame(game);
     resetCreation();
     navigation.navigate('MainScreen');
-  }, [isComplete, toCustomGame, addGame, resetCreation, navigation]);
+  }, [isComplete, tileCount, toCustomGame, addGame, resetCreation, navigation]);
 
   const handleBack = useCallback(() => {
     const hasData = tiles.some((t) => t.imageUri || t.audioUri || t.label);
@@ -227,8 +239,35 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
       {/* Tile grid */}
       <View style={styles.content}>
         <Text style={styles.promptText}>
-          Add your own photos and voice{'\n'}cues to create your own.
+          ADD YOUR OWN PHOTOS AND VOICE{'\n'}CUES TO CREATE YOUR OWN.
         </Text>
+
+        {/* Tile count selector */}
+        <View style={styles.tileCountRow}>
+          {TILE_COUNT_OPTIONS.map((count) => (
+            <Pressable
+              key={count}
+              onPress={() => handleTileCountChange(count)}
+              style={[
+                styles.tileCountOption,
+                tileCount === count && styles.tileCountOptionSelected,
+              ]}
+              accessibilityLabel={`${count} tiles`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: tileCount === count }}
+            >
+              <Text
+                style={[
+                  styles.tileCountText,
+                  tileCount === count && styles.tileCountTextSelected,
+                ]}
+              >
+                {count} Tiles
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
         <View style={styles.tileGrid}>
           {tiles.map((tile, index) => {
             const hasImage = !!tile.imageUri;
@@ -452,6 +491,29 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: spacing.xl,
     letterSpacing: 0.5,
+  },
+  tileCountRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  tileCountOption: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+  },
+  tileCountOptionSelected: {
+    backgroundColor: '#D4ECE8',
+  },
+  tileCountText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  tileCountTextSelected: {
+    color: '#6BA89E',
   },
   tileGrid: {
     flexDirection: 'row',

@@ -8,14 +8,18 @@ interface TileCreationData {
   label: string;
 }
 
+export type TileCount = 4 | 6 | 9;
+
 interface GameCreationState {
   name: string;
   coverImageUri: string | null;
+  tileCount: TileCount;
   tiles: TileCreationData[];
   currentStep: 1 | 2;
 
   setName: (name: string) => void;
   setCoverImage: (uri: string) => void;
+  setTileCount: (count: TileCount) => void;
   setTileImage: (index: number, uri: string) => void;
   setTileAudio: (index: number, uri: string) => void;
   setTileLabel: (index: number, label: string) => void;
@@ -26,8 +30,8 @@ interface GameCreationState {
   reset: () => void;
 }
 
-const createEmptyTiles = (): TileCreationData[] =>
-  Array.from({ length: 9 }, (_, index) => ({
+const createEmptyTiles = (count: number = 9): TileCreationData[] =>
+  Array.from({ length: count }, (_, index) => ({
     index,
     imageUri: null,
     audioUri: null,
@@ -37,7 +41,8 @@ const createEmptyTiles = (): TileCreationData[] =>
 const initialState = {
   name: '',
   coverImageUri: null as string | null,
-  tiles: createEmptyTiles(),
+  tileCount: 9 as TileCount,
+  tiles: createEmptyTiles(9),
   currentStep: 1 as const,
 };
 
@@ -50,6 +55,25 @@ export const useGameCreationStore = create<GameCreationState>((set, get) => ({
 
   setCoverImage: (uri) => {
     set({ coverImageUri: uri });
+  },
+
+  setTileCount: (count) => {
+    const currentTiles = get().tiles;
+    if (count === currentTiles.length) return;
+    if (count > currentTiles.length) {
+      // Add more tiles
+      const newTiles = [
+        ...currentTiles,
+        ...createEmptyTiles(count - currentTiles.length).map((t, i) => ({
+          ...t,
+          index: currentTiles.length + i,
+        })),
+      ];
+      set({ tileCount: count, tiles: newTiles });
+    } else {
+      // Trim tiles
+      set({ tileCount: count, tiles: currentTiles.slice(0, count) });
+    }
   },
 
   setTileImage: (index, uri) => {
@@ -92,7 +116,7 @@ export const useGameCreationStore = create<GameCreationState>((set, get) => ({
 
   isComplete: () => {
     const state = get();
-    if (!state.name.trim() || !state.coverImageUri) return false;
+    if (!state.name.trim()) return false;
     return state.tiles.every(
       (t) => t.imageUri && (t.audioUri || t.label.trim()),
     );
@@ -120,6 +144,6 @@ export const useGameCreationStore = create<GameCreationState>((set, get) => ({
   },
 
   reset: () => {
-    set({ ...initialState, tiles: createEmptyTiles() });
+    set({ ...initialState, tiles: createEmptyTiles(9) });
   },
 }));
