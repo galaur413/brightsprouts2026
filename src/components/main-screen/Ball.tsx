@@ -1,11 +1,11 @@
 import React, { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { Icon } from '../ui/Icon';
 import { colors } from '../../theme';
-import type { BallConfig } from '../../engine/types';
-import type { BallPosition } from '../../engine/types';
+import type { BallConfig, BallPosition } from '../../engine/types';
 
 const FORCE_SCALE = 0.002;
 const MAX_FORCE = 0.6;
@@ -61,6 +61,8 @@ export const Ball: React.FC<BallProps> = ({
     [tapGesture, panGesture],
   );
 
+  const hasIcon = config.iconImage != null;
+
   return (
     <GestureDetector gesture={gesture}>
       <View
@@ -70,7 +72,7 @@ export const Ball: React.FC<BallProps> = ({
             width: diameter,
             height: diameter,
             borderRadius: config.radius,
-            backgroundColor: config.color,
+            backgroundColor: hasIcon ? 'transparent' : config.color,
             transform: [
               { translateX: position.x - config.radius },
               { translateY: position.y - config.radius },
@@ -80,11 +82,22 @@ export const Ball: React.FC<BallProps> = ({
         accessibilityLabel={config.label}
         accessibilityRole="button"
       >
+        {hasIcon && (
+          <Image
+            source={config.iconImage}
+            style={{
+              width: diameter,
+              height: diameter,
+              borderRadius: config.radius,
+            }}
+            contentFit="cover"
+          />
+        )}
         {isLocked && (
-          <View style={styles.lockOverlay}>
+          <View style={styles.lockBadge}>
             <Icon
               name="lock"
-              size={Math.max(16, config.radius * 0.5)}
+              size={14}
               color={colors.textOnPrimary}
             />
           </View>
@@ -107,10 +120,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 4,
   },
-  lockOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 9999,
-    backgroundColor: colors.lockedOverlay,
+  lockBadge: {
+    position: 'absolute',
+    bottom: 2,
+    right: 2,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.5)',
     alignItems: 'center',
     justifyContent: 'center',
   },

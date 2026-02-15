@@ -1,9 +1,9 @@
 import { TextStyle } from 'react-native';
 
 export const fontFamilies = {
-  regular: 'System',
-  bold: 'System',
-  // Will be replaced with BubblegumSans when custom font loads
+  regular: 'SuperbusyActivity-Text',
+  title: 'SuperbusyActivity-Regular',
+  outline: 'SuperbusyActivity-Outline',
 } as const;
 
 export const fontSizes = {

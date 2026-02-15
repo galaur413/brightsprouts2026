@@ -4,6 +4,7 @@ export interface BallConfig {
   radius: number;
   color: string;
   imageUrl?: string;
+  iconImage?: number;
   gameId: string;
   packType: 'bundled' | 'custom';
   isPremium: boolean;
