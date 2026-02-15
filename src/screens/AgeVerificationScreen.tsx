@@ -1,6 +1,5 @@
 import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Typography } from '../components/ui/Typography';
 import { Icon } from '../components/ui/Icon';
@@ -10,40 +9,6 @@ import type { MainScreenProps } from '../navigation/types';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const MIN_AGE = 18;
-
-const kidsIllustration = require('../../assets/images/kids_illustration.png');
-
-// Per-letter pastel colors matching MainScreen
-const LETTER_COLORS: Record<string, string[]> = {
-  BRIGHT: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
-  SPROUTS: ['#8ECFC0', '#A8D4E6', '#9DD5ED', '#F9E07F', '#A8D8B9', '#F5CDA7', '#A8D8B9'],
-};
-
-const ColoredTitle: React.FC<{ text: string }> = ({ text }) => {
-  const words = text.split(' ');
-  return (
-    <View>
-      {words.map((word, wordIdx) => {
-        const wordColors = LETTER_COLORS[word] || [];
-        return (
-          <View key={wordIdx} style={styles.titleWordRow}>
-            {word.split('').map((char, charIdx) => (
-              <Text
-                key={charIdx}
-                style={[
-                  styles.titleChar,
-                  { color: wordColors[charIdx] || '#C5B8D9' },
-                ]}
-              >
-                {char}
-              </Text>
-            ))}
-          </View>
-        );
-      })}
-    </View>
-  );
-};
 
 export const AgeVerificationScreen: React.FC<
   MainScreenProps<'AgeVerification'>
@@ -86,22 +51,6 @@ export const AgeVerificationScreen: React.FC<
 
   return (
     <ScreenContainer testID="age-verification-screen" edges={['top', 'left', 'right', 'bottom']}>
-      {/* Title section - reused from MainScreen */}
-      <View style={styles.titleSection}>
-        <View style={styles.titleRow}>
-          <ColoredTitle text="BRIGHT SPROUTS" />
-          <Image
-            source={kidsIllustration}
-            style={styles.kidsImage}
-            contentFit="contain"
-          />
-        </View>
-        <Text style={styles.subtitle}>
-          THE LANGUAGE LEARNING{'\n'}GAME YOU CREATE
-        </Text>
-      </View>
-
-      {/* Content */}
       <View style={styles.content}>
         <Text style={styles.promptText}>
           PLEASE ENTER YOUR{'\n'}YEAR OF BIRTH
@@ -141,7 +90,7 @@ export const AgeVerificationScreen: React.FC<
                     pressed && styles.numberKeyPressed,
                   ]}
                 >
-                  <Icon name="x" size={28} color="#D98E8E" />
+                  <Icon name="x" size={30} color="#D98E8E" />
                 </Pressable>
               );
             }
@@ -158,7 +107,7 @@ export const AgeVerificationScreen: React.FC<
                     pressed && styles.numberKeyPressed,
                   ]}
                 >
-                  <Icon name="check" size={32} color="#8ECFC0" />
+                  <Icon name="check" size={34} color="#8ECFC0" />
                 </Pressable>
               );
             }
@@ -191,84 +140,53 @@ export const AgeVerificationScreen: React.FC<
         accessibilityLabel="Go back"
         accessibilityRole="button"
       >
-        <Icon name="back" size={28} color="#8ECFC0" />
+        <Icon name="back" size={27} color="#8ECFC0" />
       </Pressable>
     </ScreenContainer>
   );
 };
 
-const KEY_SIZE = 72;
+const KEY_SIZE = 75;
 
 const styles = StyleSheet.create({
-  titleSection: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    alignItems: 'flex-start',
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  titleWordRow: {
-    flexDirection: 'row',
-  },
-  titleChar: {
-    fontFamily: fontFamilies.title,
-    fontSize: 36,
-    lineHeight: 42,
-  },
-  kidsImage: {
-    width: 90,
-    height: 86,
-    marginLeft: spacing.sm,
-  },
-  subtitle: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 14,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    alignSelf: 'center',
-    marginTop: spacing.xs,
-    letterSpacing: 1,
-  },
   content: {
     flex: 1,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
-    paddingTop: spacing.lg,
+    justifyContent: 'center',
   },
   promptText: {
     fontFamily: fontFamilies.regular,
-    fontSize: 18,
+    fontSize: 23,
     fontWeight: '700',
     color: colors.textPrimary,
     textAlign: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xl,
     letterSpacing: 0.5,
   },
   inputContainer: {
-    width: 240,
-    height: 50,
+    width: 252,
+    height: 53,
     borderRadius: borderRadius.lg,
     borderWidth: 2,
     borderColor: '#D9CDA8',
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   inputText: {
     fontFamily: fontFamilies.regular,
-    fontSize: 24,
+    fontSize: 26,
     color: colors.textPrimary,
-    letterSpacing: 8,
+    letterSpacing: 9,
   },
   errorText: {
     marginBottom: spacing.sm,
-    minHeight: 18,
+    minHeight: 22,
   },
   errorPlaceholder: {
-    minHeight: 18,
+    minHeight: 22,
     marginBottom: spacing.sm,
   },
   numberPad: {
@@ -294,12 +212,12 @@ const styles = StyleSheet.create({
   },
   keyText: {
     fontFamily: fontFamilies.regular,
-    fontSize: 28,
+    fontSize: 29,
     color: '#8B7E5A',
   },
   disclaimer: {
     fontFamily: fontFamilies.regular,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: spacing.lg,
