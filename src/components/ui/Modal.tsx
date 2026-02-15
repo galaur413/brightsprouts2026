@@ -17,6 +17,7 @@ interface ModalProps {
   title?: string;
   children: React.ReactNode;
   testID?: string;
+  dismissable?: boolean;
 }
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -27,6 +28,7 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   children,
   testID,
+  dismissable = true,
 }) => {
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
 
@@ -58,12 +60,12 @@ export const Modal: React.FC<ModalProps> = ({
       <View style={styles.overlay}>
         <Pressable
           style={styles.backdrop}
-          onPress={() => {
+          onPress={dismissable ? () => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
             onClose();
-          }}
-          accessibilityLabel="Close modal"
-          accessibilityRole="button"
+          } : undefined}
+          accessibilityLabel={dismissable ? 'Close modal' : undefined}
+          accessibilityRole={dismissable ? 'button' : undefined}
         />
         <Animated.View
           style={[

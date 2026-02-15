@@ -366,6 +366,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
         visible={showTileEditor}
         onClose={handleCloseTileEditor}
         title=""
+        dismissable={!selectedTile?.imageUri || !!(selectedTile?.audioUri || selectedTile?.label.trim())}
       >
         {selectedTile && selectedTileIndex !== null && (
           <View style={styles.editorContent}>
