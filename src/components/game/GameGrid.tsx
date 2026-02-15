@@ -3,7 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { GameTile } from './GameTile';
 
 interface GridTile {
-  imageUri?: string;
+  imageUri?: string | number;
   label: string;
   originalIndex: number;
 }

@@ -3,7 +3,7 @@ import { Audio } from 'expo-av';
 let currentSound: Audio.Sound | null = null;
 let playing = false;
 
-export const playSound = async (uri: string): Promise<void> => {
+export const playSound = async (source: string | number): Promise<void> => {
   // Stop and unload any currently playing sound
   await stopSound();
 
@@ -13,7 +13,7 @@ export const playSound = async (uri: string): Promise<void> => {
   });
 
   const { sound } = await Audio.Sound.createAsync(
-    { uri },
+    typeof source === 'number' ? source : { uri: source },
     { shouldPlay: true },
     (status) => {
       if (status.isLoaded && status.didJustFinish) {

@@ -11,7 +11,7 @@ import { Typography } from '../ui/Typography';
 import { colors, borderRadius, spacing } from '../../theme';
 
 interface GameTileProps {
-  imageUri?: string;
+  imageUri?: string | number;
   label: string;
   isHighlighted: boolean;
   highlightColor: 'green' | 'red' | null;
@@ -130,7 +130,7 @@ export const GameTile: React.FC<GameTileProps> = ({
         >
           {imageUri ? (
             <Image
-              source={{ uri: imageUri }}
+              source={typeof imageUri === 'number' ? imageUri : { uri: imageUri }}
               style={styles.image}
               contentFit="cover"
               transition={200}

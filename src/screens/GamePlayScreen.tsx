@@ -12,11 +12,13 @@ import { fontFamilies } from '../theme/typography';
 import { useGameStore } from '../stores/gameStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { audioPlayer, ttsService } from '../services/media';
+import { TILE_IMAGES } from '../assets/tileImages';
 import type { MainScreenProps } from '../navigation/types';
 
 interface ShuffledTile {
-  imageUri?: string;
+  imageUri?: string | number;
   label: string;
+  enLabel: string;
   originalIndex: number;
 }
 
@@ -56,11 +58,16 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
       const pack = bundledPacks.find((p) => p.id === gameId);
       if (!pack) return [];
       setGameName(pack.name);
-      return pack.tiles.map((t, index) => ({
-        imageUri: t.imageUrl || undefined,
-        label: t.labels[selectedLanguage] || t.labels.en,
-        originalIndex: index,
-      }));
+      return pack.tiles.map((t, index) => {
+        const enLabel = t.labels.en;
+        const bundledImage = TILE_IMAGES[pack.id]?.[enLabel];
+        return {
+          imageUri: bundledImage || t.imageUrl || undefined,
+          label: t.labels[selectedLanguage] || enLabel,
+          enLabel,
+          originalIndex: index,
+        };
+      });
     } else {
       const game = getGame(gameId);
       if (!game) return [];
@@ -68,6 +75,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
       return game.tiles.map((t) => ({
         imageUri: t.imageUrl || undefined,
         label: t.label,
+        enLabel: t.label,
         originalIndex: t.index,
       }));
     }
@@ -134,8 +142,12 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
         }
       }
 
-      // TTS fallback
-      ttsService.speak(tile.label, selectedLanguage);
+      // TTS with bundled audio check for bundled packs
+      ttsService.speak(
+        tile.enLabel,
+        selectedLanguage,
+        packType === 'bundled' ? gameId : undefined,
+      );
     },
     [shuffledTiles, packType, gameId, getGame, selectedLanguage],
   );

@@ -1,5 +1,7 @@
 import * as Speech from 'expo-speech';
 import type { SupportedLanguage } from '../../types';
+import { TILE_AUDIO } from '../../assets/tileAudio';
+import * as audioPlayer from './audioPlayer';
 
 const phraseTemplates: Record<SupportedLanguage, string> = {
   en: 'Where is the {label}?',
@@ -17,7 +19,25 @@ const languageCodes: Record<SupportedLanguage, string> = {
   zh: 'zh-CN',
 };
 
-export const speak = (label: string, language: SupportedLanguage): void => {
+export const speak = async (
+  label: string,
+  language: SupportedLanguage,
+  packId?: string,
+): Promise<void> => {
+  // Check for bundled audio first (pre-generated Nova voice clips)
+  if (packId) {
+    const audioSource = TILE_AUDIO[packId]?.[language]?.[label];
+    if (audioSource) {
+      try {
+        await audioPlayer.playSound(audioSource);
+        return;
+      } catch {
+        // Fall through to system TTS
+      }
+    }
+  }
+
+  // System TTS fallback
   const template = phraseTemplates[language];
   const text = template.replace('{label}', label);
   const langCode = languageCodes[language];
