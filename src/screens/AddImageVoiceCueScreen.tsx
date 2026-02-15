@@ -87,6 +87,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     null,
   );
   const [showTileEditor, setShowTileEditor] = useState(false);
+  const [showLabelInput, setShowLabelInput] = useState(false);
 
   const TILE_COUNT_OPTIONS: TileCount[] = [4, 6, 9];
 
@@ -156,6 +157,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
       if (tile.imageUri) {
         // Already has an image — open the editor modal
         setSelectedTileIndex(index);
+        setShowLabelInput(!!tile.label.trim());
         setShowTileEditor(true);
       } else {
         // Empty tile — go straight to image picker
@@ -168,6 +170,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   const handleCloseTileEditor = useCallback(() => {
     setShowTileEditor(false);
     setSelectedTileIndex(null);
+    setShowLabelInput(false);
   }, []);
 
   const handleClearSelectedTile = useCallback(() => {
@@ -362,17 +365,10 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
       <Modal
         visible={showTileEditor}
         onClose={handleCloseTileEditor}
-        title={`Tile ${selectedTileIndex !== null ? selectedTileIndex + 1 : ''}`}
+        title=""
       >
         {selectedTile && selectedTileIndex !== null && (
           <View style={styles.editorContent}>
-            <Typography
-              variant="bodyBold"
-              color={colors.textPrimary}
-              style={styles.editorLabel}
-            >
-              Image
-            </Typography>
             <View style={styles.editorImageContainer}>
               <ImagePickerButton
                 imageUri={selectedTile.imageUri}
@@ -389,7 +385,14 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
                   color={colors.textPrimary}
                   style={styles.editorLabel}
                 >
-                  Voice Recording (optional)
+                  Record Your Voice
+                </Typography>
+                <Typography
+                  variant="caption"
+                  color={colors.textSecondary}
+                  style={styles.editorHelperText}
+                >
+                  Say "______", "Where's _____?" or "Find ______?"
                 </Typography>
                 <AudioRecordButton
                   audioUri={selectedTile.audioUri}
@@ -403,31 +406,42 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
                   }
                 />
 
-                <Typography
-                  variant="bodyBold"
-                  color={colors.textPrimary}
-                  style={styles.editorLabel}
-                >
-                  Label (used for TTS if no recording)
-                </Typography>
-                <TextInput
-                  value={selectedTile.label}
-                  onChangeText={(text) =>
-                    setTileLabel(selectedTileIndex, text)
-                  }
-                  placeholder="e.g., cat, mama, ball"
-                  accessibilityLabel="Tile label"
-                />
-
-                {!selectedTile.audioUri && !selectedTile.label.trim() && (
-                  <Typography
-                    variant="caption"
-                    color={colors.error}
-                    style={styles.editorHint}
+                {/* Collapsible label fallback */}
+                {showLabelInput ? (
+                  <>
+                    <Typography
+                      variant="caption"
+                      color={colors.textSecondary}
+                      style={styles.editorLabel}
+                    >
+                      Text label (used for text-to-speech)
+                    </Typography>
+                    <TextInput
+                      value={selectedTile.label}
+                      onChangeText={(text) =>
+                        setTileLabel(selectedTileIndex, text)
+                      }
+                      placeholder="e.g., cat, mama, ball"
+                      accessibilityLabel="Tile label"
+                    />
+                  </>
+                ) : (
+                  <Pressable
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                      setShowLabelInput(true);
+                    }}
+                    style={styles.labelToggle}
+                    accessibilityLabel="Type a label instead"
+                    accessibilityRole="button"
                   >
-                    Add a recording or label for this tile
-                  </Typography>
+                    <Text style={styles.labelToggleText}>
+                      Or type a label instead
+                    </Text>
+                  </Pressable>
                 )}
+
+
               </>
             )}
 
@@ -444,6 +458,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
               )}
               <Button
                 onPress={handleCloseTileEditor}
+                disabled={!!(selectedTile.imageUri && !selectedTile.audioUri && !selectedTile.label.trim())}
                 accessibilityLabel="Done editing tile"
                 style={styles.editorActionButton}
               >
@@ -597,11 +612,22 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     marginBottom: spacing.sm,
   },
+  editorHelperText: {
+    marginBottom: spacing.sm,
+  },
   editorImageContainer: {
     alignItems: 'center',
   },
-  editorHint: {
-    marginTop: spacing.xs,
+  labelToggle: {
+    marginTop: spacing.md,
+    alignSelf: 'center',
+    paddingVertical: spacing.sm,
+  },
+  labelToggleText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 13,
+    color: colors.textLight,
+    textDecorationLine: 'underline',
   },
   editorActions: {
     flexDirection: 'row',
