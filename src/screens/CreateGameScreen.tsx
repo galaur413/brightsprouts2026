@@ -122,7 +122,7 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
           />
         </View>
         <Text style={styles.subtitle}>
-          The language-learning{'\n'}game you create.
+          The learning game you create.
         </Text>
       </View>
 

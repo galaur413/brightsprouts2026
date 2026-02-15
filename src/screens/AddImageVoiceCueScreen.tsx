@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, Pressable, Alert, ActionSheetIOS, Platform } fr
 import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Button } from '../components/ui/Button';
-import { TextInput } from '../components/ui/TextInput';
 import { Typography } from '../components/ui/Typography';
 import { Modal } from '../components/ui/Modal';
 import { Icon } from '../components/ui/Icon';
@@ -76,7 +75,6 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   const setTileCount = useGameCreationStore((s) => s.setTileCount);
   const setTileImage = useGameCreationStore((s) => s.setTileImage);
   const setTileAudio = useGameCreationStore((s) => s.setTileAudio);
-  const setTileLabel = useGameCreationStore((s) => s.setTileLabel);
   const clearTile = useGameCreationStore((s) => s.clearTile);
   const isComplete = useGameCreationStore((s) => s.isComplete);
   const toCustomGame = useGameCreationStore((s) => s.toCustomGame);
@@ -87,7 +85,6 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     null,
   );
   const [showTileEditor, setShowTileEditor] = useState(false);
-  const [showLabelInput, setShowLabelInput] = useState(false);
 
   const TILE_COUNT_OPTIONS: TileCount[] = [4, 6, 9];
 
@@ -157,7 +154,6 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
       if (tile.imageUri) {
         // Already has an image — open the editor modal
         setSelectedTileIndex(index);
-        setShowLabelInput(!!tile.label.trim());
         setShowTileEditor(true);
       } else {
         // Empty tile — go straight to image picker
@@ -170,7 +166,6 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   const handleCloseTileEditor = useCallback(() => {
     setShowTileEditor(false);
     setSelectedTileIndex(null);
-    setShowLabelInput(false);
   }, []);
 
   const handleClearSelectedTile = useCallback(() => {
@@ -193,7 +188,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     if (!isComplete()) {
       Alert.alert(
         'Incomplete Game',
-        `All ${tileCount} tiles need an image and either a voice recording or a label.`,
+        `All ${tileCount} tiles need an image and a voice recording.`,
       );
       return;
     }
@@ -278,7 +273,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
         <View style={[styles.tileGrid, { maxWidth: gridColumns * tileSize + spacing.md * (gridColumns + 1) }]}>
           {tiles.map((tile, index) => {
             const hasImage = !!tile.imageUri;
-            const hasAudioOrLabel = !!(tile.audioUri || tile.label.trim());
+            const hasAudioOrLabel = !!tile.audioUri;
             const isTileComplete = hasImage && hasAudioOrLabel;
 
             return (
@@ -366,7 +361,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
         visible={showTileEditor}
         onClose={handleCloseTileEditor}
         title=""
-        dismissable={!selectedTile?.imageUri || !!(selectedTile?.audioUri || selectedTile?.label.trim())}
+        dismissable={!selectedTile?.imageUri || !!selectedTile?.audioUri}
       >
         {selectedTile && selectedTileIndex !== null && (
           <View style={styles.editorContent}>
@@ -406,55 +401,6 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
                       .setTileAudio(selectedTileIndex, '')
                   }
                 />
-
-                {/* Collapsible label fallback */}
-                {showLabelInput ? (
-                  <>
-                    <View style={styles.labelHeaderRow}>
-                      <Typography
-                        variant="caption"
-                        color={colors.textSecondary}
-                      >
-                        Text label (used for text-to-speech)
-                      </Typography>
-                      <Pressable
-                        onPress={() => {
-                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                          setTileLabel(selectedTileIndex, '');
-                          setShowLabelInput(false);
-                        }}
-                        accessibilityLabel="Hide label input"
-                        accessibilityRole="button"
-                      >
-                        <Text style={styles.labelHideText}>Hide</Text>
-                      </Pressable>
-                    </View>
-                    <TextInput
-                      value={selectedTile.label}
-                      onChangeText={(text) =>
-                        setTileLabel(selectedTileIndex, text)
-                      }
-                      placeholder="e.g., cat, mama, ball"
-                      accessibilityLabel="Tile label"
-                    />
-                  </>
-                ) : (
-                  <Pressable
-                    onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                      setShowLabelInput(true);
-                    }}
-                    style={styles.labelToggle}
-                    accessibilityLabel="Type a label instead"
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.labelToggleText}>
-                      Or type a label instead
-                    </Text>
-                  </Pressable>
-                )}
-
-
               </>
             )}
 
@@ -471,7 +417,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
               )}
               <Button
                 onPress={handleCloseTileEditor}
-                disabled={!!(selectedTile.imageUri && !selectedTile.audioUri && !selectedTile.label.trim())}
+                disabled={!!(selectedTile.imageUri && !selectedTile.audioUri)}
                 accessibilityLabel="Done editing tile"
                 style={styles.editorActionButton}
               >
@@ -630,30 +576,6 @@ const styles = StyleSheet.create({
   },
   editorImageContainer: {
     alignItems: 'center',
-  },
-  labelHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  labelHideText: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 13,
-    color: colors.textLight,
-    textDecorationLine: 'underline',
-  },
-  labelToggle: {
-    marginTop: spacing.md,
-    alignSelf: 'center',
-    paddingVertical: spacing.sm,
-  },
-  labelToggleText: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 13,
-    color: colors.textLight,
-    textDecorationLine: 'underline',
   },
   editorActions: {
     flexDirection: 'row',

@@ -6,6 +6,8 @@ import { Typography } from '../ui/Typography';
 import { colors, spacing, borderRadius } from '../../theme';
 import { audioRecorder, audioPlayer } from '../../services/media';
 
+const MAX_RECORD_SECONDS = 3;
+
 interface AudioRecordButtonProps {
   audioUri: string | null;
   onRecordingComplete: (uri: string) => void;
@@ -26,6 +28,8 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
   const [isPlayingBack, setIsPlayingBack] = useState(false);
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const maxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isRecordingRef = useRef(false);
 
   useEffect(() => {
     setRecordState(audioUri ? 'has-recording' : 'idle');
@@ -66,38 +70,55 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
     return undefined;
   }, [recordState, pulseAnim]);
 
-  const handlePress = useCallback(async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    if (recordState === 'idle') {
-      try {
-        await audioRecorder.startRecording();
-        setRecordState('recording');
-      } catch {
-        // Permission denied or recording error
-      }
-    } else if (recordState === 'recording') {
-      try {
-        const result = await audioRecorder.stopRecording();
-        setRecordState('has-recording');
-        onRecordingComplete(result.uri);
-      } catch {
-        setRecordState('idle');
-      }
-    } else if (recordState === 'has-recording' && audioUri) {
-      if (isPlayingBack) {
-        await audioPlayer.stopSound();
-        setIsPlayingBack(false);
-      } else {
-        setIsPlayingBack(true);
-        try {
-          await audioPlayer.playSound(audioUri);
-        } catch {
-          // Playback error
-        }
-        setIsPlayingBack(false);
-      }
+  const stopRecording = useCallback(async () => {
+    if (!isRecordingRef.current) return;
+    isRecordingRef.current = false;
+    if (maxTimerRef.current) {
+      clearTimeout(maxTimerRef.current);
+      maxTimerRef.current = null;
     }
-  }, [recordState, audioUri, isPlayingBack, onRecordingComplete]);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    try {
+      const result = await audioRecorder.stopRecording();
+      setRecordState('has-recording');
+      onRecordingComplete(result.uri);
+    } catch {
+      setRecordState('idle');
+    }
+  }, [onRecordingComplete]);
+
+  const startRecording = useCallback(async () => {
+    if (isRecordingRef.current) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    try {
+      await audioRecorder.startRecording();
+      isRecordingRef.current = true;
+      setRecordState('recording');
+      // Auto-stop after max duration
+      maxTimerRef.current = setTimeout(() => {
+        stopRecording();
+      }, MAX_RECORD_SECONDS * 1000);
+    } catch {
+      // Permission denied or recording error
+    }
+  }, [stopRecording]);
+
+  const handlePlayback = useCallback(async () => {
+    if (!audioUri) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    if (isPlayingBack) {
+      await audioPlayer.stopSound();
+      setIsPlayingBack(false);
+    } else {
+      setIsPlayingBack(true);
+      try {
+        await audioPlayer.playSound(audioUri);
+      } catch {
+        // Playback error
+      }
+      setIsPlayingBack(false);
+    }
+  }, [audioUri, isPlayingBack]);
 
   const handleReRecord = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -126,7 +147,7 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
 
   return (
     <View style={styles.container}>
-      <View style={styles.row}>
+      <View style={styles.buttonArea}>
         <Animated.View
           style={[
             styles.buttonOuter,
@@ -136,100 +157,126 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
             },
           ]}
         >
-          <Pressable
-            onPress={handlePress}
-            style={styles.button}
-            accessibilityLabel={
-              recordState === 'idle'
-                ? 'Start recording'
-                : recordState === 'recording'
-                  ? 'Stop recording'
-                  : 'Play recording'
-            }
-            accessibilityRole="button"
-          >
-            <Icon
-              name={getIconName()}
-              size={24}
-              color={colors.textOnPrimary}
-            />
-          </Pressable>
+          {recordState === 'idle' ? (
+            <Pressable
+              onPressIn={startRecording}
+              onPressOut={stopRecording}
+              style={styles.button}
+              accessibilityLabel="Hold to record"
+              accessibilityRole="button"
+            >
+              <Icon
+                name="mic"
+                size={30}
+                color={colors.textOnPrimary}
+              />
+            </Pressable>
+          ) : recordState === 'recording' ? (
+            <Pressable
+              onPressOut={stopRecording}
+              style={styles.button}
+              accessibilityLabel="Release to stop recording"
+              accessibilityRole="button"
+            >
+              <Icon
+                name="stop"
+                size={28}
+                color={colors.textOnPrimary}
+              />
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={handlePlayback}
+              style={styles.button}
+              accessibilityLabel={isPlayingBack ? 'Stop playback' : 'Play recording'}
+              accessibilityRole="button"
+            >
+              <Icon
+                name={getIconName()}
+                size={28}
+                color={colors.textOnPrimary}
+              />
+            </Pressable>
+          )}
         </Animated.View>
 
-        {recordState === 'recording' && (
-          <Typography
-            variant="bodyBold"
-            color={colors.error}
-            style={styles.duration}
-          >
-            {formatDuration(recordingDuration)}
-          </Typography>
-        )}
-
-        {recordState === 'has-recording' && (
-          <Pressable
-            onPress={handleReRecord}
-            style={styles.reRecordButton}
-            accessibilityLabel="Re-record audio"
-            accessibilityRole="button"
-          >
-            <Icon name="mic" size={18} color={colors.textSecondary} />
+        {/* Right-side info — always positioned right of button */}
+        <View style={styles.rightInfo}>
+          {recordState === 'idle' && (
             <Typography
               variant="caption"
-              color={colors.textSecondary}
-              style={styles.reRecordText}
+              color={colors.textLight}
             >
-              Re-record
+              Hold to record{'\n'}(max {MAX_RECORD_SECONDS}s)
             </Typography>
-          </Pressable>
-        )}
+          )}
+          {recordState === 'recording' && (
+            <Typography
+              variant="bodyBold"
+              color={colors.error}
+            >
+              {formatDuration(recordingDuration)}
+            </Typography>
+          )}
+          {recordState === 'has-recording' && (
+            <Pressable
+              onPress={handleReRecord}
+              style={styles.reRecordButton}
+              accessibilityLabel="Re-record audio"
+              accessibilityRole="button"
+            >
+              <Icon name="mic" size={16} color={colors.textSecondary} />
+              <Typography
+                variant="caption"
+                color={colors.textSecondary}
+                style={styles.reRecordText}
+              >
+                Re-record
+              </Typography>
+            </Pressable>
+          )}
+        </View>
       </View>
-
-      {recordState === 'idle' && (
-        <Typography
-          variant="caption"
-          color={colors.textLight}
-          style={styles.hint}
-        >
-          Tap to record (max 10s)
-        </Typography>
-      )}
     </View>
   );
 };
+
+const BUTTON_SIZE = 72;
 
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
   },
-  row: {
+  buttonArea: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: BUTTON_SIZE,
   },
   buttonOuter: {
-    width: 56,
-    height: 56,
-    borderRadius: borderRadius.full,
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
+    borderRadius: BUTTON_SIZE / 2,
     elevation: 3,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
   },
   button: {
-    width: 56,
-    height: 56,
-    borderRadius: borderRadius.full,
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
+    borderRadius: BUTTON_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  duration: {
+  rightInfo: {
     marginLeft: spacing.md,
+    minWidth: 90,
+    justifyContent: 'center',
   },
   reRecordButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginLeft: spacing.md,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
     borderRadius: borderRadius.sm,
@@ -237,8 +284,5 @@ const styles = StyleSheet.create({
   },
   reRecordText: {
     marginLeft: spacing.xs,
-  },
-  hint: {
-    marginTop: spacing.xs,
   },
 });

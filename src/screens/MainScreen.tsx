@@ -168,7 +168,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
           />
         </View>
         <Text style={styles.subtitle}>
-          THE LANGUAGE LEARNING{'\n'}GAME YOU CREATE
+          THE LEARNING GAME YOU CREATE
         </Text>
       </View>
 
