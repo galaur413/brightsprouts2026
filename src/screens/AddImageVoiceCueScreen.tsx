@@ -409,13 +409,25 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
                 {/* Collapsible label fallback */}
                 {showLabelInput ? (
                   <>
-                    <Typography
-                      variant="caption"
-                      color={colors.textSecondary}
-                      style={styles.editorLabel}
-                    >
-                      Text label (used for text-to-speech)
-                    </Typography>
+                    <View style={styles.labelHeaderRow}>
+                      <Typography
+                        variant="caption"
+                        color={colors.textSecondary}
+                      >
+                        Text label (used for text-to-speech)
+                      </Typography>
+                      <Pressable
+                        onPress={() => {
+                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                          setTileLabel(selectedTileIndex, '');
+                          setShowLabelInput(false);
+                        }}
+                        accessibilityLabel="Hide label input"
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.labelHideText}>Hide</Text>
+                      </Pressable>
+                    </View>
                     <TextInput
                       value={selectedTile.label}
                       onChangeText={(text) =>
@@ -617,6 +629,19 @@ const styles = StyleSheet.create({
   },
   editorImageContainer: {
     alignItems: 'center',
+  },
+  labelHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  labelHideText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 13,
+    color: colors.textLight,
+    textDecorationLine: 'underline',
   },
   labelToggle: {
     marginTop: spacing.md,
