@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, ActionSheetIOS, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Button } from '../components/ui/Button';
@@ -10,6 +10,7 @@ import { Icon } from '../components/ui/Icon';
 import { AudioRecordButton } from '../components/game/AudioRecordButton';
 import { ImagePickerButton } from '../components/game/ImagePickerButton';
 import * as Haptics from 'expo-haptics';
+import { imagePicker } from '../services/media';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import { useGameCreationStore } from '../stores/gameCreationStore';
@@ -88,10 +89,69 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   const selectedTile =
     selectedTileIndex !== null ? tiles[selectedTileIndex] : null;
 
-  const handleTilePress = useCallback((index: number) => {
-    setSelectedTileIndex(index);
-    setShowTileEditor(true);
-  }, []);
+  const showImagePicker = useCallback(
+    (index: number) => {
+      const launchCamera = async () => {
+        try {
+          const uri = await imagePicker.takePhoto();
+          if (uri) {
+            setTileImage(index, uri);
+            setSelectedTileIndex(index);
+            setShowTileEditor(true);
+          }
+        } catch {
+          Alert.alert('Error', 'Could not open camera. Please try again.');
+        }
+      };
+      const launchLibrary = async () => {
+        try {
+          const uri = await imagePicker.pickFromLibrary();
+          if (uri) {
+            setTileImage(index, uri);
+            setSelectedTileIndex(index);
+            setShowTileEditor(true);
+          }
+        } catch {
+          Alert.alert('Error', 'Could not open photo library. Please try again.');
+        }
+      };
+
+      if (Platform.OS === 'ios') {
+        ActionSheetIOS.showActionSheetWithOptions(
+          {
+            options: ['Take Photo', 'Choose from Library', 'Cancel'],
+            cancelButtonIndex: 2,
+          },
+          (buttonIndex) => {
+            if (buttonIndex === 0) launchCamera();
+            if (buttonIndex === 1) launchLibrary();
+          },
+        );
+      } else {
+        Alert.alert('Add Image', 'Choose a source', [
+          { text: 'Take Photo', onPress: launchCamera },
+          { text: 'Choose from Library', onPress: launchLibrary },
+          { text: 'Cancel', style: 'cancel' },
+        ]);
+      }
+    },
+    [setTileImage],
+  );
+
+  const handleTilePress = useCallback(
+    (index: number) => {
+      const tile = tiles[index];
+      if (tile.imageUri) {
+        // Already has an image — open the editor modal
+        setSelectedTileIndex(index);
+        setShowTileEditor(true);
+      } else {
+        // Empty tile — go straight to image picker
+        showImagePicker(index);
+      }
+    },
+    [tiles, showImagePicker],
+  );
 
   const handleCloseTileEditor = useCallback(() => {
     setShowTileEditor(false);
