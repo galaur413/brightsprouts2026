@@ -1,14 +1,49 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { Header } from '../components/layout/Header';
 import { Typography } from '../components/ui/Typography';
 import { Icon } from '../components/ui/Icon';
 import { colors, spacing, borderRadius } from '../theme';
+import { fontFamilies } from '../theme/typography';
 import type { MainScreenProps } from '../navigation/types';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const MIN_AGE = 18;
+
+const kidsIllustration = require('../../assets/images/kids_illustration.png');
+
+// Per-letter pastel colors matching MainScreen
+const LETTER_COLORS: Record<string, string[]> = {
+  BRIGHT: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
+  SPROUTS: ['#8ECFC0', '#A8D4E6', '#9DD5ED', '#F9E07F', '#A8D8B9', '#F5CDA7', '#A8D8B9'],
+};
+
+const ColoredTitle: React.FC<{ text: string }> = ({ text }) => {
+  const words = text.split(' ');
+  return (
+    <View>
+      {words.map((word, wordIdx) => {
+        const wordColors = LETTER_COLORS[word] || [];
+        return (
+          <View key={wordIdx} style={styles.titleWordRow}>
+            {word.split('').map((char, charIdx) => (
+              <Text
+                key={charIdx}
+                style={[
+                  styles.titleChar,
+                  { color: wordColors[charIdx] || '#C5B8D9' },
+                ]}
+              >
+                {char}
+              </Text>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
+};
 
 export const AgeVerificationScreen: React.FC<
   MainScreenProps<'AgeVerification'>
@@ -23,81 +58,59 @@ export const AgeVerificationScreen: React.FC<
       const next = digits + digit;
       setError('');
       setDigits(next);
-
-      // Auto-verify when 4 digits entered
-      if (next.length === 4) {
-        const year = parseInt(next, 10);
-        if (year < 1900 || year > CURRENT_YEAR) {
-          setError('Please enter a valid year');
-          return;
-        }
-        const age = CURRENT_YEAR - year;
-        if (age >= MIN_AGE) {
-          navigation.replace(destination);
-        } else {
-          setError('You must be 18 or older');
-        }
-      }
     },
-    [digits, destination, navigation],
+    [digits],
   );
 
-  const handleBackspace = useCallback(() => {
-    setDigits((prev) => prev.slice(0, -1));
+  const handleClear = useCallback(() => {
+    setDigits('');
     setError('');
   }, []);
 
-  const renderDigitDisplay = () => {
-    const displayDigits = digits.padEnd(4, ' ');
-    return (
-      <View style={styles.digitDisplay}>
-        {Array.from({ length: 4 }).map((_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.digitBox,
-              i < digits.length && styles.digitBoxFilled,
-              error ? styles.digitBoxError : null,
-            ]}
-          >
-            <Typography
-              variant="hero"
-              color={
-                error
-                  ? colors.error
-                  : i < digits.length
-                    ? colors.textPrimary
-                    : colors.textLight
-              }
-            >
-              {displayDigits[i] !== ' ' ? displayDigits[i] : ''}
-            </Typography>
-          </View>
-        ))}
-      </View>
-    );
-  };
+  const handleSubmit = useCallback(() => {
+    if (digits.length !== 4) return;
+    const year = parseInt(digits, 10);
+    if (year < 1900 || year > CURRENT_YEAR) {
+      setError('Please enter a valid year');
+      return;
+    }
+    const age = CURRENT_YEAR - year;
+    if (age >= MIN_AGE) {
+      navigation.replace(destination);
+    } else {
+      setError('You must be 18 or older');
+    }
+  }, [digits, destination, navigation]);
 
-  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'back'];
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'submit'];
 
   return (
-    <ScreenContainer testID="age-verification-screen">
-      <Header
-        title="Enter Your Birth Year"
-        showBack
-        onBack={() => navigation.goBack()}
-      />
-      <View style={styles.content}>
-        <Typography
-          variant="body"
-          color={colors.textSecondary}
-          align="center"
-          style={styles.description}
-        >
-          To access parent features, please confirm you are 18 or older
-        </Typography>
+    <ScreenContainer testID="age-verification-screen" edges={['top', 'left', 'right', 'bottom']}>
+      {/* Title section - reused from MainScreen */}
+      <View style={styles.titleSection}>
+        <View style={styles.titleRow}>
+          <ColoredTitle text="BRIGHT SPROUTS" />
+          <Image
+            source={kidsIllustration}
+            style={styles.kidsImage}
+            contentFit="contain"
+          />
+        </View>
+        <Text style={styles.subtitle}>
+          THE LANGUAGE LEARNING{'\n'}GAME YOU CREATE
+        </Text>
+      </View>
 
-        {renderDigitDisplay()}
+      {/* Content */}
+      <View style={styles.content}>
+        <Text style={styles.promptText}>
+          PLEASE ENTER YOUR{'\n'}YEAR OF BIRTH
+        </Text>
+
+        {/* Input display */}
+        <View style={styles.inputContainer}>
+          <Text style={styles.inputText}>{digits}</Text>
+        </View>
 
         {error ? (
           <Typography
@@ -112,26 +125,40 @@ export const AgeVerificationScreen: React.FC<
           <View style={styles.errorPlaceholder} />
         )}
 
+        {/* Number pad */}
         <View style={styles.numberPad}>
           {keys.map((key, index) => {
-            if (key === '') {
-              return (
-                <View key={index} style={[styles.numberKey, styles.numberKeyEmpty]} />
-              );
-            }
-            if (key === 'back') {
+            if (key === 'clear') {
               return (
                 <Pressable
                   key={index}
-                  onPress={handleBackspace}
-                  accessibilityLabel="Delete last digit"
+                  onPress={handleClear}
+                  accessibilityLabel="Clear"
                   accessibilityRole="button"
                   style={({ pressed }) => [
                     styles.numberKey,
+                    styles.actionKey,
                     pressed && styles.numberKeyPressed,
                   ]}
                 >
-                  <Icon name="back" size={24} color={colors.textPrimary} />
+                  <Icon name="x" size={28} color="#D98E8E" />
+                </Pressable>
+              );
+            }
+            if (key === 'submit') {
+              return (
+                <Pressable
+                  key={index}
+                  onPress={handleSubmit}
+                  accessibilityLabel="Submit"
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.numberKey,
+                    styles.actionKey,
+                    pressed && styles.numberKeyPressed,
+                  ]}
+                >
+                  <Icon name="check" size={32} color="#8ECFC0" />
                 </Pressable>
               );
             }
@@ -146,78 +173,145 @@ export const AgeVerificationScreen: React.FC<
                   pressed && styles.numberKeyPressed,
                 ]}
               >
-                <Typography variant="h2" color={colors.textPrimary}>
-                  {key}
-                </Typography>
+                <Text style={styles.keyText}>{key}</Text>
               </Pressable>
             );
           })}
         </View>
+
+        <Text style={styles.disclaimer}>
+          THIS INFORMATION WILL NOT BE STORED OR SHARED.
+        </Text>
       </View>
+
+      {/* Back button - bottom left */}
+      <Pressable
+        onPress={() => navigation.goBack()}
+        style={styles.backButton}
+        accessibilityLabel="Go back"
+        accessibilityRole="button"
+      >
+        <Icon name="back" size={28} color="#8ECFC0" />
+      </Pressable>
     </ScreenContainer>
   );
 };
 
+const KEY_SIZE = 72;
+
 const styles = StyleSheet.create({
+  titleSection: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    alignItems: 'flex-start',
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  titleWordRow: {
+    flexDirection: 'row',
+  },
+  titleChar: {
+    fontFamily: fontFamilies.title,
+    fontSize: 36,
+    lineHeight: 42,
+  },
+  kidsImage: {
+    width: 90,
+    height: 86,
+    marginLeft: spacing.sm,
+  },
+  subtitle: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    alignSelf: 'center',
+    marginTop: spacing.xs,
+    letterSpacing: 1,
+  },
   content: {
     flex: 1,
     paddingHorizontal: spacing.lg,
-    justifyContent: 'center',
+    alignItems: 'center',
+    paddingTop: spacing.lg,
   },
-  description: {
-    marginBottom: spacing.xl,
+  promptText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.lg,
+    letterSpacing: 0.5,
   },
-  digitDisplay: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  digitBox: {
-    width: 56,
-    height: 64,
-    borderRadius: borderRadius.md,
+  inputContainer: {
+    width: 240,
+    height: 50,
+    borderRadius: borderRadius.lg,
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: '#D9CDA8',
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    marginBottom: spacing.sm,
   },
-  digitBoxFilled: {
-    borderColor: colors.primary,
-  },
-  digitBoxError: {
-    borderColor: colors.error,
+  inputText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 24,
+    color: colors.textPrimary,
+    letterSpacing: 8,
   },
   errorText: {
-    marginBottom: spacing.md,
-    minHeight: 20,
+    marginBottom: spacing.sm,
+    minHeight: 18,
   },
   errorPlaceholder: {
-    minHeight: 20,
-    marginBottom: spacing.md,
+    minHeight: 18,
+    marginBottom: spacing.sm,
   },
   numberPad: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
+    maxWidth: KEY_SIZE * 3 + spacing.md * 4,
   },
   numberKey: {
-    width: 72,
-    height: 56,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    width: KEY_SIZE,
+    height: KEY_SIZE,
+    borderRadius: KEY_SIZE / 2,
+    backgroundColor: '#F5E6A3',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  numberKeyEmpty: {
-    backgroundColor: 'transparent',
-    borderWidth: 0,
+  actionKey: {
+    backgroundColor: '#F5E6A3',
   },
   numberKeyPressed: {
-    backgroundColor: colors.borderLight,
+    backgroundColor: '#E8D88F',
+  },
+  keyText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 28,
+    color: '#8B7E5A',
+  },
+  disclaimer: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 10,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: spacing.lg,
+    letterSpacing: 0.5,
+  },
+  backButton: {
+    position: 'absolute',
+    bottom: 30,
+    left: spacing.lg,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
