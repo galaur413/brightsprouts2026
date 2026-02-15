@@ -1,8 +1,7 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, Pressable, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { Header } from '../components/layout/Header';
 import { Button } from '../components/ui/Button';
 import { TextInput } from '../components/ui/TextInput';
 import { Typography } from '../components/ui/Typography';
@@ -12,6 +11,7 @@ import { AudioRecordButton } from '../components/game/AudioRecordButton';
 import { ImagePickerButton } from '../components/game/ImagePickerButton';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing, borderRadius } from '../theme';
+import { fontFamilies } from '../theme/typography';
 import { useGameCreationStore } from '../stores/gameCreationStore';
 import { useGameStore } from '../stores/gameStore';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -25,6 +25,47 @@ type AddImageVoiceCueScreenProps = CompositeScreenProps<
   NativeStackScreenProps<MainStackParamList, 'AddImageVoiceCue'>,
   NativeStackScreenProps<RootStackParamList>
 >;
+
+const kidsIllustration = require('../../assets/images/kids_illustration.png');
+
+const LETTER_COLORS: Record<string, string[]> = {
+  BRIGHT: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
+  SPROUTS: [
+    '#8ECFC0',
+    '#A8D4E6',
+    '#9DD5ED',
+    '#F9E07F',
+    '#A8D8B9',
+    '#F5CDA7',
+    '#A8D8B9',
+  ],
+};
+
+const ColoredTitle: React.FC<{ text: string }> = ({ text }) => {
+  const words = text.split(' ');
+  return (
+    <View>
+      {words.map((word, wordIdx) => {
+        const wordColors = LETTER_COLORS[word] || [];
+        return (
+          <View key={wordIdx} style={styles.titleWordRow}>
+            {word.split('').map((char, charIdx) => (
+              <Text
+                key={charIdx}
+                style={[
+                  styles.titleChar,
+                  { color: wordColors[charIdx] || '#C5B8D9' },
+                ]}
+              >
+                {char}
+              </Text>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
+};
 
 export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   navigation,
@@ -46,10 +87,6 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
 
   const selectedTile =
     selectedTileIndex !== null ? tiles[selectedTileIndex] : null;
-
-  const completedTileCount = tiles.filter(
-    (t) => t.imageUri && (t.audioUri || t.label.trim()),
-  ).length;
 
   const handleTilePress = useCallback((index: number) => {
     setSelectedTileIndex(index);
@@ -86,6 +123,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
       return;
     }
 
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     const game = toCustomGame();
     addGame(game);
     resetCreation();
@@ -113,31 +151,24 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   }, [tiles, navigation]);
 
   return (
-    <ScreenContainer scrollable testID="add-image-voice-cue-screen">
-      <Header
-        title="Add Images & Voice Cues"
-        showBack
-        onBack={handleBack}
-      />
-      <View style={styles.content}>
-        <View style={styles.progressContainer}>
-          <Typography variant="caption" color={colors.textSecondary}>
-            Step 2 of 2
-          </Typography>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: '100%' }]} />
-          </View>
+    <ScreenContainer testID="add-image-voice-cue-screen" edges={['top', 'left', 'right', 'bottom']}>
+      {/* Title section */}
+      <View style={styles.titleSection}>
+        <View style={styles.titleRow}>
+          <ColoredTitle text="BRIGHT SPROUTS" />
+          <Image
+            source={kidsIllustration}
+            style={styles.kidsImage}
+            contentFit="contain"
+          />
         </View>
+      </View>
 
-        <Typography
-          variant="body"
-          color={colors.textSecondary}
-          style={styles.instruction}
-        >
-          Tap each tile to add an image and voice cue ({completedTileCount}/9
-          complete)
-        </Typography>
-
+      {/* Tile grid */}
+      <View style={styles.content}>
+        <Text style={styles.promptText}>
+          Add your own photos and voice{'\n'}cues to create your own.
+        </Text>
         <View style={styles.tileGrid}>
           {tiles.map((tile, index) => {
             const hasImage = !!tile.imageUri;
@@ -169,10 +200,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
                     />
                   ) : (
                     <View style={styles.tilePlaceholder}>
-                      <Icon name="plus" size={24} color={colors.textLight} />
-                      <Typography variant="small" color={colors.textLight}>
-                        {index + 1}
-                      </Typography>
+                      <Icon name="plus" size={32} color="#C8C8C8" />
                     </View>
                   )}
                   {isTileComplete && (
@@ -190,16 +218,41 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
           })}
         </View>
 
-        <Button
+        {/* Finished button */}
+        <Pressable
           onPress={handleSaveGame}
-          size="lg"
           disabled={!isComplete()}
-          accessibilityLabel="Save game"
-          style={styles.saveButton}
+          style={({ pressed }) => [
+            styles.finishedButton,
+            !isComplete() && styles.finishedButtonDisabled,
+            pressed && isComplete() && styles.finishedButtonPressed,
+          ]}
+          accessibilityLabel="Finished"
+          accessibilityRole="button"
         >
-          Save Game
-        </Button>
+          <Text
+            style={[
+              styles.finishedButtonText,
+              !isComplete() && styles.finishedButtonTextDisabled,
+            ]}
+          >
+            FINISHED
+          </Text>
+        </Pressable>
       </View>
+
+      {/* Back button - bottom left */}
+      <Pressable
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          handleBack();
+        }}
+        style={styles.backButton}
+        accessibilityLabel="Go back"
+        accessibilityRole="button"
+      >
+        <Icon name="back" size={28} color="#8ECFC0" />
+      </Pressable>
 
       {/* Tile editor modal */}
       <Modal
@@ -300,54 +353,63 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   );
 };
 
+const TILE_SIZE = 100;
+
 const styles = StyleSheet.create({
+  titleSection: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: 60,
+    alignItems: 'center',
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  titleWordRow: {
+    flexDirection: 'row',
+  },
+  titleChar: {
+    fontFamily: fontFamilies.title,
+    fontSize: 36,
+    lineHeight: 42,
+  },
+  kidsImage: {
+    width: 90,
+    height: 86,
+    marginLeft: spacing.sm,
+  },
   content: {
     flex: 1,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
     alignItems: 'center',
+    paddingTop: 36,
   },
-  progressContainer: {
-    alignSelf: 'stretch',
-    marginBottom: spacing.md,
-  },
-  progressBar: {
-    height: 4,
-    backgroundColor: colors.borderLight,
-    borderRadius: 2,
-    marginTop: spacing.xs,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: colors.accent,
-    borderRadius: 2,
-  },
-  instruction: {
-    marginBottom: spacing.lg,
-    alignSelf: 'flex-start',
+  promptText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 22,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.xl,
+    letterSpacing: 0.5,
   },
   tileGrid: {
-    width: 280,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.xl,
+    gap: spacing.md,
+    maxWidth: TILE_SIZE * 3 + spacing.md * 4,
   },
   tile: {
-    width: 84,
-    height: 84,
-    borderRadius: borderRadius.md,
+    width: TILE_SIZE,
+    height: TILE_SIZE,
+    borderRadius: 16,
     backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderStyle: 'dashed',
     overflow: 'hidden',
     position: 'relative',
   },
   tileComplete: {
-    borderStyle: 'solid',
+    borderWidth: 3,
     borderColor: colors.correctGreen,
   },
   tileImage: {
@@ -364,8 +426,8 @@ const styles = StyleSheet.create({
   },
   checkBadge: {
     position: 'absolute',
-    top: 2,
-    right: 2,
+    top: 4,
+    right: 4,
     width: 20,
     height: 20,
     borderRadius: 10,
@@ -373,10 +435,38 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveButton: {
-    alignSelf: 'stretch',
-    marginTop: spacing.md,
-    marginBottom: spacing.xxl,
+  finishedButton: {
+    marginTop: spacing.xl,
+    backgroundColor: '#D4ECE8',
+    paddingVertical: 16,
+    paddingHorizontal: 60,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  finishedButtonPressed: {
+    backgroundColor: '#BFE0DA',
+  },
+  finishedButtonDisabled: {
+    opacity: 0.5,
+  },
+  finishedButtonText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#6BA89E',
+    letterSpacing: 1,
+  },
+  finishedButtonTextDisabled: {
+    color: '#A0C5BF',
+  },
+  backButton: {
+    position: 'absolute',
+    bottom: 30,
+    left: spacing.lg,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   editorContent: {
     paddingTop: spacing.sm,

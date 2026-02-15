@@ -442,6 +442,7 @@ After Phase 7 integration, a comprehensive UI redesign was applied:
 - **MainScreen**: Colored per-letter "BRIGHT SPROUTS" title, kids illustration, 8 game pack icon balls (insects, jungle-animals, vegetables, nature, fruits, sea-animals, farm-animals, vehicles), triangular corner buttons for settings/add
 - **AgeVerificationScreen**: Simplified to centered number pad only (removed title/illustration), scaled UI elements
 - **CreateGameScreen**: Branded title section, simple underline text input for game name, teal NEXT button, removed cover image upload requirement
+- **AddImageVoiceCueScreen**: Branded title section matching CreateGameScreen, bold prompt text "Add your own photos and voice cues to create your own.", clean 100px white rounded tiles (borderRadius 16) with plus icon placeholders, teal FINISHED button, back arrow bottom-left, removed old Header/progress bar/step counter
 
 ### Haptic Feedback (App-Wide)
 Added `expo-haptics` tactile feedback to every interactive element across 18 files:
