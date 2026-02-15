@@ -1,0 +1,2895 @@
+Implement the following plan:
+
+# Save Product Documents to docs/product/
+
+## Context
+
+The BrightSprouts project has a complete PRD (from PDF), architecture plan, and implementation plan that were developed in a previous session but never saved to the repo. The user needs these stored in `docs/product/` so they persist as project reference documents.
+
+## Plan
+
+Create `docs/product/` directory with 3 files:
+
+### File 1: `docs/product/PRD.md`
+Transcribe the full PRD from the original "BrightSprout App Spec.pdf" (8 pages). Content includes:
+- Description, problem statement, audience, success criteria
+- Screen-by-screen acceptance criteria: Loading, Sign Up, Log In, Main Screen, Game Play, Age Verification, Create Game, Add Image/Voice Cues, Start Trial Modal, Plan Selection Modal, Parent Controls, Language Selection Modal, Edit My Games, Edit Game
+- Technical items (storage, game packs, subscriptions)
+- PRD decisions resolved during architecture session (phone auth deferred, "+" age verification, cancel subscription added, image cropping, language list finalized to EN/ES/PT/DE/ZH, language selection UI)
+
+### File 2: `docs/product/architecture.md`
+The software architecture document covering:
+- Tech stack (React Native/Expo, Firebase, RevenueCat, Zustand, Matter.js, etc.)
+- Project structure
+- Navigation architecture
+- Data model (Firestore collections)
+- Audio system (priority chain + TTS templates)
+- Physics engine specs
+- Image pipeline
+- Offline strategy
+- Security & COPPA compliance
+- Package dependencies
+- CI/CD pipeline
+- Risks & mitigations
+
+### File 3: `docs/product/implementation-plan.md`
+The phased implementation plan covering:
+- Dependency graph
+- Implementation strategy (Expo Go first, Dev Client later, Docker)
+- All 11 phases (0-10) with agent, size, deliverables, acceptance criteria
+- Execution summary table
+- Swarm config
+- Verification plan
+
+## Files to Create
+- `docs/product/PRD.md` — from BrightSprout App Spec.pdf + resolved TBD decisions
+- `docs/product/architecture.md` — from architecture plan
+- `docs/product/implementation-plan.md` — from implementation phases
+
+## Step 4: Git Init + Commit + Push
+- Repo already initialized (`.git` exists, branch `master`, no commits yet)
+- Add a `.gitignore` (exclude node_modules, .env, etc.)
+- `git add` the product docs + CLAUDE.md + .gitignore
+- `git commit -m "Initial commit with PRD and architecture docs"`
+- `git remote add origin https://github.com/galaur413/brightsprouts2026.git`
+- `git push -u origin master`
+
+## Verification
+- All 3 files exist in `docs/product/`
+- PRD contains all 8 pages of screen specs with acceptance criteria
+- Architecture covers all 14 sections
+- Implementation plan covers all 11 phases with dependency graph
+- Git commit exists with correct message
+- Remote pushed successfully
+
+---
+
+## Tech Stack (Confirmed)
+
+| Layer | Choice | Rationale |
+|-------|--------|-----------|
+| **Framework** | React Native + Expo (EAS Build) | Cross-platform, mature ecosystem, OTA updates |
+| **Backend** | Firebase (Auth, Firestore, Cloud Storage, Cloud Functions) | No base fee, integrated auth/push, ~$2/mo at launch scale |
+| **IAP** | RevenueCat (`react-native-purchases`) | Handles Apple/Google IAP complexity, receipt validation, free under $2.5K MRR |
+| **State** | Zustand | Minimal boilerplate, hooks-native, persist middleware |
+| **Navigation** | React Navigation v7 | Fine-grained control for non-standard flows (age gates, interceptors) |
+| **Physics** | Matter.js + Reanimated | True 2D physics for bouncing balls, 60fps via UI thread rendering |
+| **TTS** | expo-speech (on-device) | Zero latency, offline, free. Architecture supports swapping to pre-recorded files later |
+| **Audio** | expo-av | Recording voice cues + playing audio files |
+| **Images** | expo-image + expo-image-manipulator | High-perf display with caching + client-side compression before upload |
+| **Storage** | Cloud sync from day one | Firestore offline persistence + file system cache for media |
+| **Game Packs** | 2-3 bundled in app, rest on-demand | Fast first experience, small app size |
+
+---
+
+## Project Structure
+
+```
+brightsprouts/
+├── app.json / eas.json / tsconfig.json / babel.config.js
+├── firestore.rules / firestore.indexes.json
+├── assets/
+│   ├── fonts/                         # Playful hand-drawn font (e.g. BubblegumSans)
+│   ├── images/                        # Logo, splash, icons
+│   ├── audio/                         # Loading screen giggle sound
+│   └── game-packs/                    # Bundled packs (animals, colors, foods)
+│       └── {pack}/manifest.json + images/ + audio/
+├── src/
+│   ├── navigation/                    # React Navigation setup
+│   │   ├── RootNavigator.tsx
+│   │   ├── AuthNavigator.tsx
+│   │   ├── MainNavigator.tsx
+│   │   └── types.ts
+│   ├── screens/                       # One file per screen
+│   │   ├── LoadingScreen.tsx
+│   │   ├── SignUpScreen.tsx
+│   │   ├── LogInScreen.tsx
+│   │   ├── MainScreen.tsx             # Physics balls home
+│   │   ├── GamePlayScreen.tsx         # 3x3 game grid
+│   │   ├── AgeVerificationScreen.tsx
+│   │   ├── ParentControlsScreen.tsx
+│   │   ├── CreateGameScreen.tsx
+│   │   ├── AddImageVoiceCueScreen.tsx
+│   │   ├── EditMyGamesScreen.tsx
+│   │   └── EditGameScreen.tsx
+│   ├── modals/                        # Modal presentations
+│   │   ├── LanguageSelectionModal.tsx
+│   │   ├── StartTrialModal.tsx
+│   │   ├── PlanSelectionModal.tsx
+│   │   ├── ConfirmationModal.tsx      # Reusable "ARE YOU SURE?"
+│   │   └── FeedbackModal.tsx
+│   ├── components/
+│   │   ├── common/                    # Button, LogoLockup, NumberPad, StarRating
+│   │   ├── game/                      # GameGrid, GameTile, CelebrationOverlay
+│   │   ├── main-screen/              # PhysicsCanvas, GameBall, BallRenderer
+│   │   ├── auth/                      # SocialAuthButton, EmailAuthForm
+│   │   └── create-game/              # CreationGrid, VoiceRecorder, AudioPlayback
+│   ├── services/
+│   │   ├── auth/AuthService.ts
+│   │   ├── firestore/FirestoreService.ts, GamePackRepository.ts, UserRepository.ts
+│   │   ├── storage/CloudStorageService.ts, LocalCacheService.ts
+│   │   ├── audio/AudioService.ts, TTSService.ts, RecordingService.ts
+│   │   ├── image/ImagePickerService.ts, ImageProcessingService.ts
+│   │   ├── iap/RevenueCatService.ts
+│   │   ├── gamepack/GamePackService.ts, BundledPackLoader.ts, RemotePackLoader.ts
+│   │   ├── physics/PhysicsEngine.ts, BallPhysics.ts
+│   │   └── notifications/NotificationService.ts
+│   ├── hooks/                         # useAuth, useGamePlay, useAudio, useSubscription, etc.
+│   ├── store/                         # Zustand: AuthStore, GameStore, SubscriptionStore, SettingsStore
+│   ├── config/                        # firebase.ts, revenueCat.ts, constants.ts, languages.ts
+│   ├── theme/                         # colors.ts, typography.ts, spacing.ts
+│   ├── types/                         # game.ts, user.ts, subscription.ts
+│   └── utils/                         # imageUtils, audioUtils, shuffleUtils, coppaUtils
+├── functions/                         # Firebase Cloud Functions (separate deploy)
+│   └── src/
+│       ├── auth/onUserCreated.ts
+│       ├── notifications/trialReminder.ts
+│       ├── feedback/onFeedbackSubmitted.ts
+│       └── account/onAccountDeleted.ts  # COPPA: purge all user data
+├── tests/                             # unit/, integration/, e2e/
+├── docs/
+├── config/
+└── scripts/
+```
+
+---
+
+## Navigation Architecture
+
+```
+RootNavigator (Stack, headerShown: false)
+├── LoadingScreen                      # <2s, logo + giggle audio
+├── AuthNavigator (Stack)
+│   ├── SignUpScreen                   # Email, Facebook, Apple, Google
+│   └── LogInScreen
+├── MainNavigator (Stack)
+│   ├── MainScreen                     # Physics balls
+│   ├── GamePlayScreen                 # 3x3 grid game
+│   ├── AgeVerificationScreen          # Birth year number pad
+│   ├── ParentControlsScreen
+│   ├── EditMyGamesScreen
+│   ├── CreateGameScreen
+│   ├── EditGameScreen
+│   └── AddImageVoiceCueScreen
+└── ModalGroup (presentation: 'modal')
+    ├── LanguageSelectionModal
+    ├── StartTrialModal
+    ├── PlanSelectionModal
+    ├── ConfirmationModal
+    └── FeedbackModal
+```
+
+No tab navigator - all navigation is push-based from MainScreen hub. Keeps toddler-facing UI clean.
+
+---
+
+## Data Model (Firestore)
+
+### Collections
+
+**`users/{userId}`**
+- email, displayName, authProvider, selectedLanguage
+- subscriptionStatus: "free" | "trial" | "premium" | "expired"
+- revenueCatId, createdAt, updatedAt
+
+**`users/{userId}/customGames/{gameId}`** (subcollection)
+- coverImageUrl, coverImageThumbnailUrl
+- tiles: Array of 9 objects, each with:
+  - index, imageUrl, imageThumbnailUrl, audioUrl (recorded), label (for TTS fallback)
+- isComplete, createdAt, updatedAt
+
+**`gamePacks/{packId}`**
+- name, slug, iconUrl, isBundled, isPremium, version, sortOrder
+- supportedLanguages: string[]
+- tiles: Array of 9 objects, each with:
+  - imageUrl, imageBundlePath (for bundled packs)
+  - labels: { en, es, pt, de, zh } (per-language text for TTS)
+  - audioUrls: { en, es, ... } | null (pre-recorded, for future use)
+
+**`feedback/{feedbackId}`** - userId, rating (1-5), message, platform
+
+**`appConfig/global`** - minimumAppVersion, freeCustomGameLimit, trialDurationDays, availableLanguages
+
+### Cloud Storage Structure
+```
+gs://brightsprouts/
+├── users/{userId}/games/{gameId}/tile-N-image.webp, tile-N-audio.m4a
+├── game-packs/{packId}/images/, audio/{lang}/
+└── app-assets/
+```
+
+---
+
+## Audio System
+
+**Priority chain when playing a game cue:**
+1. Pre-recorded audio file (if `audioUrls[currentLanguage]` exists) - via expo-av
+2. User-recorded voice cue (if `audioUrl` exists, custom games) - via expo-av
+3. TTS fallback (always available) - via expo-speech using `labels[currentLanguage]`
+
+This means pre-recorded human voice files can be swapped in at any time by populating the `audioUrls` field - no code changes needed.
+
+**Recording specs**: AAC (.m4a), 44100Hz, mono, 128kbps, max 10s (~160KB per cue)
+
+**TTS phrase templates** (localized per language):
+- en: "Where is the {label}?"
+- es: "Donde esta el {label}?"
+- pt: "Onde esta o {label}?"
+- de: "Wo ist der/die/das {label}?"
+- zh: "{label}在哪里?"
+
+---
+
+## Physics Engine (Main Screen)
+
+- Matter.js for simulation: gravity (0.8), ball restitution (0.7), wall boundaries
+- Reanimated SharedValues for 60fps rendering on UI thread
+- react-native-gesture-handler for swipe detection
+- expo-haptics for haptic feedback on swipe
+- Balls spawn at top, gravity pulls down, bounce off walls and each other
+- Swipe applies velocity force to nearest ball
+- Tap on ball navigates to GamePlayScreen
+- Performance cap: ~15-20 rendered balls max, paginate the rest
+
+---
+
+## Image Pipeline
+
+```
+User photo (possibly 12MP) → expo-image-picker
+  → ImageProcessingService:
+    → Resize to 800x800 max
+    → Compress to WebP @ 80% (~50-200KB)
+    → Generate 200x200 thumbnail
+    → Generate 100x100 circle crop (for ball icon)
+  → CloudStorageService: upload to Firebase Storage
+  → FirestoreService: save URLs to tile document
+```
+
+---
+
+## Offline Strategy
+
+| Feature | Offline? | How |
+|---------|----------|-----|
+| Bundled game packs | Yes | In app binary |
+| Downloaded game packs | Yes (after first download) | File system cache |
+| User-created games | Yes (after sync) | Firestore offline persistence + file cache |
+| Game play | Yes | All logic is client-side |
+| TTS audio | Yes | On-device speech synthesis |
+| Creating games offline | Queued | Write locally, upload when connected |
+| Auth / Sign up | No | Expected |
+
+---
+
+## Security & COPPA
+
+- Only parents create accounts; toddlers interact with game only
+- Age gate (birth year) is session-only, NOT persisted
+- "Delete Account" triggers Cloud Function that purges ALL user data (Firestore + Storage + Auth)
+- No analytics tracking of child interactions
+- No ad SDKs, no third-party trackers
+- Firestore rules: users can only read/write their own data
+- Cloud Storage: 10MB max file size, user-scoped paths
+- **Legal review needed**: COPPA-specialized attorney before app store submission
+
+---
+
+## Key Package Dependencies (~35-40 total)
+
+| Category | Packages |
+|----------|----------|
+| **Core** | expo ~52.x, react-native ~0.76.x, typescript ~5.6.x |
+| **Navigation** | @react-navigation/native ~7.x, @react-navigation/native-stack ~7.x |
+| **Firebase** | @react-native-firebase/app, /auth, /firestore, /storage, /messaging, /functions (all ~21.x) |
+| **Auth Providers** | @react-native-google-signin/google-signin ~13.x, @invertase/react-native-apple-authentication ~2.x, react-native-fbsdk-next ~13.x |
+| **State** | zustand ~5.x, @react-native-async-storage/async-storage ~2.x |
+| **IAP** | react-native-purchases ~8.x |
+| **Audio** | expo-speech ~13.x, expo-av ~15.x |
+| **Physics/Animation** | matter-js ~0.20.x, react-native-reanimated ~3.x, react-native-gesture-handler ~2.x |
+| **Images** | expo-image ~2.x, expo-image-picker ~16.x, expo-image-manipulator ~13.x |
+| **UI** | expo-font, expo-haptics, expo-splash-screen, react-native-svg, expo-blur |
+| **Offline** | @react-native-community/netinfo ~11.x, expo-file-system ~18.x |
+| **Notifications** | expo-notifications ~0.29.x (display) + @react-native-firebase/messaging (FCM) |
+
+---
+
+## CI/CD Pipeline
+
+- **EAS Build**: development, preview (internal testing), production profiles
+- **GitHub Actions**: lint + type check + unit tests on PR; deploy Cloud Functions + Firestore rules on merge to main
+- **EAS Submit**: automated submission to App Store Connect + Google Play on git tag
+- **EAS Update**: OTA JS-only updates for bug fixes without store review
+- **3 Firebase projects**: dev, staging, prod (selected via APP_ENV)
+
+---
+
+## Risks & Mitigations
+
+| Risk | Mitigation |
+|------|------------|
+| RN Firebase + Expo compatibility | Requires EAS Build (not Expo Go). Build proof-of-concept with all native modules first |
+| Matter.js performance with many balls | Cap at 15-20 rendered balls, use Matter.Sleeping for settled balls |
+| COPPA legal compliance | Architecture prevents child data collection by design. Get legal review before submission |
+| RevenueCat + Firebase Auth sync | Call `Purchases.logIn(firebaseUserId)` on auth. Test all auth flows with IAP |
+| Offline game creation conflicts | Last-write-wins for V1 (unlikely scenario for target audience) |
+
+---
+
+## PRD Decisions (Resolved)
+
+1. **Phone number sign-in**: Deferred to V2. Email + Facebook + Apple + Google for V1
+2. **"+" button age verification**: YES - "+" button routes through Age Verification before Create Game
+3. **Cancel Subscription button**: Included in Parent Controls (links to native iOS/Android subscription management)
+4. **Image cropping UX**: Handled by expo-image-manipulator with center crop
+5. **Language list for V1**: English, Spanish, Portuguese, German, Chinese
+6. **Language Selection UI**: Radio buttons for all users. Free users see lock icons on non-English languages; tapping a locked language triggers Start Trial modal. Premium users can select any language freely
+
+---
+
+## Implementation Strategy
+
+### Key Constraint: Expo Go First, Dev Client Later
+- **Phases 0-7**: Must work in Expo Go (no native modules) for fast UI iteration
+  - Use Firebase JS SDK (`firebase` package) instead of `@react-native-firebase/*`
+  - Email-only auth (no social auth SDKs yet)
+  - Mock IAP/subscriptions (no RevenueCat yet)
+  - All Expo SDK packages (expo-av, expo-speech, expo-image, matter-js) work in Expo Go
+- **Phases 8-10**: Switch to Expo Dev Client for native modules
+  - `@react-native-firebase/*`, social auth, RevenueCat, push notifications
+
+### Docker Development Environment
+- Full dev container: Node.js 20 + Expo CLI + Firebase emulators
+- `docker compose up` starts everything
+- No local Node/Firebase setup needed
+
+---
+
+## Implementation Phases
+
+### Dependency Graph
+```
+Phase 0 (Docker + Project Init)
+   |
+Phase 1 (Design System + Theme)
+   |
+   +----------+----------+
+   |                     |
+Phase 2                Phase 6
+(Nav + Screen Shells)  (Backend: Firestore + Cloud Functions)
+   |                     |        ← PARALLEL TRACK
+Phase 3                  |
+(Auth + State)           |
+   |                     |
+Phase 4                  |
+(Physics Engine)         |
+   |                     |
+Phase 5                  |
+(Content Creation)       |
+   |                     |
+   +----------+----------+
+              |
+Phase 7 (Frontend ↔ Backend Integration)  ← JOIN POINT
+   |
+Phase 8 (Native Migration: Dev Client + Social Auth + RevenueCat)
+   |
+Phase 9 (Subscriptions + Parental Controls wiring)
+   |
+Phase 10 (Polish, Accessibility, Performance)
+```
+
+---
+
+### Phase 0: Docker + Expo Project Scaffold
+**Agent**: `coder` | **Size**: S | **Expo Go**: Yes
+
+**Goal**: Reproducible Docker dev environment + initialized Expo TypeScript project
+
+**Deliverables**:
+- `Dockerfile`, `docker-compose.yml`, `.dockerignore`
+- `app.json`, `package.json`, `tsconfig.json`, `babel.config.js`
+- `.eslintrc.js`, `.prettierrc`, `jest.config.js`
+- `src/App.tsx` (minimal entry)
+- `.env.example` (Firebase config template)
+
+**Dependencies to install** (Expo Go-compatible only):
+- `firebase` (JS SDK), `zustand`, `@react-navigation/native`, `@react-navigation/native-stack`
+- `react-native-reanimated`, `react-native-gesture-handler`, `react-native-safe-area-context`, `react-native-screens`
+- `expo-av`, `expo-speech`, `expo-image`, `expo-image-picker`, `expo-image-manipulator`
+- `expo-font`, `expo-splash-screen`, `expo-haptics`, `matter-js`
+- Do NOT install: `@react-native-firebase/*`, `react-native-purchases`, social auth SDKs
+
+**Acceptance**: `docker compose up` starts → `npx expo start` works → app loads in Expo Go → `npm test` passes
+
+---
+
+### Phase 1: Design System + Shared Components
+**Agent**: `mobile-dev` | **Size**: M | **Expo Go**: Yes
+
+**Goal**: Complete visual foundation (colors, typography, spacing) + reusable UI components
+
+**Deliverables**:
+- `src/theme/` - colors.ts, typography.ts, spacing.ts, shadows.ts, index.ts
+- `src/components/ui/` - Button, Card, TextInput, Typography, Avatar, Modal, LoadingSpinner, Icon, SafeAreaWrapper
+- `src/components/layout/` - ScreenContainer, Header
+- `src/screens/DevComponentShowcase.tsx` - visual gallery of all components
+- Tests for Button, TextInput, Typography
+
+**Design notes**: Warm pastels (cream bg #FAF8F5, soft pink, yellow, teal, green, light blue), playful hand-drawn font, large touch targets (min 48x48), rounded corners everywhere. Use `Pressable` not `TouchableOpacity`. Use `expo-image` for all images.
+
+**Acceptance**: DevComponentShowcase screen renders all components in Expo Go with correct styling
+
+---
+
+### Phase 2: Navigation + All Screen Shells
+**Agent**: `mobile-dev` | **Size**: M | **Expo Go**: Yes | **Can parallel with Phase 6**
+
+**Goal**: Complete navigation graph + placeholder shells for all 11 screens and 5 modals
+
+**Deliverables**:
+- `src/navigation/` - RootNavigator, AuthNavigator, MainNavigator, types.ts
+- `src/screens/` - All 11 screens as shells (name + "Next" button)
+- `src/components/modals/` - All 5 modals as shells
+- Fully typed navigation params
+
+**Flow**: LoadingScreen → SignUp/LogIn → MainScreen → (tap ball) GamePlay → Celebration → MainScreen. Bottom-left → AgeVerification → ParentControls. Bottom-right → AgeVerification → CreateGame.
+
+**Acceptance**: Entire app flow tappable end-to-end. All modals open/dismiss. Back navigation works. No `any` types.
+
+---
+
+### Phase 3: Authentication + Zustand State
+**Agent**: `coder` | **Size**: M | **Expo Go**: Yes
+
+**Goal**: Email/password auth via Firebase JS SDK + Zustand stores for auth and user state
+
+**Deliverables**:
+- `src/services/firebase/config.ts` - Firebase JS SDK init from env vars
+- `src/services/firebase/auth.ts` - signUp, signIn, signOut, onAuthStateChanged
+- `src/stores/authStore.ts` - user, isAuthenticated, isLoading, actions
+- `src/stores/userProfileStore.ts` - displayName, language, subscription tier
+- `src/hooks/useAuth.ts`, `src/hooks/useAuthGuard.ts`
+- Updated SignUpScreen, LogInScreen, LoadingScreen with real forms + validation
+
+**Acceptance**: Sign up → land on MainScreen. Log in works. Auth persists across restart. Sign out returns to LogIn. Form validation shows errors.
+
+---
+
+### Phase 4: Main Screen Physics Engine
+**Agent**: `mobile-dev` | **Size**: L | **Expo Go**: Yes
+
+**Goal**: Interactive physics-based bouncing ball home screen with Matter.js
+
+**Deliverables**:
+- `src/engine/` - PhysicsEngine.ts, BallBody.ts, CollisionHandler.ts, types.ts
+- `src/components/game/` - PhysicsCanvas, Ball, BallRenderer
+- `src/hooks/usePhysicsEngine.ts`
+- Updated MainScreen with full physics scene
+
+**Physics config**: Gravity 0.8, ball restitution 0.7, balls spawn at top and fall, swipe applies force + haptic, tap navigates to GamePlayScreen. Cap at 15-20 balls. Pause when screen loses focus.
+
+**Acceptance**: 4-8 colorful balls bounce naturally. Tap navigates. Swipe triggers haptic + ball movement. 45+ fps on mid-range device.
+
+---
+
+### Phase 5: Game Content Creation + Media
+**Agent**: `mobile-dev` | **Size**: L | **Expo Go**: Yes
+
+**Goal**: Create/edit games with image picking + audio recording + TTS
+
+**Deliverables**:
+- `src/services/media/` - audioRecorder, audioPlayer, tts, imagePicker
+- `src/stores/gameStore.ts` - games list, CRUD actions (local-only for now)
+- `src/stores/gameCreationStore.ts` - wizard state
+- `src/components/game/` - GameGrid, GameTile, AudioRecordButton, ImagePickerButton
+- Updated: GamePlayScreen (3x3 grid, tap plays audio, correct/incorrect overlays), CreateGameScreen, AddImageVoiceCueScreen, EditMyGamesScreen, EditGameScreen
+
+**Audio priority**: Pre-recorded file → User recording → TTS fallback
+**Recording**: AAC .m4a, 44100Hz, mono, max 10s
+
+**Acceptance**: Create game with 9 tiles. Each tile has image + voice cue (recorded or TTS). Play game with correct/incorrect feedback. Edit/delete games. Persists locally.
+
+---
+
+### Phase 6: Backend (Firestore + Cloud Functions)
+**Agent**: `backend-dev` | **Size**: M | **Runs parallel with Phases 2-5**
+
+**Goal**: Firestore schema, security rules, Cloud Functions deployed
+
+**Deliverables**:
+- `firebase/` - firestore.rules, firebase.json, .firebaserc
+- `firebase/functions/src/` - onCreate (user profile), onDelete (COPPA data purge), syncGame, webhook stub
+- `src/types/` - firestore.ts, game.ts, user.ts (shared TypeScript interfaces)
+- Firestore rules unit tests
+
+**Collections**: users/{userId}, users/{userId}/customGames/{gameId}, gamePacks/{packId}, feedback/{feedbackId}, appConfig/global
+
+**Acceptance**: Emulators run. Security rules tests pass. Cloud Functions deploy. Types match schema.
+
+---
+
+### Phase 7: Frontend ↔ Backend Integration
+**Agent**: `coder` | **Size**: L | **Expo Go**: Yes | **Requires Phase 5 + Phase 6**
+
+**Goal**: Connect all frontend state to Firestore. Upload media to Cloud Storage. Real-time sync.
+
+**Deliverables**:
+- `src/services/firebase/firestore.ts` - CRUD for games + user profiles
+- `src/services/firebase/storage.ts` - upload/download images + audio
+- Updated stores to sync with Firestore (not just local)
+- Updated MainScreen to load real game data
+- Updated ParentControlsScreen, AgeVerificationScreen, LanguageSelectionModal
+
+**Acceptance**: Games sync to Firestore. Media uploads to Cloud Storage. Data visible on re-login. Works offline (local cache). Language selection persists.
+
+---
+
+### Phase 8: Native Migration (Dev Client)
+**Agent**: `mobile-dev` | **Size**: L | **Expo Go**: NO (switches to Dev Client)
+
+**Goal**: ONE migration phase — swap Firebase JS SDK → native SDK, add social auth + RevenueCat + push
+
+**Deliverables**:
+- `app.config.ts` (dynamic config with config plugins), `eas.json`
+- Migrate `src/services/firebase/*.ts` internals to `@react-native-firebase/*` (same public API)
+- Add Google + Apple sign-in to SignUp/LogIn screens
+- `src/services/purchases/revenueCat.ts` - init, offerings, purchase flow
+- `src/stores/subscriptionStore.ts`
+- `src/services/firebase/messaging.ts` - push notifications
+- Updated StartTrialModal, PlanSelectionModal with real RevenueCat flow
+
+**New packages**: `@react-native-firebase/*` (app, auth, firestore, storage, messaging, functions), `react-native-purchases`, `@react-native-google-signin/google-signin`, `expo-apple-authentication`
+
+**Acceptance**: App builds via Dev Client. Google + Apple sign-in works. RevenueCat shows offerings. Sandbox purchase works. Push notification registers. No data loss from migration.
+
+---
+
+### Phase 9: Subscriptions + Parental Controls Wiring
+**Agent**: `coder` | **Size**: M | **Expo Go**: No
+
+**Goal**: Complete subscription gating logic, wire all parent controls, feedback form
+
+**Deliverables**:
+- `src/services/subscription/gating.ts` - feature gating per tier
+- `src/components/game/LockedOverlay.tsx` - lock icon + upgrade prompt
+- Updated FeedbackModal (star rating + text → Firestore)
+- Updated MainScreen (locked balls for premium), CreateGameScreen (free tier limit)
+- Complete ParentControlsScreen (all 8 buttons functional)
+
+**Tiers**: Free (preloaded packs only, 1 custom game, English only) → Trial (7 days, all features) → Premium (unlimited)
+
+**Acceptance**: Free users see locks. Game creation limit enforced. Trial/premium have full access. Feedback submits. All parent controls work.
+
+---
+
+### Phase 10: Polish + Accessibility + Performance
+**Agent**: `reviewer` + `mobile-dev` | **Size**: M | **Expo Go**: No
+
+**Goal**: Accessibility audit, performance optimization, animations, splash screen, app icon
+
+**Deliverables**:
+- All screens + components: `accessibilityLabel`, `accessibilityRole` props
+- Splash screen + app icon assets
+- Performance: React.memo on list items, stabilized callbacks, physics optimization
+- Loading screen animation
+- Ball entrance/exit animations
+
+**Acceptance**: VoiceOver navigable on iOS. TalkBack navigable on Android. 45+ fps physics. < 3s cold start. No memory leaks. Zero TS errors, zero lint warnings.
+
+---
+
+## Execution Summary
+
+| Phase | Name | Agent | Size | Expo Go? | Parallel? |
+|-------|------|-------|------|----------|-----------|
+| 0 | Docker + Scaffold | coder | S | Yes | — |
+| 1 | Design System | mobile-dev | M | Yes | — |
+| 2 | Navigation + Shells | mobile-dev | M | Yes | with Phase 6 |
+| 3 | Auth + State | coder | M | Yes | with Phase 6 |
+| 4 | Physics Engine | mobile-dev | L | Yes | with Phase 6 |
+| 5 | Content Creation | mobile-dev | L | Yes | with Phase 6 |
+| 6 | Backend (Firestore) | backend-dev | M | N/A | with Phases 2-5 |
+| 7 | Integration | coder | L | Yes | — (join point) |
+| 8 | Native Migration | mobile-dev | L | **No** | — |
+| 9 | Subscriptions | coder | M | No | — |
+| 10 | Polish + QA | reviewer + mobile-dev | M | No | — |
+
+**Critical path**: 0 → 1 → 2 → 3 → 4 → 5 → 7 → 8 → 9 → 10
+**Parallel track**: Phase 6 runs alongside Phases 2-5
+**Expo Go window**: Phases 0-7 (fast UI iteration)
+**Dev Client window**: Phases 8-10 (native features)
+
+## Claude-Flow Swarm Config
+
+```
+Topology: hierarchical (2 parallel tracks)
+Max agents: 3 (coordinator + 1 frontend + 1 backend)
+
+Lead Coordinator
+  |
+  +-- Frontend Track (sequential: Phases 0→1→2→3→4→5→7→8→9→10)
+  |     Agents: mobile-dev, coder
+  |
+  +-- Backend Track (Phase 6, then joins frontend at Phase 7)
+        Agent: backend-dev
+```
+
+## Verification Plan
+
+1. **Each phase**: `npm test` passes, `npx tsc --noEmit` passes, app loads in Expo Go (or Dev Client for 8+)
+2. **Phase 4**: FPS benchmark on physical device
+3. **Phase 7**: End-to-end: create game → sync to Firestore → visible on another device
+4. **Phase 8**: All auth providers work, sandbox IAP purchase completes
+5. **Phase 10**: Accessibility audit (VoiceOver + TalkBack), performance profiling
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+List all installed skills
+
+---
+
+please implement the plan and build the app using agents and swarm according to the plan
+
+---
+
+<task-notification>
+<task-id>ac20b38</task-id>
+<status>completed</status>
+<summary>Agent "Phase 0: Docker + Expo scaffold" completed</summary>
+<result>Both Bash and Write permissions are currently denied. These tools are essential to complete your task. Here is what I need to do and why:
+
+## What I need permission for:
+
+### Write tool (file creation)
+I need to create approximately 30+ files:
+- **package.json** - Defines all project dependencies
+- **app.json** - Expo configuration
+- **tsconfig.json** - TypeScript configuration
+- **babel.config.js** - Babel transpilation config with reanimated plugin
+- **.eslintrc.js** - ESLint rules
+- **.prettierrc** - Code formatting rules
+- **jest.config.js** - Test runner configuration
+- **.env.example** - Environment variable template
+- **src/App.tsx** - Main app component
+- **Dockerfile** - Docker container definition
+- **docker-compose.yml** - Multi-service Docker config
+- **.dockerignore** - Docker build exclusions
+- **~20 .gitkeep files** - For empty directory structure (src/navigation/, src/screens/, src/components/ui/, etc.)
+
+### Bash tool (command execution)
+I need to run:
+- `npm install` - Install all dependencies
+- `npx tsc --noEmit` - Verify TypeScript compiles
+- `npm test` - Verify test setup works
+- `mkdir -p` - Create directory structure
+
+**Could you please grant permissions for Write and Bash so I can proceed with the full setup?**</result>
+<usage>total_tokens: 21030
+tool_uses: 13
+duration_ms: 51296</usage>
+</task-notification>
+Full transcript available at: /private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/ac20b38.output
+
+---
+
+<teammate-message teammate_id="team-lead" summary="Phase 1 design system complete: 20 files, 7 tests pass">
+Phase 1 design system and shared UI components are complete. All files compile with zero TypeScript errors in src/ and all 7 Button tests pass.
+
+## Files Created (20 total)
+
+### Theme Files (5 files) - src/theme/
+- `colors.ts` - Full color palette (backgrounds, primary/secondary/accent/tertiary, semantic colors, game-specific, ball colors)
+- `typography.ts` - Font families, sizes (xs-hero), 8 text style presets (hero/h1/h2/h3/body/bodyBold/caption/small), exported TypographyVariant type
+- `spacing.ts` - Spacing scale (xs-xxl), border radius presets, touch target sizes (48/56/64)
+- `shadows.ts` - sm/md/lg shadow presets with iOS shadow properties + Android elevation
+- `index.ts` - Re-exports all theme tokens
+
+### UI Components (10 files) - src/components/ui/
+- `Button.tsx` - 4 variants (primary/secondary/outline/ghost), 3 sizes (sm/md/lg), loading spinner, icon support, Pressable-based, full accessibility
+- `Card.tsx` - 3 variants (elevated/outlined/flat), configurable padding
+- `TextInput.tsx` - Label, error/helper text, focus states, disabled state, multiline support
+- `Typography.tsx` - 8 text variants mapped to theme presets, color/align/numberOfLines props
+- `Avatar.tsx` - 4 sizes (sm/md/lg/xl), expo-image for image sources, fallback initials with deterministic color
+- `Modal.tsx` - Bottom-sheet style, animated slide-up with spring physics, backdrop tap to close, drag handle
+- `LoadingSpinner.tsx` - 3 sizes, custom color, continuous rotation animation
+- `Icon.tsx` - 12 SVG icons (plus/gear/back/lock/mic/play/stop/camera/check/x/star/trash) via react-native-svg
+- `SafeAreaWrapper.tsx` - SafeAreaView wrapper with configurable edges and background color
+- `index.ts` - Barrel exports for all components + IconName type
+
+### Layout Components (3 files) - src/components/layout/
+- `ScreenContainer.tsx` - SafeAreaView + optional ScrollView, configurable edges/background
+- `Header.tsx` - Back button (Pressable), centered title, right action slot
+- `index.ts` - Barrel exports
+
+### Screens (1 file) - src/screens/
+- `DevComponentShowcase.tsx` - Visual test screen showing every component: all Typography variants, all Button variants/sizes/states, TextInput with/without errors, all Card variants, Avatar sizes, LoadingSpinner sizes/colors, all 12 icons, Modal trigger, and color palette swatches
+
+### Tests (1 file) - tests/unit/components/
+- `Button.test.tsx` - 7 passing tests: render text, onPress callback, disabled state blocks press, loading shows spinner, loading blocks press, all 4 variants render, accessibility props set
+
+## Key Design Decisions
+- All pressable elements use `Pressable` (not TouchableOpacity) with scale/opacity feedback
+- All components have `accessibilityLabel` and `accessibilityRole` props
+- All images use `expo-image` (Image from 'expo-image')
+- Minimum touch target 48x48 enforced via `touchTargets.minimum`
+- All styles use `StyleSheet.create` with theme tokens -- zero hardcoded values
+- No files saved to root folder
+</teammate-message>
+
+---
+
+<task-notification>
+<task-id>ac3498f</task-id>
+<status>completed</status>
+<summary>Agent "Phase 1: Design System + Components" completed</summary>
+<result>The design system and shared UI components are complete. Here is a summary of everything created.
+
+## Files Created (20 total)
+
+### Theme Files (5 files) -- `/Users/garrett/Documents/claudeprojects/brightsprouts/src/theme/`
+
+| File | Purpose |
+|------|---------|
+| `colors.ts` | Full color palette: backgrounds, primary/secondary/accent/tertiary with light/dark variants, semantic colors (success/error/warning/info), game-specific colors, ball colors array |
+| `typography.ts` | Font families, font size scale (xs through hero), 8 named text style presets, exported `TypographyVariant` type |
+| `spacing.ts` | Spacing scale (xs=4 through xxl=48), border radius presets (sm/md/lg/xl/full), touch target sizes (minimum=48, comfortable=56, large=64) |
+| `shadows.ts` | Three shadow presets (sm/md/lg) with iOS shadow properties and Android elevation |
+| `index.ts` | Barrel re-export of all theme tokens |
+
+### UI Components (10 files) -- `/Users/garrett/Documents/claudeprojects/brightsprouts/src/components/ui/`
+
+| File | Key Features |
+|------|-------------|
+| `Button.tsx` | 4 variants (primary/secondary/outline/ghost), 3 sizes (sm/md/lg), loading state with ActivityIndicator, icon support, Pressable with press feedback (opacity + scale), full accessibility |
+| `Card.tsx` | 3 variants (elevated/outlined/flat), configurable padding via spacing keys |
+| `TextInput.tsx` | Label, focus/error border states, error and helper text, disabled + multiline modes |
+| `Typography.tsx` | 8 text variants mapped to theme presets, color/align/numberOfLines props |
+| `Avatar.tsx` | 4 sizes, expo-image for URI sources, fallback initials with deterministic background color derived from name |
+| `Modal.tsx` | Bottom-sheet style with Animated spring slide-up, semi-transparent backdrop, tap-to-close, drag handle |
+| `LoadingSpinner.tsx` | 3 sizes with proportional border width, continuous rotation via Animated, configurable color |
+| `Icon.tsx` | 12 SVG icons via react-native-svg: plus, gear, back, lock, mic, play, stop, camera, check, x, star, trash |
+| `SafeAreaWrapper.tsx` | SafeAreaView with configurable edges and theme background |
+| `index.ts` | Barrel exports for all components plus `IconName` type |
+
+### Layout Components (3 files) -- `/Users/garrett/Documents/claudeprojects/brightsprouts/src/components/layout/`
+
+| File | Key Features |
+|------|-------------|
+| `ScreenContainer.tsx` | SafeAreaView + optional ScrollView wrapper, configurable edges and background color |
+| `Header.tsx` | Three-slot layout (back button / centered title / right action), Pressable back button with hitSlop |
+| `index.ts` | Barrel exports |
+
+### Showcase Screen (1 file) -- `/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/`
+
+| File | Contents |
+|------|----------|
+| `DevComponentShowcase.tsx` | Scrollable visual test screen rendering every component: all Typography variants, all Button variants/sizes/states, TextInput states, all Card variants, Avatar sizes, LoadingSpinner sizes/colors, all 12 icons in a grid, Modal trigger, and color palette swatches |
+
+### Test File (1 file) -- `/Users/garrett/Documents/claudeprojects/brightsprouts/tests/unit/components/`
+
+| File | Tests |
+|------|-------|
+| `Button.test.tsx` | 7 passing tests covering: text rendering, onPress callback, disabled blocks press, loading shows spinner (hides text), loading blocks press, all 4 variants render, accessibility role set |
+
+## Verification Results
+
+- **TypeScript**: Zero errors in all `src/` files
+- **Tests**: 7/7 passing
+
+## Key Design Principles Applied
+
+- All pressable elements use `Pressable` (not `TouchableOpacity`) with press feedback (opacity 0.8 + scale 0.98)
+- Every component accepts `accessibilityLabel` and sets an `accessibilityRole`
+- All images use `expo-image` (`Image` from `'expo-image'`)
+- Minimum touch target of 48x48 enforced via `touchTargets.minimum`
+- All styling uses `StyleSheet.create` with theme token references -- zero hardcoded color/spacing values
+- No files saved to root folder; all organized under `src/` and `tests/`</result>
+<usage>total_tokens: 40171
+tool_uses: 39
+duration_ms: 237287</usage>
+</task-notification>
+Full transcript available at: REDACTED.output
+
+---
+
+<task-notification>
+<task-id>a62628d</task-id>
+<status>completed</status>
+<summary>Agent "Phase 6: Backend Firestore + Functions" completed</summary>
+<result>All files are in place. Here is a summary of everything created.
+
+---
+
+## Phase 6 Backend -- Complete
+
+### Files Created
+
+#### Firebase Configuration (under `/Users/garrett/Documents/claudeprojects/brightsprouts/firebase/`)
+
+| File | Purpose |
+|------|---------|
+| `firebase.json` | Firebase project config: Firestore, Functions, Storage, Emulators (ports 9099, 8080, 9199, 5001, UI on 4000) |
+| `.firebaserc` | Project aliases: dev, staging, production |
+| `firestore.indexes.json` | Empty index config (no composite indexes needed yet) |
+| `firestore.rules` | Security rules for `users`, `gamePacks`, `feedback`, `appConfig` |
+| `storage.rules` | Storage rules: user media (10MB max), game-pack assets, public app-assets |
+
+#### Cloud Functions (under `/Users/garrett/Documents/claudeprojects/brightsprouts/firebase/functions/`)
+
+| File | Purpose |
+|------|---------|
+| `package.json` | Dependencies: firebase-admin ^12, firebase-functions ^6, Node 20 |
+| `tsconfig.json` | Strict TypeScript, CommonJS output to `lib/`, ES2022 target |
+| `src/index.ts` | Entry point: initializes Admin SDK, re-exports all 4 functions |
+| `src/auth/onUserCreated.ts` | v1 auth `onCreate` trigger -- creates user profile doc with defaults (language=en, status=free, timestamps) |
+| `src/account/onAccountDeleted.ts` | v1 auth `onDelete` trigger -- COPPA data purge: deletes customGames subcollection, user doc, storage files, and logs audit trail |
+| `src/feedback/onFeedbackSubmitted.ts` | Gen 2 Firestore `onDocumentCreated` trigger on `feedback/{feedbackId}` -- validates data structure, logs submission |
+| `src/notifications/trialReminder.ts` | Gen 2 scheduled function (daily 9 AM UTC) -- queries trial users, identifies expiring trials, logs reminders (push notifications stubbed for Phase 8) |
+
+#### Shared TypeScript Types (under `/Users/garrett/Documents/claudeprojects/brightsprouts/src/types/`)
+
+| File | Exports |
+|------|---------|
+| `user.ts` | `AuthProvider`, `SubscriptionStatus`, `SupportedLanguage`, `UserProfile` |
+| `game.ts` | `GameTile`, `CustomGame`, `GamePackTile`, `GamePack` |
+| `subscription.ts` | `PlanId`, `SubscriptionPlan`, `PLANS` constant (monthly $4.99, annual $39.99) |
+| `feedback.ts` | `Feedback` interface |
+| `index.ts` | Barrel re-export of all types |
+
+### API Design Notes
+
+- **Auth triggers** use the v1 API (`firebase-functions/v1`) because Gen 2 does not provide `onCreate`/`onDelete` event handlers. Gen 2 `identity` only offers blocking functions (`beforeUserCreated`, `beforeUserSignedIn`), which are synchronous interceptors, not post-creation event handlers.
+- **Firestore and Scheduler triggers** use Gen 2 imports (`firebase-functions/firestore`, `firebase-functions/scheduler`) as specified.
+- **Logger** uses the dedicated `firebase-functions/logger` module.
+- The TypeScript build (`npx tsc`) compiles with zero errors.
+- Dependencies are installed in `firebase/functions/` (238 packages, 0 vulnerabilities).
+
+### Firestore Security Rules Summary
+
+| Collection | Read | Write | Notes |
+|-----------|------|-------|-------|
+| `users/{userId}` | Owner only | Owner only | Auth UID must match doc ID |
+| `users/{userId}/customGames/{gameId}` | Owner only | Owner only | Subcollection inherits user scoping |
+| `gamePacks/{packId}` | Any authenticated | Admin-only | Read-only for app users |
+| `feedback/{feedbackId}` | Never | Create-only | Validates userId, rating (1-5), message, platform |
+| `appConfig/{docId}` | Any authenticated | Admin-only | Feature flags, remote config |</result>
+<usage>total_tokens: 50799
+tool_uses: 64
+duration_ms: 228769</usage>
+</task-notification>
+Full transcript available at: /private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/a62628d.output
+
+---
+
+<task-notification>
+<task-id>a774fa2</task-id>
+<status>completed</status>
+<summary>Agent "Phase 2: Navigation + Screen Shells" completed</summary>
+<result>All source files pass TypeScript type checking with zero errors. Here is a summary of everything created.
+
+---
+
+## Phase 2 Complete: Navigation Graph + Screen/Modal Shells
+
+### Files Created (22 total)
+
+#### Navigation Layer (5 files in `/Users/garrett/Documents/claudeprojects/brightsprouts/src/navigation/`)
+
+- **`types.ts`** -- All navigation param types for RootStack, AuthStack, and MainStack with typed screen props helpers. No `any` types.
+- **`RootNavigator.tsx`** -- Top-level stack navigator with Loading, Auth (nested), Main (nested), and a modal group (LanguageSelection, StartTrial, PlanSelection, Confirmation, Feedback).
+- **`AuthNavigator.tsx`** -- Auth stack with SignUp and LogIn screens.
+- **`MainNavigator.tsx`** -- Main stack with all 8 main screens (MainScreen, GamePlay, AgeVerification, ParentControls, EditMyGames, CreateGame, EditGame, AddImageVoiceCue).
+- **`index.ts`** -- Barrel export for all navigators and types.
+
+#### Screen Shells (11 files in `/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/`)
+
+- **`LoadingScreen.tsx`** -- Centered "BrightSprouts" hero text with LoadingSpinner on cream background. Auto-navigates to Auth after 2 seconds via `navigation.reset()`.
+- **`SignUpScreen.tsx`** -- "Create Account" form placeholder. "Sign Up" button navigates to Main. "Log In" link navigates to LogIn. Uses `CompositeScreenProps` for cross-navigator navigation.
+- **`LogInScreen.tsx`** -- "Welcome Back" form placeholder with Header back button. "Log In" button navigates to Main. "Sign Up" link navigates to SignUp.
+- **`MainScreen.tsx`** -- "BrightSprouts" title with "Physics balls" placeholder. "Play Game" button navigates to GamePlay. Absolute-positioned "+" button (bottom-left) and gear button (bottom-right) both navigate through AgeVerification.
+- **`GamePlayScreen.tsx`** -- "Game Play" title showing gameId/packType from params. 3x3 placeholder grid. "Back to Home" button.
+- **`AgeVerificationScreen.tsx`** -- "Enter Your Birth Year" with number pad placeholder. "Verify" navigates to the `destination` param (ParentControls or CreateGame). "Cancel" goes back.
+- **`ParentControlsScreen.tsx`** -- Settings menu with "Edit My Games", "Change Language" (opens LanguageSelection modal), "Send Feedback" (opens Feedback modal), and "Sign Out". Uses `CompositeScreenProps` for modal navigation.
+- **`CreateGameScreen.tsx`** -- Game name input and cover image picker placeholders. "Next" navigates to AddImageVoiceCue.
+- **`AddImageVoiceCueScreen.tsx`** -- 3x3 tile grid placeholder with game ID display. "Save Game" navigates back to MainScreen.
+- **`EditMyGamesScreen.tsx`** -- List of custom game cards. "Edit Game" navigates to EditGame. "Create New" navigates to CreateGame.
+- **`EditGameScreen.tsx`** -- Edit placeholders for name, cover, and tiles with gameId from params. "Save" goes back.
+
+#### Modal Shells (6 files in `/Users/garrett/Documents/claudeprojects/brightsprouts/src/modals/`)
+
+- **`LanguageSelectionModal.tsx`** -- 5-language radio list (English, Spanish, Portuguese, German, Chinese) with checkmark on selected. Save/Cancel buttons.
+- **`StartTrialModal.tsx`** -- Premium trial pitch with feature checklist using Icon check marks. Shows triggering feature from params. "Start Free Trial" and "Not Now" buttons.
+- **`PlanSelectionModal.tsx`** -- Side-by-side Monthly ($4.99) and Annual ($39.99, "Best Value" badge) plan cards with Subscribe buttons. "Restore Purchases" link.
+- **`ConfirmationModal.tsx`** -- Dynamic title and message from params. Confirm triggers `onConfirm` callback then dismisses. Cancel dismisses.
+- **`FeedbackModal.tsx`** -- Interactive 5-star rating with `useState`, multiline TextInput for message, Submit/Cancel buttons.
+- **`index.ts`** -- Barrel export for all modals.
+
+#### Updated Entry Point
+
+- **`/Users/garrett/Documents/claudeprojects/brightsprouts/src/App.tsx`** -- Wraps RootNavigator in `GestureHandlerRootView` and `NavigationContainer`.
+
+### Key Design Decisions
+
+1. **Composite screen props** -- Screens that navigate across navigator boundaries (SignUp, LogIn, MainScreen, ParentControls, AddImageVoiceCue) use `CompositeScreenProps` to get type-safe access to both their local navigator and the parent RootStack.
+
+2. **Pressable over TouchableOpacity** -- All interactive elements use `Pressable` as specified, with `({ pressed })` style callbacks where visual feedback is needed.
+
+3. **testID for screen identification** -- Since `ScreenContainer` does not expose an `accessibilityLabel` prop, each screen uses `testID` on the container for identification, without modifying the Phase 1 layout component.
+
+4. **Theme values only** -- All colors, spacing, border radius, and touch targets come from the theme system. No hardcoded values.
+
+5. **Zero `any` types** -- Every navigation prop is fully typed with proper param lists and composite types where needed.</result>
+<usage>total_tokens: 63322
+tool_uses: 75
+duration_ms: 305599</usage>
+</task-notification>
+Full transcript available at: /private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/a774fa2.output
+
+---
+
+<teammate-message teammate_id="team-lead" summary="Phase 3 complete: auth implementation with zero TS errors">
+Phase 3 implementation is complete. All files pass TypeScript checking with zero errors in src/.
+
+Here is a summary of all files created and modified:
+
+## New Files Created (8 files)
+
+### 1. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/config/firebase.ts`
+Firebase JS SDK initialization with `initializeApp`, `initializeAuth` (with AsyncStorage persistence via `getReactNativePersistence`), `getFirestore`, and `getStorage`. All config values read from `EXPO_PUBLIC_FIREBASE_*` environment variables.
+
+### 2. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/config/firebase-auth-rn.d.ts`
+TypeScript module augmentation for `firebase/auth` to declare `getReactNativePersistence`. This is needed because the Firebase v11 package uses conditional exports (`react-native` condition), and the TypeScript compiler resolves the default types path which doesn't include this export. The Expo/Metro bundler resolves the correct runtime module.
+
+### 3. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/auth/authService.ts`
+Auth service wrapping Firebase Auth operations:
+- `signUp(email, password, displayName)` - creates user + updates profile displayName
+- `signIn(email, password)` - signs in with email/password
+- `signOut()` - signs out
+- `resetPassword(email)` - sends password reset email
+- `onAuthStateChanged(callback)` - subscribes to auth state changes
+- `getCurrentUser()` - returns current user or null
+
+### 4. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/stores/authStore.ts`
+Zustand v5 store for auth state management:
+- State: `user`, `isAuthenticated`, `isLoading`, `error`
+- Actions: `signUp`, `signIn`, `signOut`, `resetPassword`, `setUser`, `setLoading`, `clearError`
+- All async actions set loading/error state correctly
+- Firebase error codes mapped to user-friendly messages via `extractErrorMessage`
+
+### 5. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/stores/userProfileStore.ts`
+Zustand v5 store with `persist` middleware + AsyncStorage:
+- State: `displayName`, `selectedLanguage` (SupportedLanguage), `subscriptionStatus` (SubscriptionStatus)
+- Actions: `setDisplayName`, `setLanguage`, `setSubscriptionStatus`, `reset`
+- Persisted to AsyncStorage under key `brightsprouts-user-profile`
+
+### 6. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/hooks/useAuth.ts`
+Hook that subscribes to Firebase `onAuthStateChanged` on mount, updates the authStore when auth state changes, and returns the auth state and actions.
+
+### 7. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/hooks/useAuthGuard.ts`
+Hook that takes the Loading screen's navigation prop, watches `isAuthenticated` and `isLoading`, and performs `navigation.reset` to either Auth or Main navigator when auth state is determined.
+
+### 8. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/utils/validation.ts`
+Form validation utilities: `validateEmail`, `validatePassword`, `validateDisplayName` -- each returns null on success or an error string on failure.
+
+### 9. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/utils/firebaseErrors.ts`
+Maps Firebase auth error codes (auth/email-already-in-use, auth/weak-password, etc.) to user-friendly messages.
+
+## Modified Files (3 files)
+
+### 10. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/LoadingScreen.tsx`
+- Removed setTimeout-based navigation
+- Added `useAuth()` hook to subscribe to Firebase auth state
+- Added `useAuthGuard(navigation)` to redirect based on auth state
+- Shows loading spinner while checking auth
+
+### 11. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/SignUpScreen.tsx`
+- Replaced placeholder form with real TextInput fields (Display Name, Email, Password)
+- Full form validation with inline error messages
+- Loading state on submit button
+- Firebase error banner display
+- Calls `authStore.signUp` on submit
+- Uses `CommonActions.reset` to navigate to Main on success
+- Wrapped in KeyboardAvoidingView + scrollable ScreenContainer
+
+### 12. `/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/LogInScreen.tsx`
+- Replaced placeholder form with real TextInput fields (Email, Password)
+- Full form validation with inline error messages
+- Loading state on submit button
+- Firebase error banner display
+- "Forgot Password?" link that calls `resetPassword` with success/loading states
+- Success banner when reset email is sent
+- Uses `CommonActions.reset` to navigate to Main on success
+- Wrapped in KeyboardAvoidingView + scrollable ScreenContainer
+
+## Key Design Decisions
+
+1. Used `CommonActions.reset` instead of `navigation.reset` in auth screens to properly dispatch reset actions to the root navigator from within the nested Auth navigator, avoiding TypeScript type conflicts with `CompositeScreenProps`.
+
+2. Added a `.d.ts` module augmentation file for `firebase/auth` to handle the `getReactNativePersistence` type that is only available via the `react-native` conditional export in Firebase v11.
+
+3. Auth store starts with `isLoading: true` so the loading screen shows until Firebase auth state is determined.
+
+4. The `useAuth` hook is called in `LoadingScreen` which is the first screen rendered, ensuring the Firebase auth listener is established early.
+
+## TypeScript Verification
+- `npx tsc --noEmit` shows zero errors in `src/` directory
+- Pre-existing test file errors in `tests/` are unrelated (missing @types/jest)
+</teammate-message>
+
+---
+
+<task-notification>
+<task-id>a701da5</task-id>
+<status>completed</status>
+<summary>Agent "Phase 3: Auth + Zustand State" completed</summary>
+<result>Phase 3 is complete. Here is a summary of everything implemented:
+
+## Files Created
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/config/firebase.ts`** -- Firebase JS SDK initialization with `initializeAuth` using `getReactNativePersistence(AsyncStorage)` for persistence, plus Firestore and Storage exports. All config from `EXPO_PUBLIC_FIREBASE_*` env vars.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/config/firebase-auth-rn.d.ts`** -- Module augmentation declaring `getReactNativePersistence` on `firebase/auth`, needed because Firebase v11 uses conditional exports and TypeScript resolves the default types path which omits this React Native-specific export.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/auth/authService.ts`** -- Service layer wrapping Firebase Auth: `signUp`, `signIn`, `signOut`, `resetPassword`, `onAuthStateChanged`, `getCurrentUser`.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/stores/authStore.ts`** -- Zustand v5 store with `user`, `isAuthenticated`, `isLoading`, `error` state and async actions that handle loading/error states. Firebase error codes mapped to user-friendly messages.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/stores/userProfileStore.ts`** -- Zustand v5 store with `persist` middleware via AsyncStorage. Manages `displayName`, `selectedLanguage`, `subscriptionStatus` with reset capability.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/hooks/useAuth.ts`** -- Subscribes to `onAuthStateChanged` on mount, syncs Firebase user to the auth store.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/hooks/useAuthGuard.ts`** -- Watches auth state and performs `navigation.reset` to Auth or Main navigator.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/utils/validation.ts`** -- `validateEmail`, `validatePassword`, `validateDisplayName` returning null or error string.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/utils/firebaseErrors.ts`** -- Maps Firebase error codes to user-friendly messages.
+
+## Files Modified
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/LoadingScreen.tsx`** -- Replaced `setTimeout` with `useAuth()` + `useAuthGuard()` for real auth-based routing.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/SignUpScreen.tsx`** -- Full form with Display Name, Email, Password fields using existing `TextInput` component, validation, loading/error states, Firebase signup, `CommonActions.reset` to Main on success.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/LogInScreen.tsx`** -- Full form with Email, Password fields, "Forgot Password?" with success banner, validation, loading/error states, `CommonActions.reset` to Main on success.
+
+## TypeScript Verification
+
+`npx tsc --noEmit` returns zero errors in the `src/` directory. The only errors are pre-existing ones in `tests/unit/components/Button.test.tsx` (missing `@types/jest`).</result>
+<usage>total_tokens: 79337
+tool_uses: 80
+duration_ms: 390019</usage>
+</task-notification>
+Full transcript available at: /private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/a701da5.output
+
+---
+
+<teammate-message teammate_id="team-lead" summary="Phase 4 complete - all files pass TypeScript">
+Phase 4 is complete. All files pass TypeScript type checking (zero errors in Phase 4 files; only pre-existing test runner type errors in tests/unit/).
+
+Here is a summary of all files created/modified:
+
+## New Files Created
+
+### Engine Layer (src/engine/)
+1. **src/engine/types.ts** - BallConfig, PhysicsConfig, WallBounds, BallPosition interfaces and DEFAULT_PHYSICS_CONFIG constant
+2. **src/engine/PhysicsEngine.ts** - Matter.js engine wrapper class with init(), addBall(), removeBall(), applyForce(), getBallPositions(), start(), stop(), clear() methods. Creates walls, manages ball bodies, supports sleeping for performance.
+3. **src/engine/CollisionHandler.ts** - Listens for Matter.js collisionStart events, differentiates ball-wall vs ball-ball collisions, triggers expo-haptics on significant impacts (velocity > 2).
+4. **src/engine/index.ts** - Barrel export for all engine types and classes.
+
+### Custom Hook (src/hooks/)
+5. **src/hooks/usePhysicsEngine.ts** - React hook that creates a PhysicsEngine on mount, initializes walls from container dimensions, adds balls, runs requestAnimationFrame loop to read positions into React state. Handles AppState changes to pause/resume physics when app goes to background/foreground. Returns { ballPositions, applyForce, isReady }.
+
+### UI Components (src/components/main-screen/)
+6. **src/components/main-screen/Ball.tsx** - Renders a single circular ball at absolute position using translateX/translateY transforms. Shows lock icon overlay for premium balls. Includes shadow styling.
+7. **src/components/main-screen/PhysicsCanvas.tsx** - Full-screen container that measures its layout, passes dimensions to usePhysicsEngine, renders Ball components. Handles gestures via react-native-gesture-handler v2: Gesture.Tap() for ball taps (finds nearest ball within radius), Gesture.Pan() for swipes (applies scaled velocity force + haptic feedback). Gestures composed with Gesture.Race().
+8. **src/components/main-screen/index.ts** - Barrel export.
+
+### Modified File
+9. **src/screens/MainScreen.tsx** - Replaced placeholder content with PhysicsCanvas. Defines 6 mock balls (Animals, Colors, Foods, Shapes, Vehicles, Numbers) using colors.ballColors. Ball tap navigates to GamePlay for free balls or StartTrial modal for premium balls when user is on free tier (reads subscriptionStatus from userProfileStore). Preserved + button (bottom-left) and gear button (bottom-right) with absolute positioning, zIndex: 10, and shadow elevation above the physics canvas.
+
+### Key design decisions:
+- Used Gesture.Race() (not Simultaneous) so tap and pan do not conflict
+- Force scaling at 0.0003 * velocity for natural-feeling swipe physics  
+- Ball tap detection uses nearest-ball search with radius + 15px tolerance for toddler-friendly touch targets
+- Engine sleeping enabled for settled balls (performance optimization)
+- containerSize state updates only when dimensions actually change to prevent unnecessary engine re-creation
+</teammate-message>
+
+---
+
+<task-notification>
+<task-id>a36c359</task-id>
+<status>completed</status>
+<summary>Agent "Phase 4: Physics Engine MainScreen" completed</summary>
+<result>Phase 4 is complete. Here is a summary of everything built:
+
+## Files Created
+
+### Engine Layer (`/Users/garrett/Documents/claudeprojects/brightsprouts/src/engine/`)
+
+**`src/engine/types.ts`** - Core type definitions:
+- `BallConfig` - id, label, radius, color, imageUrl, gameId, packType, isPremium
+- `PhysicsConfig` - gravity (0.8), restitution (0.7), friction (0.1), frictionAir (0.01), maxBalls (20)
+- `WallBounds` - width/height for the containment area
+- `BallPosition` - id, x, y, angle for rendering
+- `DEFAULT_PHYSICS_CONFIG` constant
+
+**`src/engine/PhysicsEngine.ts`** - Matter.js engine wrapper class:
+- `init(bounds)` - Creates engine with gravity, adds floor/left/right/top walls as static rectangles
+- `addBall(config)` - Creates circular Matter.Body at random x near top, adds to world
+- `removeBall(id)` - Removes body from world
+- `applyForce(bodyId, force)` - Wakes sleeping body and applies force vector
+- `getBallPositions()` - Returns array of {id, x, y, angle} for all balls
+- `start()/stop()/clear()` - Lifecycle management
+- Sleeping enabled via `Matter.Sleeping` for performance
+
+**`src/engine/CollisionHandler.ts`** - Collision event listener:
+- Listens for `collisionStart` events on the engine
+- Differentiates ball-wall vs ball-ball collisions by label prefix
+- Triggers `expo-haptics` feedback on significant impacts (relative velocity > 2)
+- Light haptic for wall hits, Medium for ball-ball hits
+
+**`src/engine/index.ts`** - Barrel exports
+
+### Custom Hook (`/Users/garrett/Documents/claudeprojects/brightsprouts/src/hooks/`)
+
+**`src/hooks/usePhysicsEngine.ts`** - React hook:
+- Takes `containerSize` and `balls` array
+- Creates PhysicsEngine and CollisionHandler on mount
+- Runs `requestAnimationFrame` loop to read ball positions into React state
+- Pauses engine when AppState goes to background, resumes on foreground
+- Returns `{ ballPositions, applyForce, isReady }`
+- Full cleanup on unmount
+
+### UI Components (`/Users/garrett/Documents/claudeprojects/brightsprouts/src/components/main-screen/`)
+
+**`src/components/main-screen/Ball.tsx`** - Single ball renderer:
+- Absolute positioned circular view with `translateX/translateY` transforms
+- Background color from BallConfig
+- Lock icon overlay (using existing `Icon` component) for premium balls
+- Shadow styling for visual depth
+
+**`src/components/main-screen/PhysicsCanvas.tsx`** - Full-screen physics container:
+- Measures layout via `onLayout` callback
+- Passes dimensions to `usePhysicsEngine`
+- Renders `Ball` components for each position
+- `Gesture.Tap()` - finds nearest ball to tap point; if within radius + 15px tolerance, calls `onBallTap`
+- `Gesture.Pan()` - on end, applies scaled velocity force (0.0003 * velocity) to nearest ball + light haptic
+- Gestures composed with `Gesture.Race()` so tap and pan do not conflict
+
+**`src/components/main-screen/index.ts`** - Barrel exports
+
+### Modified File
+
+**`src/screens/MainScreen.tsx`** - Updated from placeholder to full physics scene:
+- 6 mock balls: Animals, Colors, Foods, Shapes (premium), Vehicles (premium), Numbers
+- Uses `colors.ballColors` from theme
+- Ball tap navigates to `GamePlay` for free balls
+- Ball tap on premium ball when user is `free` tier navigates to `StartTrial` modal
+- Reads `subscriptionStatus` from `useUserProfileStore`
+- Preserved "+" button (bottom-left) and gear button (bottom-right) with `zIndex: 10` floating above canvas
+- Background: cream (#FAF8F5 from theme via ScreenContainer default)
+
+### TypeScript Verification
+
+`npx tsc --noEmit` returns zero errors for all Phase 4 files. The only errors are pre-existing test runner type issues in `tests/unit/` (missing `@types/jest`), completely unrelated to this phase.</result>
+<usage>total_tokens: 39887
+tool_uses: 37
+duration_ms: 173948</usage>
+</task-notification>
+Full transcript available at: /private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/a36c359.output
+
+---
+
+as we make decisions and changes please update our saved documents so we can reference in the future
+
+---
+
+<task-notification>
+<task-id>a70d981</task-id>
+<status>completed</status>
+<summary>Agent "Phase 5: Game Content Creation + Media" completed</summary>
+<result>All files are in place. Here is a summary of everything built for Phase 5.
+
+---
+
+## Phase 5 Complete -- Game Content Creation System + Game Play
+
+### New Files Created (13 files)
+
+**Media Services** (`/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/media/`):
+
+1. **`audioRecorder.ts`** -- Wraps expo-av Recording API with `startRecording()`, `stopRecording()`, and `getRecordingPermission()`. Uses AAC encoding at 44100Hz mono 128kbps. Auto-stops at 10 seconds via setTimeout.
+
+2. **`audioPlayer.ts`** -- Wraps expo-av Sound API with `playSound(uri)`, `stopSound()`, `isPlaying()`, and `cleanup()`. Automatically unloads finished sounds and tracks playback state.
+
+3. **`ttsService.ts`** -- Wraps expo-speech with `speak(label, language)`, `stop()`, and `isSpeaking()`. Phrase templates for all 5 languages (en: "Where is the {label}?", es: "Donde esta el {label}?", pt: "Onde esta o {label}?", de: "Wo ist der {label}?", zh: "{label}在哪里?"). Maps SupportedLanguage to BCP-47 language codes (en-US, es-ES, pt-BR, de-DE, zh-CN).
+
+4. **`imagePicker.ts`** -- Wraps expo-image-picker with `pickFromLibrary()`, `takePhoto()`, and `requestPermissions()`. Square aspect (1:1), editing enabled, 0.8 quality.
+
+5. **`index.ts`** -- Barrel exports for all media services.
+
+**Game Stores** (`/Users/garrett/Documents/claudeprojects/brightsprouts/src/stores/`):
+
+6. **`gameStore.ts`** -- Zustand store with `persist` middleware for custom games. Contains `addGame`, `updateGame`, `deleteGame`, `getGame`, and `loadBundledPacks`. Includes 3 bundled packs (Animals, Colors, Foods) each with 9 tiles and labels in all 5 languages. Only `customGames` persists to AsyncStorage.
+
+7. **`gameCreationStore.ts`** -- Zustand store for the 2-step game creation wizard. Manages `name`, `coverImageUri`, and 9 tile slots (each with `imageUri`, `audioUri`, `label`). Includes `isComplete()` validation (all tiles need image + audio/label), `toCustomGame()` conversion, and `reset()`.
+
+**Game Components** (`/Users/garrett/Documents/claudeprojects/brightsprouts/src/components/game/`):
+
+8. **`GameTile.tsx`** -- Single tile in the 3x3 grid. Renders image (via expo-image) or label text over pastel background. Animated green/red highlight border. Shake animation (horizontal oscillation) on incorrect tap. Full tile is tappable with press feedback.
+
+9. **`GameGrid.tsx`** -- Renders 3x3 grid of GameTile components. Takes `tiles`, `onTilePress`, `highlightedIndex`, `highlightColor`, and `disabled` props. Uses flex-wrap layout.
+
+10. **`CelebrationOverlay.tsx`** -- Full-screen animated overlay shown on game completion. Confetti particles (12 animated falling circles in theme colors) with rotation and fade. "Great Job!" card with spring scale animation. "Play Again" and "Back to Home" buttons.
+
+11. **`AudioRecordButton.tsx`** -- Three-state circle button: idle (mic icon), recording (pulsing red animation + duration timer + stop icon), has-recording (play icon + re-record option). Uses audioRecorder and audioPlayer services internally.
+
+12. **`ImagePickerButton.tsx`** -- Displays dashed placeholder or image thumbnail. Opens Modal with "Take Photo" and "Choose from Library" options. Clear button (X badge) when image is selected.
+
+13. **`index.ts`** -- Barrel exports for all game components.
+
+### Updated Files (5 screens)
+
+14. **`GamePlayScreen.tsx`** -- Full game play implementation. Loads tiles from gameStore (bundled pack via language-specific labels, or custom game). Shuffles tiles randomly. Picks targets in random order. Plays audio prompt via priority chain (custom audio recording -> TTS fallback). Correct tap: green highlight, 800ms delay, advance. Incorrect tap: red highlight + shake, replay prompt. After all 9 targets: CelebrationOverlay. Play Again reshuffles.
+
+15. **`CreateGameScreen.tsx`** -- Step 1 of 2 wizard. Game name TextInput (1-50 char validation). Cover image via ImagePickerButton. Progress bar at 50%. "Next" button disabled until name + image set. "Cancel" with confirmation dialog if data entered. Uses gameCreationStore.
+
+16. **`AddImageVoiceCueScreen.tsx`** -- Step 2 of 2 wizard. 3x3 grid of tile slots with tap-to-edit. Bottom-sheet Modal for each tile: ImagePickerButton, AudioRecordButton, label TextInput. Green check badge on completed tiles. Completion counter (X/9). "Save Game" creates CustomGame, adds to gameStore, resets creation store, navigates home. Back button with confirmation if tiles have data.
+
+17. **`EditMyGamesScreen.tsx`** -- FlatList of custom games from gameStore. Each row: cover image thumbnail, game name, tile count, creation date, delete button. Delete with confirmation dialog. Empty state with "Create First Game" button. Header "+" button for creating new games.
+
+18. **`EditGameScreen.tsx`** -- Pre-populated edit form. Name TextInput, cover ImagePickerButton, 3x3 tile grid with same Modal editor as creation. "Save Changes" calls `updateGame`. "Cancel" with unsaved-changes confirmation. "Game not found" fallback state.
+
+### TypeScript Verification
+
+`npx tsc --noEmit` produces zero errors in source files (only pre-existing test file errors for missing jest types).</result>
+<usage>total_tokens: 97294
+tool_uses: 70
+duration_ms: 415102</usage>
+</task-notification>
+Full transcript available at: /private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/a70d981.output
+
+---
+
+should we pause for UI testing after phase 7 and before phase 8?
+
+---
+
+run `npx tsc --noEmit` and `npm test` as a verification step once phase 7 is complete
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically analyze the entire conversation:
+
+1. The user started by asking to implement a detailed plan to save product documents to docs/product/
+2. I created 3 product docs (PRD.md, architecture.md, implementation-plan.md) and .gitignore
+3. User then requested different directory structure: PRD in docs/product/, architecture in docs/architecture/, implementation plan in docs/execution/
+4. I reorganized the files accordingly
+5. Git commit and push were done successfully
+6. User asked to list all installed skills - I listed ~100+ skills
+7. User asked to implement the full plan and build the app using agents and swarm
+8. I set up a team (brightsprouts-build), created 11 phase tasks with dependency graph
+9. Phase 0 agent failed due to permissions - I did Phase 0 directly
+10. User suggested "claude --dangerously-skip-permissions" - I switched to mode: "dontAsk" for agents
+11. Phases 1-7 were executed via background agents with cascading dependencies
+12. User asked to update saved documents as decisions are made - I created memory files
+13. User asked if we should pause for UI testing after Phase 7 - I agreed and outlined testing checklist
+14. User asked to run `npx tsc --noEmit` and `npm test` after Phase 7 completes
+15. Phase 7 agent completed, I was waiting to run verification commands
+16. User asked for this summary
+
+Key technical details to capture:
+- All 11 phases and their status
+- The swarm topology (hierarchical, 2 parallel tracks)
+- Agent permission patterns (dontAsk mode)
+- Phase 0 done directly, all others via agents
+- Phase 6 ran in parallel with Phases 2-5 (backend track)
+- Memory files created for cross-session persistence
+- npm install needs --legacy-peer-deps
+- Firebase JS SDK used for Phases 0-7 (Expo Go compatible)
+- All the files created per phase
+
+Summary:
+1. Primary Request and Intent:
+   The user requested full implementation of the BrightSprouts toddler learning app following a detailed phased implementation plan. The plan involves 11 phases (0-10) building a React Native + Expo app with Firebase backend, Matter.js physics, audio/TTS, image handling, and RevenueCat IAP. The user wanted agents/swarm orchestration per the plan's hierarchical topology with 2 parallel tracks (frontend + backend). The user also requested: saving product documents to specific directories, keeping memory/docs updated as decisions are made, pausing after Phase 7 for UI testing, and running TypeScript/test verification before that pause.
+
+2. Key Technical Concepts:
+   - React Native + Expo (EAS Build) with Expo Go for Phases 0-7, Dev Client for 8-10
+   - Firebase JS SDK (`firebase` package, NOT `@react-native-firebase/*`) for Expo Go compatibility
+   - Zustand v5 for state management with persist middleware + AsyncStorage
+   - React Navigation v7 with fully typed params (CompositeScreenProps for cross-navigator navigation)
+   - Matter.js for 2D physics engine (bouncing balls on MainScreen)
+   - expo-av for audio recording/playback, expo-speech for TTS
+   - expo-image + expo-image-picker + expo-image-manipulator for image pipeline
+   - react-native-gesture-handler v2 (Gesture.Tap, Gesture.Pan, Gesture.Race)
+   - expo-haptics for haptic feedback on physics interactions
+   - Firestore security rules with user-scoped data access
+   - Cloud Functions: v1 for auth triggers, Gen 2 for Firestore/scheduler triggers
+   - Local-first architecture: Zustand writes immediately, syncs to Firestore in background
+   - COPPA compliance: age gate is session-only, Delete Account purges all data
+   - Hierarchical swarm topology with 2 parallel tracks (frontend sequential, backend parallel)
+   - Agent mode: `dontAsk` required for background agents to avoid permission blocks
+   - `--legacy-peer-deps` needed for npm install due to React 18 peer conflicts
+
+3. Files and Code Sections:
+
+   **Product Documents (created first, then reorganized):**
+   - `docs/product/PRD.md` — Full PRD with 14 screen specs, acceptance criteria, subscription tiers, 6 resolved TBD decisions
+   - `docs/architecture/architecture.md` — 12-section architecture covering tech stack, data model, audio system, physics engine, image pipeline, offline strategy, security/COPPA, dependencies, CI/CD, risks
+   - `docs/execution/implementation-plan.md` — 11 phases (0-10) with dependency graph, agent assignments, deliverables, acceptance criteria, swarm config, verification plan
+
+   **Phase 0 - Scaffold (created directly by coordinator):**
+   - `package.json` — All Expo Go-compatible dependencies (firebase, zustand, react-navigation, reanimated, gesture-handler, expo-av, expo-speech, expo-image, matter-js, etc.)
+   - `app.json` — Expo config (name: BrightSprouts, slug: brightsprouts, bundleId: com.brightsprouts.app)
+   - `tsconfig.json` — extends expo/tsconfig.base, strict mode, path alias @/* → src/*
+   - `babel.config.js` — babel-preset-expo + react-native-reanimated/plugin
+   - `.eslintrc.js`, `.prettierrc`, `jest.config.js` — Linting/formatting/testing configs
+   - `Dockerfile`, `docker-compose.yml`, `.dockerignore` — Docker dev environment with Firebase emulators
+   - `.env.example` — EXPO_PUBLIC_FIREBASE_* environment variable template
+   - `src/App.tsx` — Entry point (later updated to NavigationContainer + GestureHandlerRootView)
+   - Full directory skeleton: src/{navigation,screens,components,services,hooks,stores,config,theme,types,utils,modals,engine}, assets/*, functions/src, tests/*
+
+   **Phase 1 - Design System (20 files via mobile-dev agent):**
+   - `src/theme/colors.ts` — Full color palette with ballColors array for physics
+   - `src/theme/typography.ts` — Font sizes, 8 text style presets, TypographyVariant type
+   - `src/theme/spacing.ts` — Spacing scale, border radius, touch targets (min 48px)
+   - `src/theme/shadows.ts` — sm/md/lg shadow presets
+   - `src/theme/index.ts` — Barrel re-exports
+   - `src/components/ui/` — Button (4 variants, 3 sizes, loading), Card (3 variants), TextInput (label, error, helper), Typography (8 variants), Avatar (4 sizes, expo-image, fallback initials), Modal (bottom-sheet, animated slide-up), LoadingSpinner (3 sizes), Icon (12 SVG icons via react-native-svg), SafeAreaWrapper, index.ts
+   - `src/components/layout/` — ScreenContainer (SafeAreaView + ScrollView), Header (back/title/right action), index.ts
+   - `src/screens/DevComponentShowcase.tsx` — Visual gallery of all components
+   - `tests/unit/components/Button.test.tsx` — 7 passing tests
+
+   **Phase 2 - Navigation (22 files via mobile-dev agent):**
+   - `src/navigation/types.ts` — RootStackParamList, AuthStackParamList, MainStackParamList, typed screen props helpers
+   - `src/navigation/RootNavigator.tsx` — Stack with Loading, Auth (nested), Main (nested), Modal group
+   - `src/navigation/AuthNavigator.tsx` — SignUp, LogIn
+   - `src/navigation/MainNavigator.tsx` — All 8 main screens
+   - `src/screens/` — 11 screen shells (LoadingScreen with auto-navigate, SignUpScreen, LogInScreen, MainScreen with + and gear buttons, GamePlayScreen, AgeVerificationScreen, ParentControlsScreen, CreateGameScreen, AddImageVoiceCueScreen, EditMyGamesScreen, EditGameScreen)
+   - `src/modals/` — 5 modal shells (LanguageSelection with 5 languages, StartTrial, PlanSelection, Confirmation, Feedback) + index.ts
+   - Updated `src/App.tsx` — GestureHandlerRootView + NavigationContainer + RootNavigator
+
+   **Phase 3 - Auth + State (11 files via coder agent):**
+   - `src/config/firebase.ts` — Firebase JS SDK init with initializeAuth + getReactNativePersistence(AsyncStorage)
+   - `src/config/firebase-auth-rn.d.ts` — Module augmentation for getReactNativePersistence type (Firebase v11 conditional exports issue)
+   - `src/services/auth/authService.ts` — signUp, signIn, signOut, resetPassword, onAuthStateChanged, getCurrentUser
+   - `src/stores/authStore.ts` — Zustand v5 store: user, isAuthenticated, isLoading, error, async actions with Firebase error mapping
+   - `src/stores/userProfileStore.ts` — Zustand v5 + persist middleware: displayName, selectedLanguage, subscriptionStatus
+   - `src/hooks/useAuth.ts` — Subscribes to onAuthStateChanged, syncs to authStore
+   - `src/hooks/useAuthGuard.ts` — navigation.reset to Auth or Main based on auth state
+   - `src/utils/validation.ts` — validateEmail, validatePassword, validateDisplayName
+   - `src/utils/firebaseErrors.ts` — Firebase error code to user-friendly message mapping
+   - Updated: LoadingScreen (useAuth + useAuthGuard), SignUpScreen (real form + validation), LogInScreen (real form + forgot password)
+
+   **Phase 4 - Physics Engine (9 files via mobile-dev agent):**
+   - `src/engine/types.ts` — BallConfig, PhysicsConfig, WallBounds, BallPosition, DEFAULT_PHYSICS_CONFIG
+   - `src/engine/PhysicsEngine.ts` — Matter.js wrapper: init, addBall, removeBall, applyForce, getBallPositions, start, stop, clear. Sleeping enabled.
+   - `src/engine/CollisionHandler.ts` — Collision events, haptic on velocity > 2
+   - `src/hooks/usePhysicsEngine.ts` — requestAnimationFrame loop, AppState pause/resume, returns ballPositions/applyForce/isReady
+   - `src/components/main-screen/Ball.tsx` — Circular view with translateX/Y, lock overlay for premium
+   - `src/components/main-screen/PhysicsCanvas.tsx` — Gesture.Tap (nearest ball within radius+15px), Gesture.Pan (force 0.0003*velocity + haptic), Gesture.Race composition
+   - Updated: MainScreen.tsx — 6 mock balls from bundledPacks + customGames, premium gating
+
+   **Phase 5 - Content Creation (13 new + 5 updated via mobile-dev agent):**
+   - `src/services/media/audioRecorder.ts` — expo-av recording (AAC, 44100Hz, mono, 128kbps, 10s max)
+   - `src/services/media/audioPlayer.ts` — expo-av Sound playback
+   - `src/services/media/ttsService.ts` — expo-speech with 5 language phrase templates
+   - `src/services/media/imagePicker.ts` — expo-image-picker (camera + library, 1:1 aspect)
+   - `src/stores/gameStore.ts` — Zustand + persist, 3 bundled packs (Animals/Colors/Foods with 5-language labels), custom game CRUD
+   - `src/stores/gameCreationStore.ts` — 2-step wizard state, isComplete(), toCustomGame()
+   - `src/components/game/` — GameTile (highlight + shake animation), GameGrid (3x3), CelebrationOverlay (confetti + "Great Job!"), AudioRecordButton (3 states), ImagePickerButton (modal picker)
+   - Updated: GamePlayScreen (full game with audio priority chain, correct/incorrect feedback, celebration), CreateGameScreen (step 1 wizard), AddImageVoiceCueScreen (step 2 wizard), EditMyGamesScreen (FlatList with delete), EditGameScreen (pre-populated edit)
+
+   **Phase 6 - Backend (12 files via backend-dev agent, ran in parallel with Phases 2-5):**
+   - `firebase/firebase.json` — Firestore, Functions, Storage, Emulators config
+   - `firebase/.firebaserc` — Project aliases (dev, staging, production)
+   - `firebase/firestore.rules` — User-scoped access, read-only gamePacks/appConfig, write-only feedback with validation
+   - `firebase/storage.rules` — User-scoped media (10MB max), public game-packs
+   - `firebase/functions/` — package.json, tsconfig, src/index.ts
+   - `firebase/functions/src/auth/onUserCreated.ts` — v1 auth onCreate, creates user profile
+   - `firebase/functions/src/account/onAccountDeleted.ts` — v1 auth onDelete, COPPA data purge
+   - `firebase/functions/src/feedback/onFeedbackSubmitted.ts` — Gen 2 Firestore trigger
+   - `firebase/functions/src/notifications/trialReminder.ts` — Gen 2 scheduled function (daily)
+   - `src/types/` — user.ts, game.ts, subscription.ts, feedback.ts, index.ts (shared types)
+
+   **Phase 7 - Integration (5 new + 8 updated via coder agent):**
+   - `src/services/firebase/firestoreService.ts` — Full CRUD: user profiles, custom games (subcollection), game packs, feedback, app config, real-time listeners
+   - `src/services/firebase/storageService.ts` — Upload/download images + audio, deleteGameFiles, deleteAllUserFiles (COPPA)
+   - `src/services/firebase/syncService.ts` — Orchestration: syncUserProfile, syncCustomGames, saveGameToCloud, deleteGameFromCloud, subscribeToChanges
+   - `src/hooks/useFirestoreSync.ts` — Auth lifecycle hook for real-time Firestore listeners
+   - Updated: authStore (createUserProfile on signUp), gameStore (local-first + cloud sync), userProfileStore (sync to Firestore), MainScreen (dynamic balls from stores), ParentControlsScreen (sign out, delete account, display name), AgeVerificationScreen (full number pad UI), LanguageSelectionModal (Firestore sync + lock icons), FeedbackModal (submit to Firestore), LoadingScreen (useFirestoreSync)
+
+   **Memory Files (persistent across sessions):**
+   - `~/.claude/projects/.../memory/MEMORY.md` — Project overview, doc locations, agent patterns, user preferences
+   - `~/.claude/projects/.../memory/progress.md` — Phase-by-phase status with file inventory
+   - `~/.claude/projects/.../memory/decisions.md` — Resolved PRD decisions + technical implementation decisions
+
+4. Errors and Fixes:
+   - **Phase 0 agent permission failure**: Background agent with `mode: "bypassPermissions"` had Bash and Write denied. Fixed by executing Phase 0 directly (not via agent). User then suggested `claude --dangerously-skip-permissions` — all subsequent agents used `mode: "dontAsk"` which worked.
+   - **npm install peer dependency conflict**: React 18 vs @testing-library/react-native peer conflict with react-test-renderer@19.2.4. Fixed with `npm install --legacy-peer-deps`.
+   - **Firebase v11 type issue**: `getReactNativePersistence` not in TypeScript types because Firebase v11 uses conditional exports (react-native condition). Fixed by creating `src/config/firebase-auth-rn.d.ts` module augmentation.
+   - **Cross-navigator navigation typing**: Auth screens couldn't type `navigation.reset` for cross-navigator resets. Fixed by using `CommonActions.reset` instead of `navigation.reset`.
+   - **Pre-existing test file TS errors**: `tests/unit/components/Button.test.tsx` has errors due to missing `@types/jest`. Not addressed yet — pre-existing issue.
+
+5. Problem Solving:
+   - Solved swarm orchestration by creating a TeamCreate with hierarchical topology, 11 tasks with dependency graph, and cascading agent launches
+   - Solved parallel execution by running Phase 6 (Backend) alongside Phases 2-5 (Frontend) on separate tracks
+   - Solved agent permission issues by switching from `bypassPermissions` to `dontAsk` mode
+   - Solved local-first data architecture by having Zustand stores write immediately and sync to Firestore in background with `.catch(() => {})` to not block UI
+
+6. All User Messages:
+   - "Implement the following plan: [full plan with PRD, architecture, implementation details]" — initial request to save product documents
+   - "Move the PRD into /docs/product, the architecture plan into /docs/architecture, and create /docs/execution for the implementation plan" — directory restructuring request
+   - "List all installed skills" — requested skill inventory
+   - "please implement the plan and build the app using agents and swarm according to the plan" — main implementation request
+   - "claude --dangerously-skip-permissions" — suggested fix for agent permission issues
+   - "as we make decisions and changes please update our saved documents so we can reference in the future" — requested persistent memory updates
+   - "should we pause for UI testing after phase 7 and before phase 8?" — asked about testing checkpoint
+   - "run `npx tsc --noEmit` and `npm test` as a verification step once phase 7 is complete" — requested verification commands after Phase 7
+
+7. Pending Tasks:
+   - Run `npx tsc --noEmit` and `npm test` as Phase 7 verification (user explicitly requested)
+   - Mark Phase 7 task as completed and update memory files
+   - Pause for user UI testing before proceeding to Phase 8
+   - After UI testing approval: Phase 8 (Native Migration to Dev Client)
+   - Phase 9 (Subscriptions + Parental Controls wiring)
+   - Phase 10 (Polish + Accessibility + Performance)
+   - Git commit of all implementation work (not done since initial commit)
+
+8. Current Work:
+   Phase 7 agent just completed. The agent sent a detailed summary confirming: 5 new files (firestoreService, storageService, syncService, firebase/index, useFirestoreSync hook) and 8 modified files (authStore, gameStore, userProfileStore, MainScreen, ParentControlsScreen, AgeVerificationScreen, LanguageSelectionModal, FeedbackModal, LoadingScreen). Zero TypeScript errors reported by the agent. I was waiting on TaskOutput for the Phase 7 agent which has now returned. I need to: (1) mark Phase 7 complete, (2) run the verification commands the user requested, (3) update memory, (4) pause for UI testing.
+
+9. Optional Next Step:
+   Run the verification commands the user explicitly requested. User said: "run `npx tsc --noEmit` and `npm test` as a verification step once phase 7 is complete". Phase 7 is now complete, so I should:
+   1. Mark task #8 (Phase 7) as completed
+   2. Run `npx tsc --noEmit` to verify zero TypeScript errors across the entire codebase
+   3. Run `npm test` to verify tests pass
+   4. Update memory files with Phase 7 completion
+   5. Present results to user and pause for UI testing before Phase 8
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+Please continue the conversation from where we left off without asking the user any further questions. Continue with the last task that you were asked to work on.
+
+---
+
+<teammate-message teammate_id="team-lead" summary="Phase 7 complete - all files created and modified">
+Phase 7 (JOIN POINT) implementation is complete. Zero TypeScript errors in source files. Here is a summary of everything created and modified:
+
+## NEW FILES CREATED (4 services + 1 hook)
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/firebase/firestoreService.ts`
+Full Firestore CRUD using Firebase JS SDK:
+- **User Profile**: createUserProfile, getUserProfile, updateUserProfile, onUserProfileSnapshot
+- **Custom Games**: createCustomGame, getCustomGames, updateCustomGame, deleteCustomGame, onCustomGamesSnapshot (all via `users/{userId}/customGames` subcollection)
+- **Game Packs**: getGamePacks, onGamePacksSnapshot
+- **Feedback**: submitFeedback (to `feedback` collection)
+- **App Config**: getAppConfig (from `appConfig/global`)
+- Full Firestore Timestamp-to-Date conversion helpers, document-to-type mappers
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/firebase/storageService.ts`
+Cloud Storage file operations:
+- uploadImage, uploadAudio, uploadCoverImage (with local URI-to-Blob conversion)
+- deleteGameFiles (deletes entire game folder), deleteAllUserFiles (COPPA purge)
+- Smart skip for already-remote URLs
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/firebase/syncService.ts`
+Orchestration layer between stores and Firebase:
+- syncUserProfile, syncCustomGames (one-time pull)
+- saveGameToCloud, updateGameInCloud (uploads all media then writes Firestore doc)
+- deleteGameFromCloud, deleteAllUserData
+- subscribeToChanges (real-time listeners for profile + games, returns unsubscribe)
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/firebase/index.ts`
+Barrel export for all three services.
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/hooks/useFirestoreSync.ts`
+Auth lifecycle hook:
+- Subscribes to real-time Firestore listeners when user is authenticated
+- Initial one-time sync on mount
+- Cleans up subscriptions on sign out or unmount
+- Called from LoadingScreen
+
+## FILES MODIFIED (8 files)
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/stores/authStore.ts`
+- After signUp: calls `firestoreService.createUserProfile()` to create Firestore user doc
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/stores/gameStore.ts`
+- addGame: writes local-first, then calls `syncService.saveGameToCloud()` in background
+- updateGame: writes local-first, then calls `syncService.updateGameInCloud()` in background
+- deleteGame: removes local-first, then calls `syncService.deleteGameFromCloud()` in background
+- Added `syncFromFirestore(games)` action for real-time listener data
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/stores/userProfileStore.ts`
+- setDisplayName: also calls `firestoreService.updateUserProfile()` in background
+- setLanguage: also calls `firestoreService.updateUserProfile()` in background
+- Added `syncFromFirestore(profile)` action
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/MainScreen.tsx`
+- Replaced hardcoded mockBalls with dynamic generation from `gameStore.bundledPacks` + `gameStore.customGames`
+- Custom games appear as balls with cover images, filtered to only complete games
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/ParentControlsScreen.tsx`
+- Sign Out: calls authStore.signOut(), resets profile store, navigates to Auth via parent navigator
+- Delete Account: double confirmation dialog, then deletes all Firestore data + Storage files + Firebase Auth user
+- Shows current subscription status and language
+- Displays user's display name
+- Added Delete Account button below Sign Out
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/AgeVerificationScreen.tsx`
+- Full functional number pad UI (10 digits + backspace)
+- 4-digit year input with visual digit boxes
+- Auto-validates on 4th digit: current year - birth year >= 18
+- Session-only check (not persisted)
+- On pass: navigation.replace(destination)
+- Error states for invalid year and under 18
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/modals/LanguageSelectionModal.tsx`
+- Wired to userProfileStore.setLanguage (syncs to Firestore)
+- Shows current language as selected on mount
+- Lock icon on non-English for free users
+- Tapping locked language navigates to StartTrial modal
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/modals/FeedbackModal.tsx`
+- Submit wired to firestoreService.submitFeedback
+- Includes userId from authStore, platform detection (iOS/Android)
+- Shows success/error states
+- Clears form on success, auto-navigates back after 1.5s
+- Disabled state when rating=0 or message empty
+
+### `/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/LoadingScreen.tsx`
+- Added useFirestoreSync() hook call to initialize real-time listeners
+
+## DESIGN DECISIONS
+- **Local-first**: All store mutations write to Zustand immediately, then sync to cloud in background with `.catch(() => {})` to not block UI
+- **Offline-graceful**: Firestore SDK handles offline persistence automatically; upload failures silently keep local URIs
+- **No navigation type changes**: Used `navigation.getParent()` for cross-navigator resets
+- **No package.json changes**: All imports are from already-installed firebase JS SDK
+</teammate-message>
+
+---
+
+<task-notification>
+<task-id>aa8e3c3</task-id>
+<status>completed</status>
+<summary>Agent "Phase 7: Frontend-Backend Integration" completed</summary>
+<result>Phase 7 implementation is complete. Here is a summary of all changes:
+
+---
+
+## NEW FILES CREATED (5 files)
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/firebase/firestoreService.ts`**
+Firestore CRUD using Firebase JS SDK (`firebase/firestore`):
+- User Profile: `createUserProfile`, `getUserProfile`, `updateUserProfile`, `onUserProfileSnapshot`
+- Custom Games: `createCustomGame`, `getCustomGames`, `updateCustomGame`, `deleteCustomGame`, `onCustomGamesSnapshot` (all via `users/{userId}/customGames` subcollection)
+- Game Packs: `getGamePacks`, `onGamePacksSnapshot`
+- Feedback: `submitFeedback`
+- App Config: `getAppConfig`
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/firebase/storageService.ts`**
+Cloud Storage operations (`firebase/storage`):
+- `uploadImage`, `uploadAudio`, `uploadCoverImage` with local URI-to-Blob conversion
+- `deleteGameFiles`, `deleteAllUserFiles` for COPPA purge support
+- Skips already-remote URLs
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/firebase/syncService.ts`**
+Orchestration layer between Zustand stores and Firebase:
+- `syncUserProfile`, `syncCustomGames` (one-time pull)
+- `saveGameToCloud`, `updateGameInCloud` (uploads media then writes Firestore doc)
+- `deleteGameFromCloud`, `deleteAllUserData`
+- `subscribeToChanges` (real-time listeners, returns unsubscribe)
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/services/firebase/index.ts`**
+Barrel export.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/hooks/useFirestoreSync.ts`**
+Auth lifecycle hook that sets up real-time Firestore listeners when authenticated and cleans up on sign out.
+
+---
+
+## FILES MODIFIED (8 files)
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/stores/authStore.ts`** -- After signUp, creates Firestore user profile document.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/stores/gameStore.ts`** -- `addGame`, `updateGame`, `deleteGame` now sync to Firestore in background. Added `syncFromFirestore` action.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/stores/userProfileStore.ts`** -- `setDisplayName` and `setLanguage` now sync to Firestore. Added `syncFromFirestore` action.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/MainScreen.tsx`** -- Replaced hardcoded mock balls with dynamic generation from `bundledPacks` + completed `customGames`.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/ParentControlsScreen.tsx`** -- Wired sign out (with store resets), delete account (double confirmation, Firestore/Storage/Auth deletion), shows subscription status, language, and display name.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/AgeVerificationScreen.tsx`** -- Full number pad UI, 4-digit year input, validates age >= 18, auto-navigates on pass, session-only.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/modals/LanguageSelectionModal.tsx`** -- Wired to `userProfileStore.setLanguage` (Firestore sync), shows current language, lock icon on non-English for free users, tapping locked language opens StartTrial.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/modals/FeedbackModal.tsx`** -- Wired to `firestoreService.submitFeedback`, includes userId and platform, shows success/error states, clears form on success.
+
+**`/Users/garrett/Documents/claudeprojects/brightsprouts/src/screens/LoadingScreen.tsx`** -- Added `useFirestoreSync()` hook call.
+
+---
+
+**TypeScript check result**: Zero errors in `src/` files. The only errors are pre-existing in `tests/unit/components/Button.test.tsx` (missing `@types/jest`).
+
+**Key design principle**: Local-first -- all mutations write to Zustand immediately, then sync to cloud in background with silent error handling. Firestore SDK provides built-in offline persistence.</result>
+<usage>total_tokens: 94002
+tool_uses: 72
+duration_ms: 413041</usage>
+</task-notification>
+Full transcript available at: /private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/aa8e3c3.output
+
+---
+
+i got the following error when scanning the QR code on my ioS device in expo. see attached image
+
+---
+
+[Image: source: /Users/garrett/Downloads/Screenshot 2026-02-13 at 10.19.27 PM.png]
+
+---
+
+error when loading expo go [runtime not ready]: FirebaseError: Firebase: Error (auth/invalid-api-key).
+
+createErrorInternal
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:190211:45
+_assert
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:190218:31
+anonymous
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:198364:13
+getOrInitializeService
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:186407:51
+initialize
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:186340:50
+initializeAuth
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:194038:34
+initializeAuth
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:184671:31
+anonymous
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:200599:46
+loadModuleImplementation
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:252:40
+guardedLoadModule
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:165:37
+metroRequire
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:78:91
+anonymous
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:184447:31
+loadModuleImplementation
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:252:40
+guardedLoadModule
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:165:37
+metroRequire
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:78:91
+anonymous
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:184168:40
+loadModuleImplementation
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:252:40
+guardedLoadModule
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:165:37
+metroRequire
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:78:91
+anonymous
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:169807:32
+loadModuleImplementation
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:252:40
+guardedLoadModule
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:165:37
+metroRequire
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:78:91
+anonymous
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:169734:36
+loadModuleImplementation
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:252:40
+guardedLoadModule
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:165:37
+metroRequire
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:78:91
+anonymous
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:159782:30
+loadModuleImplementation
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:252:40
+guardedLoadModule
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:165:37
+metroRequire
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:78:91
+anonymous
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:3864:40
+loadModuleImplementation
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:252:40
+guardedLoadModule
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:158:46
+metroRequire
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:78:91
+global
+    &platform=ios&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable:269203:3
+
+---
+
+Option 2 — skip Firebase for now, just test UI
+
+---
+
+new error when loading expo
+
+---
+
+[Image: source: /Users/garrett/Downloads/Screenshot 2026-02-13 at 10.29.59 PM.png]
+
+---
+
+ok, the app loaded but crashes as soon as i tap the screen
+
+---
+
+do i need to clear the build and re run expo?
+
+---
+
+ok, the app loaded. A couple of issues 1) on the main screan we need to add padding so the balls can't rest near the edges of the screen so the user doesn't accidentally tap or swipe off the app 2) on the main screen, the "+" icon and "settings" icon get in the way of the resting spot of the balls, lets move the icons to the top of the screen 3) i was trying to create a game and when i went to make a game tile and use my camera to take a picture nothing happened, the camera app never opened
+
+---
+
+can the walls just not be penetrable?
+
+---
+
+issues 1) the balls hardly move and there is little to no velocity when interactive with them 2) the icons moved to the top need to be spread out and evenly spaced like they were previously on the bottom, they also should be further down on the screen to not overlap with ios device elements like the charge and wireless icons
+
+---
+
+i go to create a game, I select add cover image, then "take photo" and nothing happens. Should some sort of error logging be added to help diagnose?
+
+---
+
+it didn't work, logs are "WARN  [expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality.
+ LOG  [ImagePicker] Opening camera...
+ LOG  [imagePicker] Requesting camera permission...
+ LOG  [imagePicker] Camera permission status: granted
+ LOG  [imagePicker] Launching camera...
+ LOG  [ImagePicker] Opening camera...
+ LOG  [imagePicker] Requesting camera permission...
+ LOG  [imagePicker] Camera permission status: granted
+ LOG  [imagePicker] Launching camera...
+ INFO  Launching DevTools..."
+
+---
+
+taking photos works now, going back to the main screen and the balls that the user can move around. When one ball is interacted with and starts moving, when you tap and swipe on another it's very hard to get any movement out of the second ball
+
+---
+
+i want to be able to interact with multiple balls at once, right now it's very hard i can only interact with one at once
+
+---
+
+that helped, can we give more acceleration to the balls when the user swipes
+
+---
+
+increase it more
+
+---
+
+ok lets save and note our progress and push it to git, I have more UI tweaks to do, what is the best way to give you UI direction and mock ups?
+
+---
+
+please use the attached background which is an off white texture for all of the app screen backgrounds instead of plain white
+
+---
+
+[Image: source: /Users/garrett/Downloads/BrightSprout.png]
+
+---
+
+error message when trying to load the app on expo "Unable to resolve module /Users/garrett/Documents/claudeprojects/brightsprouts/node_modules/metro-runtime/src/modules/empty-module.js from /Users/garrett/Documents/claudeprojects/brightsprouts/_: 
+
+None of these files exist:
+  * node_modules/metro-runtime/src/modules/empty-module.js(.native.ts|.ts|.native.tsx|.tsx|.native.mjs|.mjs|.native.js|.js|.native.jsx|.jsx|.native.json|.json|.native.cjs|.cjs|.native.scss|.scss|.native.sass|.sass|.native.css|.css)
+  * node_modules/metro-runtime/src/modules/empty-module.js
+"
+
+---
+
+I don't think I see the text from the background image I gave you, the screen all looks white
+
+---
+
+lets try option 2 and if I don't like it we can revert
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically analyze the entire conversation:
+
+1. The session started as a continuation from a previous conversation that ran out of context. The previous session had completed Phases 0-7 of the BrightSprouts app.
+
+2. Phase 7 completion was confirmed - the agent sent a detailed summary of Phase 7 work.
+
+3. Verification commands were run: `npx tsc --noEmit` (passed after installing @types/jest) and `npm test` (7/7 tests passing).
+
+4. User began UI testing and encountered multiple issues that needed fixing.
+
+5. Expo SDK 52 → 54 upgrade was needed because user's Expo Go app was on SDK 54.
+
+6. Firebase credentials error - app crashed because no .env file existed. Made Firebase conditional.
+
+7. App entry not found - SDK 54 needs `expo/AppEntry` main field and root `App.tsx`.
+
+8. App crashed on tap - gesture handlers needed `.runOnJS(true)` for Reanimated v4.
+
+9. Multiple UI tweaks: physics padding, button positioning, camera fixes, multi-touch support, force tuning.
+
+10. Git commit and push of all work.
+
+11. Background image attempt - user provided an off-white image, tried ImageBackground approach, then reverted to using colors.background directly.
+
+Let me document all the specific files, changes, and errors carefully.
+
+Summary:
+1. Primary Request and Intent:
+   The user is building BrightSprouts, a toddler learning app (ages 1-4). The session continued from a previous conversation where Phases 0-7 were implemented via agents. The primary work in this session was:
+   - Run verification commands (`npx tsc --noEmit` and `npm test`) after Phase 7 completion
+   - Fix runtime issues discovered during UI testing on a physical iOS device
+   - Upgrade from Expo SDK 52 → 54 to match the user's Expo Go app
+   - Make Firebase initialization conditional so the app works without credentials for UI testing
+   - Fix multiple UI/UX issues (physics engine, gestures, camera, button positioning)
+   - Commit and push all code to git
+   - Attempt to add a background texture image (reverted to solid color approach)
+   - User is actively UI testing and providing feedback for iterative fixes
+
+2. Key Technical Concepts:
+   - React Native + Expo SDK 54 (upgraded from 52): React 19.1.0, RN 0.81.5, Reanimated 4.1.1, gesture-handler 2.28.0
+   - `react-native-worklets` required as Reanimated v4 peer dependency
+   - `.runOnJS(true)` required on ALL gesture callbacks in Reanimated v4 (defaults to worklet/UI thread)
+   - Per-ball GestureDetector pattern for multi-touch support (NOT canvas-level single gesture)
+   - `expo/AppEntry` as package.json main field for SDK 54 (with root `App.tsx` re-export)
+   - Firebase JS SDK conditional initialization via `isFirebaseConfigured` flag
+   - ActionSheetIOS for image source picker (iOS native modal dismiss race condition prevents using custom React Native Modal before camera launch)
+   - Matter.js physics: 500px thick walls for impenetrable boundaries, velocity clamping (maxSpeed=40), position clamping safety net
+   - Force tuning: FORCE_SCALE=0.002, MAX_FORCE=0.6 for responsive swipes
+   - `expo-av` deprecated in SDK 54 — needs migration to `expo-audio`/`expo-video`
+   - `expo-image-picker` v17 API change: `mediaTypes: ['images']` instead of deprecated `MediaTypeOptions.Images`
+   - Zustand v5 state management with persist middleware
+   - Local-first architecture: Zustand writes immediately, Firestore syncs in background
+   - `--legacy-peer-deps` required for all npm install commands
+   - CLAUDE.md specifies: hierarchical topology, max 8 agents, dontAsk mode for background agents, batch all operations in single messages
+   - Available agents in `.claude/agents/` directory include: core (coder, planner, researcher, reviewer, tester), specialized (mobile-dev, backend-dev), swarm coordinators, github tools, SPARC methodology, and many more
+
+3. Files and Code Sections:
+
+   - **`package.json`** — Upgraded all dependencies to SDK 54. Key versions: expo ^54.0.0, react 19.1.0, react-native 0.81.5, reanimated ~4.1.1, gesture-handler ~2.28.0, react-native-worklets ^0.7.3. Main changed from `"src/App.tsx"` to `"expo/AppEntry"`.
+
+   - **`App.tsx`** (root) — NEW FILE. Re-exports from src/App.tsx for SDK 54's expo/AppEntry:
+     ```typescript
+     export { default } from './src/App';
+     ```
+
+   - **`app.json`** — Added expo-image-picker plugin with camera/photo permissions:
+     ```json
+     "plugins": [
+       "expo-font",
+       "expo-splash-screen",
+       [
+         "expo-image-picker",
+         {
+           "cameraPermission": "BrightSprouts needs camera access so you can take photos for your custom games.",
+           "photosPermission": "BrightSprouts needs photo access so you can pick images for your custom games."
+         }
+       ]
+     ]
+     ```
+
+   - **`src/config/firebase.ts`** — Made Firebase initialization conditional. Exports `isFirebaseConfigured` boolean. When no API key in env, exports `undefined as any` for auth/db/storage so types remain non-null but Firebase never initializes:
+     ```typescript
+     export const isFirebaseConfigured = Boolean(
+       firebaseConfig.apiKey && firebaseConfig.apiKey.length > 0
+     );
+     const app = isFirebaseConfigured
+       ? initializeApp(firebaseConfig)
+       : (undefined as any);
+     export const auth = isFirebaseConfigured
+       ? initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) })
+       : (undefined as any);
+     export const db = isFirebaseConfigured ? getFirestore(app) : (undefined as any);
+     export const storage = isFirebaseConfigured ? getStorage(app) : (undefined as any);
+     ```
+
+   - **`src/hooks/useAuth.ts`** — Checks `isFirebaseConfigured` before subscribing to auth state. Uses dynamic import of authService to avoid triggering Firebase init when unconfigured:
+     ```typescript
+     useEffect(() => {
+       if (!isFirebaseConfigured) {
+         setLoading(false);
+         return;
+       }
+       import('../services/auth/authService').then(({ onAuthStateChanged }) => {
+         const unsubscribe = onAuthStateChanged((firebaseUser) => { ... });
+         return unsubscribe;
+       });
+     }, [setUser, setLoading]);
+     ```
+
+   - **`src/hooks/useAuthGuard.ts`** — Skips to Main screen when Firebase not configured:
+     ```typescript
+     if (!isFirebaseConfigured || isAuthenticated) {
+       navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+     }
+     ```
+
+   - **`src/components/main-screen/Ball.tsx`** — Completely refactored to own its gesture handling. Each ball has independent GestureDetector for multi-touch support:
+     ```typescript
+     const FORCE_SCALE = 0.002;
+     const MAX_FORCE = 0.6;
+     interface BallProps {
+       config: BallConfig;
+       position: BallPosition;
+       isLocked: boolean;
+       onTap: (config: BallConfig) => void;
+       onSwipe: (id: string, force: { x: number; y: number }) => void;
+     }
+     // Each ball wrapped in its own GestureDetector with Gesture.Race(tap, pan)
+     // Both gestures use .runOnJS(true)
+     // Pan clamps force: Math.max(-MAX_FORCE, Math.min(MAX_FORCE, rawForce))
+     ```
+
+   - **`src/components/main-screen/PhysicsCanvas.tsx`** — Simplified after per-ball gesture refactor. No longer has its own GestureDetector. Just renders balls and passes onTap/onSwipe callbacks:
+     ```typescript
+     export const PhysicsCanvas: React.FC<PhysicsCanvasProps> = ({ balls, onBallTap }) => {
+       // ... usePhysicsEngine hook
+       const handleSwipe = useCallback((id, force) => applyForce(id, force), [applyForce]);
+       return (
+         <View style={styles.container} onLayout={handleLayout} collapsable={false}>
+           {isReady && ballPositions.map((position) => {
+             const config = balls.find((b) => b.id === position.id);
+             if (!config) return null;
+             return <Ball key={config.id} config={config} position={position}
+               isLocked={config.isPremium} onTap={onBallTap} onSwipe={handleSwipe} />;
+           })}
+         </View>
+       );
+     };
+     ```
+
+   - **`src/engine/PhysicsEngine.ts`** — Enhanced with edge padding, thick walls, velocity/position clamping:
+     ```typescript
+     const WALL_THICKNESS = 500; // Impenetrable walls
+     const EDGE_PADDING = 30; // Inset from screen edges
+     // Walls positioned at EDGE_PADDING inset from container bounds
+     // getBallPositions() includes velocity clamp (maxSpeed=40) and hard position clamp
+     ```
+
+   - **`src/screens/MainScreen.tsx`** — Buttons moved to top of screen, spread left/right:
+     ```typescript
+     addButton: { position: 'absolute', top: 60, left: spacing.lg, ... },
+     settingsButton: { position: 'absolute', top: 60, right: spacing.lg, ... },
+     ```
+
+   - **`src/services/media/imagePicker.ts`** — Updated for SDK 54 API, added logging and proper permission alerts:
+     ```typescript
+     // Uses mediaTypes: ['images'] instead of deprecated MediaTypeOptions.Images
+     // Each function has console.log at every step for debugging
+     // requestCameraPermission shows Alert on denial
+     ```
+
+   - **`src/components/game/ImagePickerButton.tsx`** — Replaced custom Modal with ActionSheetIOS to fix camera launch race condition:
+     ```typescript
+     const handlePress = () => {
+       if (Platform.OS === 'ios') {
+         ActionSheetIOS.showActionSheetWithOptions(
+           { options: ['Take Photo', 'Choose from Library', 'Cancel'], cancelButtonIndex: 2 },
+           (buttonIndex) => {
+             if (buttonIndex === 0) launchCamera();
+             if (buttonIndex === 1) launchLibrary();
+           },
+         );
+       } else {
+         Alert.alert('Add Image', 'Choose a source', [...]);
+       }
+     };
+     ```
+
+   - **`src/components/layout/ScreenContainer.tsx`** — Was temporarily changed to use ImageBackground, then reverted back to solid color:
+     ```typescript
+     // Current state: uses colors.background directly (reverted from ImageBackground)
+     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }, style]}
+       edges={edges} testID={testID}>
+       {content}
+     </SafeAreaView>
+     ```
+
+   - **`src/screens/LoadingScreen.tsx`** — Was temporarily wrapped in ImageBackground, then reverted. Currently has transparent background (needs to be reverted to colors.background):
+     ```typescript
+     // Has ImageBackground import and wrapper still present from the texture attempt
+     // The backgroundColor was set to 'transparent' but other files were reverted
+     ```
+
+   - **`src/navigation/AuthNavigator.tsx`** and **`src/navigation/MainNavigator.tsx`** — contentStyle reverted to `colors.background`
+
+   - **`src/components/layout/Header.tsx`** — backgroundColor reverted to `colors.background`
+
+   - **`src/components/ui/SafeAreaWrapper.tsx`** — Default backgroundColor reverted to `colors.background`
+
+   - **`.gitignore`** — Added `.claude/`, `.mcp.json`, `firebase/functions/lib/`, `firebase/functions/node_modules/`
+
+   - **`assets/images/background.png`** — Off-white texture image copied from user's Downloads (4627 bytes). Very subtle, nearly indistinguishable from white.
+
+   - **Memory files updated:**
+     - `~/.claude/projects/.../memory/MEMORY.md` — Updated with SDK 54 info, critical patterns, current status
+     - `~/.claude/projects/.../memory/progress.md` — Phase 7 marked DONE, UI testing fixes documented, git commit noted
+
+4. Errors and Fixes:
+
+   - **Expo SDK mismatch (SDK 52 vs 54)**: User's Expo Go was SDK 54, project was SDK 52. Fixed by running `npx expo install expo@^54.0.0 -- --legacy-peer-deps` then `npx expo install --fix -- --legacy-peer-deps`. This upgraded React 18→19, RN 0.76→0.81, Reanimated 3→4.
+
+   - **Missing react-native-worklets**: After SDK 54 upgrade, tests failed with "Cannot find module 'react-native-worklets/plugin'". Fixed with `npm install react-native-worklets --legacy-peer-deps`.
+
+   - **Firebase auth/invalid-api-key**: No .env file with Firebase credentials. Fixed by making Firebase init conditional with `isFirebaseConfigured` flag. Initially tried nullable exports (`Auth | null`) which caused 20+ downstream TS errors. Reverted to `undefined as any` cast approach to preserve non-null types.
+
+   - **App entry not found**: SDK 54's `expo/AppEntry` couldn't find root App.tsx. Fixed by creating root `App.tsx` with `export { default } from './src/App'` and changing package.json main to `"expo/AppEntry"`.
+
+   - **Crash on tap (gesture worklet error)**: Reanimated v4 runs gesture callbacks as worklets (UI thread) by default. `navigation.navigate()` is JS-only. Fixed by adding `.runOnJS(true)` to tap and pan gestures.
+
+   - **Balls escaping screen on swipe**: Matter.js discrete collision detection allowed tunneling through thin walls. Fixed with: (1) 500px thick walls, (2) velocity clamping (maxSpeed=40), (3) hard position clamping, (4) force capping (MAX_FORCE=0.6).
+
+   - **Camera not opening**: Custom React Native `<Modal>` (native iOS modal) conflicted with camera's UIImagePickerController — iOS can't present two modals simultaneously. Modal dismiss animation racing with camera launch. Fixed by replacing custom Modal with `ActionSheetIOS` which doesn't use a modal view controller.
+
+   - **Balls hard to interact with**: `ballPositions` in useMemo dependencies caused gesture re-creation every frame (60fps). Initially fixed with useRef pattern, then fully refactored to per-ball GestureDetector so each ball owns its gesture handling independently.
+
+   - **Ball velocity too low**: Force scale was too conservative after adding safety caps. Iteratively increased: 0.0003 → 0.0008 → 0.002 (FORCE_SCALE) and 0.05 → 0.15 → 0.3 → 0.6 (MAX_FORCE).
+
+   - **Metro empty-module.js error**: Stale Metro cache after SDK upgrade. Fixed with `rm -rf node_modules/.cache && npm install --legacy-peer-deps` and restarting with `npx expo start --clear`.
+
+   - **Background image not visible**: User's image was essentially solid off-white (~#FFF8F6), indistinguishable from existing colors.background (#FAF8F5). User chose to revert to solid color approach (option 2).
+
+5. Problem Solving:
+   - Solved SDK version mismatch between device and project through full Expo SDK upgrade
+   - Solved Firebase blocking app load by making initialization conditional
+   - Solved gesture/Reanimated v4 compatibility through `.runOnJS(true)` and per-ball gesture architecture
+   - Solved physics escape issue through multi-layer containment (thick walls + velocity clamp + position clamp)
+   - Solved camera race condition by eliminating the conflicting native modal (ActionSheetIOS instead)
+   - Solved multi-touch by moving from canvas-level to per-ball gesture detection
+   - Background image attempt was abandoned in favor of solid color — files were in process of being reverted when summary was requested
+
+6. All User Messages:
+   - (Session continuation context with full summary of previous work)
+   - Phase 7 teammate message with detailed file summary
+   - "i got the following error when scanning the QR code on my iOS device in expo. see attached image" (SDK 52 vs 54 mismatch screenshot)
+   - "error when loading expo go [runtime not ready]: FirebaseError: Firebase: Error (auth/invalid-api-key)"
+   - "Option 2 — skip Firebase for now, just test UI"
+   - "new error when loading expo" (App entry not found screenshot)
+   - "do i need to clear the build and re run expo?"
+   - "ok, the app loaded but crashes as soon as i tap the screen"
+   - "ok, the app loaded. A couple of issues 1) on the main screen we need to add padding so the balls can't rest near the edges of the screen so the user doesn't accidentally tap or swipe off the app 2) on the main screen, the '+' icon and 'settings' icon get in the way of the resting spot of the balls, lets move the icons to the top of the screen 3) i was trying to create a game and when i went to make a game tile and use my camera to take a picture nothing happened, the camera app never opened"
+   - "can the walls just not be penetrable?"
+   - "there was one more issue I forgot to mention, i was able to swipe the yellow ball and make it completely fly off the screen and not return, that shouldn't happen. the balls should always remain on the screen"
+   - "issues 1) the balls hardly move and there is little to no velocity when interactive with them 2) the icons moved to the top need to be spread out and evenly spaced like they were previously on the bottom, they also should be further down on the screen to not overlap with ios device elements like the charge and wireless icons"
+   - "it didn't work, logs are 'WARN [expo-av]: Expo AV has been deprecated...' [camera logs showing permission granted but camera never returns]"
+   - "that helped, can we give more acceleration to the balls when the user swipes"
+   - "i want to be able to interact with multiple balls at once, right now it's very hard i can only interact with one at once"
+   - "increase it more" (ball acceleration)
+   - "ok lets save and note our progress and push it to git, I have more UI tweaks to do, what is the best way to give you UI direction and mock ups?"
+   - "please use the attached background which is an off white texture for all of the app screen backgrounds instead of plain white" (with background image)
+   - "error message when trying to load the app on expo 'Unable to resolve module .../metro-runtime/src/modules/empty-module.js'"
+   - "I don't think I see the text from the background image I gave you, the screen all looks white"
+   - "lets try option 2 and if I don't like it we can revert"
+
+7. Pending Tasks:
+   - Complete the revert of LoadingScreen.tsx (still has ImageBackground wrapper and transparent background from texture attempt)
+   - Run TypeScript check after final revert
+   - Continue UI testing with user
+   - Phase 8: Native Migration (Dev Client) — pending user approval after UI testing
+   - Phase 9: Subscriptions + Parental Controls Wiring
+   - Phase 10: Polish + Accessibility + Performance
+   - Migrate expo-av to expo-audio/expo-video (deprecated in SDK 54)
+
+8. Current Work:
+   The user asked to try "option 2" — using the solid `colors.background` (#FAF8F5) color directly instead of the ImageBackground texture. I was reverting all the ImageBackground changes back to solid `colors.background`. I successfully reverted:
+   - `ScreenContainer.tsx` — reverted to solid backgroundColor
+   - `AuthNavigator.tsx` — reverted contentStyle to colors.background
+   - `MainNavigator.tsx` — reverted contentStyle to colors.background
+   - `Header.tsx` — reverted to colors.background
+   - `PhysicsCanvas.tsx` — reverted to colors.background
+   - `SafeAreaWrapper.tsx` — reverted to colors.background
+   
+   **NOT yet reverted:** `LoadingScreen.tsx` still has the ImageBackground wrapper and imports from the texture attempt. It needs to be cleaned up to remove ImageBackground and use colors.background directly.
+
+   I also did NOT run `npx tsc --noEmit` to verify the revert compiles clean.
+
+9. Optional Next Step:
+   Complete the revert of `LoadingScreen.tsx` to remove the ImageBackground wrapper and restore `colors.background`, then run `npx tsc --noEmit` to verify everything compiles. The user said "lets try option 2 and if I don't like it we can revert" — so after verifying the build, the user needs to check if the warm off-white (#FAF8F5) looks acceptable on their device.
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+Please continue the conversation from where we left off without asking the user any further questions. Continue with the last task that you were asked to work on.
+
+---
+
+the reference image I gave you was bad, here is a more proper color for the background, either use the attached image or change the background for all screens to this color #e6dfc8
+
+---
+
+[Image: source: /Users/garrett/Downloads/BrightSprout.png]
+
+---
+
+lets adjust again to  ede7d2
+
+---
+
+lets try #fff8e1
+
+---
+
+i like it, please push update to git
+
+---
+
+here is what I want the UI for the main screen to be. Do you want me to save each element as a png separately? The font being used is "SUPERBUSY ACTIVITY REGULAR" for the game/app title "BRIGHT SPROUTS". The "THE LANGUAGE LEARNING GAME YOU CREATE" is in "SUPERBUSY ACTIVITY TEXT" font. To the right of the title is a illustration of two children. Each "ball" represents a game that was preloaded or created by the user. Each ball has a cover image/graphic placed inside the ball. Example if one of the preloaded games is for "vegetables" the graphic in the attached image has a ball with a green brocolli graphic.
+
+---
+
+[Image: source: /Users/garrett/Downloads/BrightSprout (1).png]
+
+---
+
+/Users/garrett/Documents/BrightSprouts\ redesign/New\ Fonts/Superbusy-Activity-Outline /Users/garrett/Documents/BrightSprouts\ redesign/New\ Fonts/Superbusy-Activity-Regular /Users/garrett/Documents/BrightSprouts\ redesign/New\ Fonts/Superbusy-Activity-Text here are the fonts
+
+---
+
+kid illustration
+
+---
+
+[Image: source: /Users/garrett/Documents/BrightSprouts redesign/kids_illustration.png]
+
+---
+
+Preloaded Game Packs with Icons/Balls:
+- Lady bug icon/ball for an insect themed pack
+- Monkey icon/ball for a jungle animal themed pack
+- Broccoli icon/ball for a vegetable themed pack
+- Mountain icon/ball for a nature elements themed pack
+- Fish icon/ball for a sea animal themed pack
+- Pig icon/ball for a farm animal themed pack
+- Car icon/ball for a vehicles themed pack
+
+---
+
+[Image: source: /Users/garrett/Documents/BrightSprouts redesign/Game Icons/starting packs/banana_icon.png]
+
+[Image: source: /Users/garrett/Documents/BrightSprouts redesign/Game Icons/starting packs/broccoli_icon.png]
+
+[Image: source: /Users/garrett/Documents/BrightSprouts redesign/Game Icons/starting packs/car_icon.png]
+
+[Image: source: /Users/garrett/Documents/BrightSprouts redesign/Game Icons/starting packs/fish_icon3.png]
+
+[Image: source: /Users/garrett/Documents/BrightSprouts redesign/Game Icons/starting packs/lady_bug_icon.png]
+
+[Image: source: /Users/garrett/Documents/BrightSprouts redesign/Game Icons/starting packs/monkey_icon.png]
+
+[Image: source: /Users/garrett/Documents/BrightSprouts redesign/Game Icons/starting packs/mountain_icon.png]
+
+[Image: source: /Users/garrett/Documents/BrightSprouts redesign/Game Icons/starting packs/pig_icon.png]
+
+---
+
+I'm uplaoded two files. One is of the design reference and the other is of the current build. Things are not lined up in the current build.
+
+---
+
+[Image: source: /Users/garrett/Downloads/current_build.PNG]
+
+[Image: source: /Users/garrett/Downloads/design.png]
+
+---
+
+can you move the title "bright sprouts" and the image of the kids together further down the screen so they sit 1/4 of the way down from the top. the height of the image of th kids shouldn't be taller then the title.
+
+---
+
+push the title and kid image more, maybe 120px top padding. Also push them to the right so they are positioned in the middle of the screen
+
+---
+
+it looks great, now increase the size of the title, the kids, and the subtitle by 25%
+
+---
+
+push update to git
+
+---
+
+ok, we need to work on the top right and left of the main screen. I need the blue area for where the settings icon is to take up the entire left hand corner. The gear icon also needs to be larger. The same goes for the blus icon and the yellow area. They shouldn't look like balls or bubbles, more like rough triangle corner take over areas
+
+---
+
+can you make each icon, the "gear" and the "+" 25% larger? 2) can you reduce the size of the colored corners, they can be reduced in size by 20 to 30%
+
+---
+
+push the icons more into the corner
+
+---
+
+push each icon down 2px
+
+---
+
+both down 2px more
+
+---
+
+push update to git
+
+---
+
+for the left blue corner please change to a pastel blue #e4ece7 and the right corner to a brighter yellow #fbe685
+
+---
+
+the colors of each letter in the title "BRIGHT SPROUTS" does not match the colors in the design, see attached for the colors in the design. every color needs to be a pastel.
+
+---
+
+[Image: source: /Users/garrett/Downloads/colors.png]
+
+---
+
+we need more color adjustments, all pastel colors, the "B" needs to be pink, the "R" needs to be yellow, the "I" needs to be blue, the "G" green, the "H" purple, the "T" teal, the "S" teal, the "P" blue, the "R" sky blue, the "O" yellow, the "U" green, the "T" peach, the "S" green
+
+---
+
+push update to git and update documentation
+
+---
+
+for the game icon balls, for the ones that are "locked" can we try removing the lock icon and just put a grey overlay over these ones? i may not like it and we will need to revert
+
+---
+
+lets try again, the grey overlay made the balls bigger they need to stay the same size, the grey overlay needs to be less transparent and darker
+
+---
+
+lets revert all this and go back to the lock icon to the side that was previously implemented
+
+---
+
+push update to git
+
+---
+
+for the parent password screen which is accessible through the settings or + icon, we need to update the layout to match the attached design, again using pastel colors. the same BrightSprouts title, graphic of kids, and subtitle can be resused from the main screen
+
+---
+
+[Image: source: /Users/garrett/Downloads/BrightSprout (1).png]
+
+---
+
+context is running out, any documentation we need to do before then?
+
+---
+
+see the attached screenshot from expo, the parent birth year entry does not match. Notes about parent birth year entry
+
+1. The title, image of kids needs to be centered on the screen at the top
+2. “PLEASE ENTER YOUR YEAR OF BIRTH” AND EVERYTHING CAN BE MOVED FURTHER DOWN on the screen and a bit larger in size
+
+---
+
+[Image: source: /Users/garrett/Downloads/Screenshot 2026-02-14 at 6.38.55 PM.png]
+
+---
+
+see the design again attached, and the most recent screenshot, everything needs to be moved further down on the screen
+
+---
+
+[Image: source: /Users/garrett/Downloads/birthyear_design.png]
+
+[Image: source: /Users/garrett/Downloads/Screenshot 2026-02-14 at 6.45.48 PM.png]
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically analyze the entire conversation:
+
+1. Session started as a continuation from a previous conversation that had completed Phases 0-7 of the BrightSprouts app.
+
+2. First task: Complete revert of LoadingScreen.tsx (removing ImageBackground wrapper from texture attempt) - successfully removed ImageBackground, restored colors.background, TypeScript check passed.
+
+3. Background color iterations:
+   - User provided image, changed to #e6dfc8
+   - Then #ede7d2
+   - Then #fff8e1 (user liked this one)
+   - Pushed to git
+
+4. Font installation: User provided 3 Superbusy Activity font files (Regular, Text, Outline). Copied TTFs to assets/fonts/, added useFonts loading in App.tsx, updated typography.ts fontFamilies.
+
+5. Kids illustration: Copied from user's BrightSprouts redesign folder to assets/images/kids_illustration.png
+
+6. Game pack icons: 8 icons provided (banana, broccoli, car, fish, ladybug, monkey, mountain, pig). Copied to assets/game-packs/icons/
+
+7. Major MainScreen redesign:
+   - Added iconImage field to BallConfig type
+   - Replaced 3 bundled packs with 8 new themed packs in gameStore
+   - Updated Ball.tsx to render icon images via expo-image
+   - Redesigned MainScreen with ColoredTitle, kids illustration, subtitle, restyled buttons
+   - Created PACK_ICON_MAP for require() calls
+
+8. Multiple rounds of UI adjustments based on user screenshots:
+   - Corner buttons changed from circles to triangular wedge areas (borderBottomRightRadius/borderBottomLeftRadius)
+   - Multiple padding/sizing iterations
+   - Corner colors changed to #E4ECE7 and #FBE685
+   - Title letter colors changed to specific per-letter pastels
+   - Lock overlay tried as grey overlay, reverted back to lock badge
+   - CORNER_SIZE went from 80→110→80
+   - Icon sizes adjusted multiple times
+   - Padding adjusted multiple times
+
+9. AgeVerificationScreen redesign:
+   - Complete rewrite matching design mockup
+   - Reused ColoredTitle component (duplicated)
+   - Circular pastel yellow number pad
+   - X (clear) and checkmark (submit) buttons
+   - Back arrow bottom-left
+   - Privacy disclaimer
+
+10. AgeVerification adjustments:
+    - Centered title section
+    - Increased content top padding to 40
+    - Increased prompt text size to 22
+    - User says everything still needs to be moved further down
+
+The most recent user message asks to move everything further down on the AgeVerification screen, comparing the design to the current build. This was the last task before the summary request.
+
+Summary:
+1. Primary Request and Intent:
+   The user is building BrightSprouts, a toddler language learning app (ages 1-4). This session focused on:
+   - Completing the revert of LoadingScreen.tsx from a previous ImageBackground texture attempt
+   - Iterating on the background color (#e6dfc8 → #ede7d2 → #fff8e1 final)
+   - Installing 3 custom Superbusy Activity fonts (Regular, Text, Outline)
+   - Full MainScreen UI redesign: colorful per-letter "BRIGHT SPROUTS" title, kids illustration, 8 game pack icon balls with physics, triangular corner buttons
+   - Multiple rounds of pixel-level UI adjustments based on design mockup comparisons
+   - AgeVerificationScreen redesign matching a provided design mockup
+   - Keeping git updated after each round of changes
+   - Updating memory/documentation before context runs out
+
+2. Key Technical Concepts:
+   - React Native + Expo SDK 54 (React 19, RN 0.81, Reanimated v4)
+   - `useFonts` from expo-font for custom font loading in App.tsx
+   - `expo-image` Image component for rendering ball icons and kids illustration
+   - Per-letter colored title using a `ColoredTitle` component with `LETTER_COLORS` map
+   - Triangular corner buttons using `borderBottomRightRadius`/`borderBottomLeftRadius` on square Views
+   - `iconImage?: number` on BallConfig for static require() image sources
+   - `PACK_ICON_MAP` record mapping pack IDs to require() calls (React Native needs static requires)
+   - Ball icons include their colored circle background in the PNG itself
+   - Lock badge: small 24px circle bottom-right (NOT grey overlay, NOT full dark overlay — user tried and reverted)
+   - AgeVerification uses explicit submit via checkmark instead of auto-submit on 4 digits
+   - `--legacy-peer-deps` required for all npm install commands
+   - `.runOnJS(true)` on ALL gesture callbacks (Reanimated v4)
+   - Per-ball GestureDetector for multi-touch
+
+3. Files and Code Sections:
+
+   - **`src/theme/colors.ts`** — Background color changed from #FAF8F5 → #FFF8E1
+     ```typescript
+     background: '#FFF8E1',
+     ```
+
+   - **`src/theme/typography.ts`** — Font families updated to custom fonts
+     ```typescript
+     export const fontFamilies = {
+       regular: 'SuperbusyActivity-Text',
+       title: 'SuperbusyActivity-Regular',
+       outline: 'SuperbusyActivity-Outline',
+     } as const;
+     ```
+
+   - **`src/App.tsx`** — Added font loading with useFonts hook
+     ```typescript
+     const [fontsLoaded] = useFonts({
+       'SuperbusyActivity-Regular': require('../assets/fonts/SuperbusyActivity-Regular.ttf'),
+       'SuperbusyActivity-Outline': require('../assets/fonts/SuperbusyActivity-Outline.ttf'),
+       'SuperbusyActivity-Text': require('../assets/fonts/Superbusy Activity Text.ttf'),
+     });
+     ```
+
+   - **`src/engine/types.ts`** — Added iconImage field to BallConfig
+     ```typescript
+     export interface BallConfig {
+       id: string; label: string; radius: number; color: string;
+       imageUrl?: string; iconImage?: number; gameId: string;
+       packType: 'bundled' | 'custom'; isPremium: boolean;
+     }
+     ```
+
+   - **`src/stores/gameStore.ts`** — Replaced 3 packs with 8 new themed packs:
+     insects (free), jungle-animals (free), vegetables (free), nature (premium), fruits (free), sea-animals (premium), farm-animals (premium), vehicles (premium). Each has 9 tiles with multilingual labels (en/es/pt/de/zh).
+
+   - **`src/components/main-screen/Ball.tsx`** — Renders icon images inside balls
+     ```typescript
+     const hasIcon = config.iconImage != null;
+     // In render: if hasIcon, render Image with expo-image filling circle
+     // backgroundColor: hasIcon ? 'transparent' : config.color
+     // Lock badge: small 24px circle bottom-right with lock icon
+     ```
+
+   - **`src/screens/MainScreen.tsx`** — Full redesign with:
+     - `PACK_ICON_MAP` mapping pack IDs to require() image sources
+     - `LETTER_COLORS` per-letter pastel colors:
+       - BRIGHT: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0']
+       - SPROUTS: ['#8ECFC0', '#A8D4E6', '#9DD5ED', '#F9E07F', '#A8D8B9', '#F5CDA7', '#A8D8B9']
+     - `ColoredTitle` component rendering each letter with its own color
+     - Title section: `paddingTop: 120`, `alignItems: 'center'`, title fontSize 52, lineHeight 60
+     - Kids image: 125x120
+     - Subtitle: fontSize 18, SuperbusyActivity-Text font
+     - Corner buttons: `CORNER_SIZE = 80`, triangular wedges:
+       - Settings: top:0, left:0, `borderBottomRightRadius: CORNER_SIZE`, backgroundColor '#E4ECE7', paddingTop 10, paddingLeft 6, gear icon size 38
+       - Add: top:0, right:0, `borderBottomLeftRadius: CORNER_SIZE`, backgroundColor '#FBE685', paddingTop 10, paddingRight 6, plus icon size 40
+     - Ball radius: `42 + (index % 3) * 3`
+
+   - **`src/screens/AgeVerificationScreen.tsx`** — Complete redesign matching mockup:
+     - Reuses ColoredTitle + LETTER_COLORS (duplicated from MainScreen)
+     - Title: fontSize 36, lineHeight 42, kids image 90x86
+     - Title section: `alignItems: 'center'`, `paddingTop: spacing.md`
+     - Content: `paddingTop: 40`
+     - Prompt: "PLEASE ENTER YOUR YEAR OF BIRTH", fontSize 22, fontWeight 700
+     - Input: 240x50 rounded rectangle, border #D9CDA8
+     - Number pad: circular keys 72px, backgroundColor '#F5E6A3', text color '#8B7E5A', fontSize 28
+     - X button with '#D98E8E' icon, checkmark with '#8ECFC0' icon
+     - Disclaimer: "THIS INFORMATION WILL NOT BE STORED OR SHARED." fontSize 10
+     - Back button: bottom-left, teal '#8ECFC0' back arrow
+     - Explicit submit (not auto-submit on 4 digits)
+
+   - **`app.json`** — Splash background colors updated to #FFF8E1
+
+   - **`src/screens/LoadingScreen.tsx`** — Reverted from ImageBackground to solid colors.background
+
+   - **Assets added:**
+     - `assets/fonts/SuperbusyActivity-Regular.ttf`
+     - `assets/fonts/SuperbusyActivity-Outline.ttf`
+     - `assets/fonts/Superbusy Activity Text.ttf`
+     - `assets/images/kids_illustration.png`
+     - `assets/game-packs/icons/` — 8 PNGs (banana_icon, broccoli_icon, car_icon, fish_icon3, lady_bug_icon, monkey_icon, mountain_icon, pig_icon)
+
+4. Errors and Fixes:
+   - **Git lock file**: `fatal: Unable to create .git/index.lock: File exists` — Fixed by removing the lock file with `rm`
+   - **Lock overlay too dark**: Original `rgba(0,0,0,0.4)` full overlay obscured icons completely → Changed to small 24px lock badge bottom-right
+   - **Grey overlay attempt**: User tried grey overlay on premium balls, it made balls look bigger → Tried absoluteFillObject with inline style → User didn't like it, reverted to lock badge
+   - **Ball.tsx missing lockBadge style after revert**: After removing greyOverlay style, had to re-add lockBadge style to the StyleSheet — encountered "Found 2 matches" error with `});` replacement, fixed by using more specific context string
+   - **Corner buttons overlapping title**: Original circular buttons at top overlapped with title text and kids illustration → Changed to triangular wedge areas anchored to corners
+   - **AgeVerification title not centered**: `alignItems: 'flex-start'` → changed to `alignItems: 'center'`
+   - **AgeVerification content too high**: User said everything needs to move further down — increased paddingTop to 40, still not enough per latest feedback
+
+5. Problem Solving:
+   - Solved font loading by adding useFonts hook in App.tsx entry point
+   - Solved ball icon rendering by using expo-image Image component with iconImage require() source
+   - Solved corner button design by using single-corner borderRadius on square views
+   - Solved per-letter coloring with a LETTER_COLORS map keyed by word
+   - ColoredTitle component currently duplicated in MainScreen and AgeVerification (noted for future extraction)
+
+6. All User Messages:
+   - "the reference image I gave you was bad, here is a more proper color for the background, either use the attached image or change the background for all screens to this color #e6dfc8"
+   - "lets adjust again to ede7d2"
+   - "lets try #fff8e1"
+   - "i like it, please push update to git"
+   - "here is what I want the UI for the main screen to be. Do you want me to save each element as a png separately? [detailed description of MainScreen design with fonts, kids illustration, ball icons]"
+   - "[font file paths] here are the fonts"
+   - "kid illustration [image]"
+   - "Preloaded Game Packs with Icons/Balls: [8 pack descriptions with icons]"
+   - "I'm uploaded two files. One is of the design reference and the other is of the current build. Things are not lined up in the current build."
+   - "can you move the title 'bright sprouts' and the image of the kids together further down the screen so they sit 1/4 of the way down from the top. the height of the image of the kids shouldn't be taller then the title."
+   - "it looks great, now increase the size of the title, the kids, and the subtitle by 25%"
+   - "push update to git"
+   - "ok, we need to work on the top right and left of the main screen. I need the blue area for where the settings icon is to take up the entire left hand corner. The gear icon also needs to be larger. The same goes for the plus icon and the yellow area. They shouldn't look like balls or bubbles, more like rough triangle corner take over areas"
+   - "can you make each icon, the 'gear' and the '+' 25% larger? 2) can you reduce the size of the colored corners, they can be reduced in size by 20 to 30%"
+   - "push the icons more into the corner"
+   - "push each icon down 2px"
+   - "both down 2px more"
+   - "push update to git"
+   - "for the left blue corner please change to a pastel blue #e4ece7 and the right corner to a brighter yellow #fbe685"
+   - "the colors of each letter in the title 'BRIGHT SPROUTS' does not match the colors in the design [with color reference image]. every color needs to be a pastel."
+   - "we need more color adjustments, all pastel colors, the 'B' needs to be pink, the 'R' needs to be yellow, the 'I' needs to be blue, the 'G' green, the 'H' purple, the 'T' teal, the 'S' teal, the 'P' blue, the 'R' sky blue, the 'O' yellow, the 'U' green, the 'T' peach, the 'S' green"
+   - "push update to git and update documentation"
+   - "for the game icon balls, for the ones that are 'locked' can we try removing the lock icon and just put a grey overlay over these ones? i may not like it and we will need to revert"
+   - "lets try again, the grey overlay made the balls bigger they need to stay the same size, the grey overlay needs to be less transparent and darker"
+   - "lets revert all this and go back to the lock icon to the side that was previously implemented"
+   - "push update to git"
+   - "for the parent password screen which is accessible through the settings or + icon, we need to update the layout to match the attached design [AgeVerification mockup with detailed description]"
+   - "context is running out, any documentation we need to do before then?"
+   - "see the design again attached, and the most recent screenshot, everything needs to be moved further down on the screen" [with two comparison images]
+
+7. Pending Tasks:
+   - Move AgeVerificationScreen content further down to match design (user's most recent request)
+   - Continue UI redesigns for remaining screens: GamePlayScreen, ParentControlsScreen, CreateGameScreen, EditGameScreen, EditMyGamesScreen, AddImageVoiceCueScreen, SignUpScreen, LogInScreen, all modals
+   - Extract shared ColoredTitle component (currently duplicated in MainScreen + AgeVerification)
+   - Phase 8: Native Migration (Dev Client, social auth, RevenueCat)
+   - Phase 9: Subscriptions + Parental Controls wiring
+   - Phase 10: Polish + Accessibility + Performance
+
+8. Current Work:
+   The user just compared the AgeVerification design mockup to the current build screenshot and said "everything needs to be moved further down on the screen." The title section (BRIGHT SPROUTS + kids + subtitle) and the content below it (prompt, input, number pad) all need more top spacing. The current `titleSection` has `paddingTop: spacing.md` (~16px) and `content` has `paddingTop: 40`. Both need to increase significantly. The design shows the title starting about 15-20% down from the top of the screen, with the number pad content well-centered vertically in the remaining space.
+
+9. Optional Next Step:
+   Increase the `paddingTop` on the `titleSection` style in `src/screens/AgeVerificationScreen.tsx` (currently `spacing.md` ≈ 16px) to something like 60-80px, and potentially adjust the `content` paddingTop as well, to push everything further down to match the design mockup. The user's exact request: "see the design again attached, and the most recent screenshot, everything needs to be moved further down on the screen"
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+Please continue the conversation from where we left off without asking the user any further questions. Continue with the last task that you were asked to work on.
+
+---
+
+lets remove the brightsprouts title, picture of kids, and the subtitle. then move everything up, center verticaly on the screen and increase the size substantially until it doesn't make sense, possibly +40%
+
+---
+
+ok, that was too big, scale down 25%
+
+---
+
+create lets commit this update
+
+---
+
+when a parent is creating a new game lets adjust the first screen to this design (see attached). The user is simply naming the game, they don't need to add a cover image, that feature is not needed to be uplaoded by the user
+
+---
+
+[Image: source: /Users/garrett/Downloads/BrightSprout (1).png]
+
+---
+
+you can get rid of the dashes, make the line where the text will go not full width of the screen, make it originally fit between the "N" first letter and "E" the last letter and it can expand if a user types a long name, move the entire
+
+---
+
+ok please commit the change
+
+---
+
+please add haptics to every interaction with an icon or entire text etc. I want the entire app experience to feel tactile
+
+---
+
+what about when the user is using the keyboard? can that have haptics?
+
+---
+
+commit this update and update our documents
+
+---
+
+push all
+
+---
+
+please update the design of the adding image and audio cue screen
+
+---
+
+[Image: source: /Users/garrett/Downloads/addphotosandaudiocues_design.png]
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically analyze the conversation:
+
+1. Session started as a continuation from a previous conversation. The summary indicates Phases 0-7 of BrightSprouts app were completed, along with MainScreen UI redesign, and AgeVerificationScreen redesign was in progress.
+
+2. First action: Increased AgeVerificationScreen titleSection paddingTop from spacing.md to 80px, and reduced content paddingTop from 40 to 20 to push content further down.
+
+3. User said "lets remove the brightsprouts title, picture of kids, and the subtitle. then move everything up, center vertically on the screen and increase the size substantially until it doesn't make sense, possibly +40%"
+   - Rewrote AgeVerificationScreen: removed ColoredTitle, kidsIllustration, subtitle, LETTER_COLORS
+   - Added justifyContent: 'center' to content
+   - Scaled up ~40%: prompt 22→31, input 240x50→336x70, keys 72→100, etc.
+
+4. User said "ok, that was too big, scale down 25%"
+   - Scaled everything down 25%: prompt 31→23, input 336x70→252x53, keys 100→75, etc.
+
+5. User said "create lets commit this update" - Committed as e79623d
+
+6. User provided CreateGameScreen design mockup - showed BRIGHT SPROUTS title + kids illustration, subtitle, "NAME YOUR GAME" prompt, underline text input, "NEXT" teal button, no cover image
+   - Read CreateGameScreen.tsx (old version with Header, progress bar, cover image picker)
+   - Read TextInput.tsx component
+   - Rewrote CreateGameScreen with branded title section, underline input, teal NEXT button, back arrow
+
+7. User said "you can get rid of the dashes, make the line where the text will go not full width of the screen, make it originally fit between the 'N' first letter and 'E' the last letter and it can expand if a user types a long name, move the entire" (cut off)
+   - Removed dash placeholder
+   - Changed input from width: '100%' to minWidth: 220, maxWidth: '85%'
+   
+8. User followed up: "move the entire name your game section down"
+   - Increased content paddingTop from 60 to 100
+
+9. User said "ok please commit the change" - Committed as 8542094
+
+10. User said "please add haptics to every interaction with an icon or entire text etc. I want the entire app experience to feel tactile"
+    - Read all interactive files (26 files with onPress/onTap)
+    - Added expo-haptics to 17 files:
+      - Foundation: Button.tsx, Header.tsx, Modal.tsx
+      - Game components: GameTile.tsx, ImagePickerButton.tsx, AudioRecordButton.tsx, CelebrationOverlay.tsx
+      - Screens: MainScreen, AgeVerification, CreateGame, GamePlay, ParentControls, EditMyGames, EditGame, AddImageVoiceCue, SignUp, LogIn
+    - Used Light for taps, Medium for destructive, Success/Error for game answers
+
+11. User asked "what about when the user is using the keyboard? can that have haptics?"
+    - Added Haptics.selectionAsync() to TextInput.tsx (shared component) and CreateGameScreen RNTextInput
+
+12. User said "commit this update and update our documents"
+    - Committed all 18 haptics files + 2 doc files as 092dd9e
+    - Updated docs/architecture/architecture.md (added haptics, fonts, game packs to tech stack)
+    - Updated docs/execution/implementation-plan.md (added "Post-Phase 7 UI Redesign" section)
+    - Updated MEMORY.md
+
+13. User said "push all" - Pushed 3 commits to origin
+
+14. User said "please update the design of the adding image and audio cue screen" with design mockup
+    - Design shows: BRIGHT SPROUTS title + kids, subtitle "ADD YOUR OWN PHOTOS AND VOICE CUES TO CREATE YOUR OWN.", 3x3 white rounded tiles, "FINISHED" teal button, back arrow
+    - Rewrote AddImageVoiceCueScreen:
+      - Removed Header, progress bar, step counter, plus icons in empty tiles
+      - Added ColoredTitle + kids illustration + subtitle
+      - Clean white rounded tiles (100px, borderRadius 16, no dashed border)
+      - Teal "FINISHED" button (matching CreateGameScreen NEXT style)
+      - Back arrow bottom-left
+      - Kept tile editor modal intact
+      - Added success haptic on save
+
+TypeScript check was run and passed after this rewrite. No commit was made yet.
+
+Summary:
+1. Primary Request and Intent:
+   The user is building BrightSprouts, a toddler language learning app (ages 1-4). This session focused on:
+   - Finalizing AgeVerificationScreen layout (removing title/illustration, centering vertically, scaling up 40% then back down 25%)
+   - Redesigning CreateGameScreen to match a design mockup (branded title, underline text input, teal NEXT button, no cover image)
+   - Adding app-wide haptic feedback to every interactive element across 18 files
+   - Adding keyboard haptics (selectionAsync) for text inputs
+   - Updating documentation (architecture.md, implementation-plan.md, MEMORY.md)
+   - Redesigning AddImageVoiceCueScreen to match a new design mockup (branded title, clean white tiles, FINISHED button)
+   - Committing and pushing changes after each round
+
+2. Key Technical Concepts:
+   - React Native + Expo SDK 54 (React 19, RN 0.81, Reanimated v4)
+   - `expo-haptics` with three intensity levels: `impactAsync(Light)` for taps, `impactAsync(Medium)` for destructive actions, `notificationAsync(Success/Error)` for game answers, `selectionAsync()` for keyboard
+   - `expo-image` Image component for rendering illustrations
+   - `ColoredTitle` component with `LETTER_COLORS` per-letter pastel map (duplicated across MainScreen, CreateGameScreen, AddImageVoiceCueScreen)
+   - Custom fonts: SuperbusyActivity-Regular (titles), SuperbusyActivity-Text (body)
+   - Teal button pattern: `#D4ECE8` background, `#6BA89E` text, `#BFE0DA` pressed
+   - Back arrow pattern: absolute positioned bottom-left, teal `#8ECFC0` icon
+   - `--legacy-peer-deps` required for npm install
+   - `.runOnJS(true)` on ALL gesture callbacks (Reanimated v4)
+
+3. Files and Code Sections:
+
+   - **`src/screens/AgeVerificationScreen.tsx`**
+     - Simplified: removed BRIGHT SPROUTS title, kids illustration, subtitle, ColoredTitle component, LETTER_COLORS
+     - Centered content vertically with `justifyContent: 'center'`
+     - Scaled to ~105% of original: KEY_SIZE=75, prompt fontSize=23, input 252x53, key text 29px
+     - Added haptics: Light on digit press, Medium on clear/submit, Light on back
+     - Final key styles: `numberKey` 75x75 circles, `#F5E6A3` background, `#8B7E5A` text
+
+   - **`src/screens/CreateGameScreen.tsx`**
+     - Complete rewrite: removed old Header, progress bar, cover image picker (ImagePickerButton)
+     - Added ColoredTitle + kids illustration + subtitle "The language-learning game you create."
+     - Underline text input: `minWidth: 220`, `maxWidth: '85%'`, `borderBottomWidth: 2`, `borderBottomColor: '#D9CDA8'`, no placeholder
+     - Teal NEXT button: `backgroundColor: '#D4ECE8'`, text `#6BA89E`
+     - Content paddingTop: 100 (moved down per user request)
+     - `isNextEnabled` no longer requires cover image (just name)
+     - Haptics: selectionAsync on keystroke, Light on next/back
+
+   - **`src/screens/AddImageVoiceCueScreen.tsx`** (most recent work)
+     - Complete rewrite matching design mockup
+     - Added ColoredTitle + kids illustration at top (paddingTop: 60)
+     - Subtitle: "Add your own photos and voice cues to create your own."
+     - 3x3 grid: TILE_SIZE=100, borderRadius 16, white `colors.surface` background, no dashed border, no plus icons
+     - "FINISHED" teal button (same style as CreateGameScreen NEXT)
+     - Back arrow bottom-left
+     - Removed: Header, progress bar ("Step 2 of 2"), completion counter, old Save Game button
+     - Kept tile editor Modal intact (ImagePickerButton, AudioRecordButton, TextInput, label)
+     - Added `Haptics.notificationAsync(Success)` on game save
+     ```typescript
+     const TILE_SIZE = 100;
+     // tile style: width: TILE_SIZE, height: TILE_SIZE, borderRadius: 16, backgroundColor: colors.surface
+     // finishedButton: backgroundColor: '#D4ECE8', paddingVertical: 16, paddingHorizontal: 60, borderRadius: 12
+     ```
+
+   - **`src/components/ui/Button.tsx`** — Added `expo-haptics` import, wraps `onPress` with `Haptics.impactAsync(Light)`
+   
+   - **`src/components/layout/Header.tsx`** — Added haptics to back button press
+   
+   - **`src/components/ui/Modal.tsx`** — Added haptics to backdrop dismiss
+   
+   - **`src/components/ui/TextInput.tsx`** — Added `Haptics.selectionAsync()` on every keystroke via wrapping `onChangeText`
+   
+   - **`src/components/game/GameTile.tsx`** — Added Light haptic on tile press
+   
+   - **`src/components/game/ImagePickerButton.tsx`** — Added Light haptic on pick and clear
+   
+   - **`src/components/game/AudioRecordButton.tsx`** — Added Medium haptic on record/stop/play, Light on re-record
+   
+   - **`src/components/game/CelebrationOverlay.tsx`** — Added `Haptics.notificationAsync(Success)` when celebration appears
+   
+   - **`src/screens/MainScreen.tsx`** — Added Light haptic on settings corner and add corner presses
+   
+   - **`src/screens/GamePlayScreen.tsx`** — Added Success notification on correct answer, Error on wrong answer
+   
+   - **`src/screens/ParentControlsScreen.tsx`** — Added Light on menu items, Medium on sign out/delete
+   
+   - **`src/screens/EditMyGamesScreen.tsx`** — Added Light on edit/create, Medium on delete
+   
+   - **`src/screens/EditGameScreen.tsx`** — Added Light on tile press
+   
+   - **`src/screens/SignUpScreen.tsx`** — Added Light on "Log In" link
+   
+   - **`src/screens/LogInScreen.tsx`** — Added Light on "Forgot Password" and "Sign Up" links
+   
+   - **`docs/architecture/architecture.md`** — Updated tech stack: added haptics, custom fonts, updated game packs count; updated assets directory references
+   
+   - **`docs/execution/implementation-plan.md`** — Added "Post-Phase 7 UI Redesign" section documenting visual redesign, haptics table, bundled game packs table
+
+4. Errors and Fixes:
+   - No TypeScript errors encountered in this session — all `npx tsc --noEmit` checks passed clean
+   - AgeVerificationScreen scaling was too large at +40% — user said "that was too big, scale down 25%", so all values were multiplied by 0.75
+   - User's message was cut off ("move the entire") when requesting CreateGameScreen changes — the follow-up message clarified "move the entire name your game section down", resolved by increasing content paddingTop from 60 to 100
+
+5. Problem Solving:
+   - Solved haptics architecture efficiently by adding to foundation components (Button, Header, Modal, TextInput) first, which auto-covers most interactions app-wide, then adding to remaining screen-level Pressables
+   - Used appropriate haptic intensities: `selectionAsync()` for keyboard (lightest), `impactAsync(Light)` for standard taps, `impactAsync(Medium)` for destructive/important actions, `notificationAsync(Success/Error)` for game feedback
+   - All haptic calls use `.catch(() => {})` to silently handle failures on unsupported devices
+
+6. All User Messages:
+   - "lets remove the brightsprouts title, picture of kids, and the subtitle. then move everything up, center vertically on the screen and increase the size substantially until it doesn't make sense, possibly +40%"
+   - "this is for the birth year screen"
+   - "ok, that was too big, scale down 25%"
+   - "create lets commit this update"
+   - "when a parent is creating a new game lets adjust the first screen to this design (see attached). The user is simply naming the game, they don't need to add a cover image, that feature is not needed to be uploaded by the user" [with design mockup image]
+   - "you can get rid of the dashes, make the line where the text will go not full width of the screen, make it originally fit between the 'N' first letter and 'E' the last letter and it can expand if a user types a long name, move the entire"
+   - "move the entire name your game section down"
+   - "ok please commit the change"
+   - "please add haptics to every interaction with an icon or entire text etc. I want the entire app experience to feel tactile"
+   - "what about when the user is using the keyboard? can that have haptics?"
+   - "commit this update and update our documents"
+   - "push all"
+   - "please update the design of the adding image and audio cue screen" [with design mockup image showing BRIGHT SPROUTS title, subtitle, 3x3 white tiles, FINISHED button]
+
+7. Pending Tasks:
+   - Commit the AddImageVoiceCueScreen redesign (just completed, not yet committed)
+   - Screens still needing redesign: GamePlayScreen, ParentControlsScreen, EditGameScreen, EditMyGamesScreen, SignUpScreen, LogInScreen, all modals
+   - Phase 8: Native Migration (Dev Client, social auth, RevenueCat)
+   - Phase 9: Subscriptions + Parental Controls wiring
+   - Phase 10: Polish + Accessibility + Performance
+   - Extract shared ColoredTitle component (currently duplicated in MainScreen, CreateGameScreen, AddImageVoiceCueScreen)
+
+8. Current Work:
+   Just completed the redesign of `src/screens/AddImageVoiceCueScreen.tsx` to match the user's design mockup. The file was rewritten with:
+   - BRIGHT SPROUTS colored title + kids illustration
+   - Subtitle: "Add your own photos and voice cues to create your own."
+   - 3x3 grid of 100px white rounded tiles (no dashed borders, no plus icons in empty tiles)
+   - Teal "FINISHED" button matching CreateGameScreen NEXT style
+   - Back arrow bottom-left
+   - Tile editor modal preserved
+   - TypeScript check passed
+   - **Not yet committed or pushed**
+
+9. Optional Next Step:
+   Run `npx tsc --noEmit` to verify the build passes, then commit the AddImageVoiceCueScreen redesign. The user typically follows the pattern of reviewing on device, requesting adjustments, then asking for a commit and push. Wait for the user to review the changes before committing.
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+Please continue the conversation from where we left off without asking the user any further questions. Continue with the last task that you were asked to work on.
+
+---
+
+please add the plus icon to each empty tile when the user hasn't added an image
+
+---
+
+I'm not seeing them
+
+---
+
+please change the capitalization of the text for "ADD YOUR OWN PHOTOS AND VOICE CUES TO CREATE YOUR OWN." please also change that text to the larger font that was used on the previous screen that was used for "Name your game". Please also move "ADD YOUR OWN PHOTOS AND VOICE CUES TO CREATE YOUR OWN." lower down on the screen and move everything down another 20% down
+
+---
+
+please make sure the "BRIGHT SPROUTS" title is at the same position vertically on the name screen and the add your photos screen, match the name screen
+
+---
+
+commit this update and update documentation
+
+---
+
+when a user is creating a game for the first time, they select the + icon to add an image, it should just straight to take photo or select a photo to upload instead of an intermediary step
+
+---
+
+commit this update and update documentation
+
+---
+
+push
+
+---
+
+when someone is creating a game can they have option to make a game with 4, 6, or 9 image tiles. this could be a drop down underneath the "ADD YOUR OWN photos and voice cues to create your own". Also that title, every letter should be capitalized
+
+---
+
+when it's 6 tiles, make the tiles bigger and stack them in pairs of 2. when it's 4 tiles same thing. they should grow to proportionally take up space
+
+---
+
+where it says 4 "TILES", 6 "TILES" etc. please make "TILES" all uppercase
+
+---
+
+commit this update
+
+---
+
+i want the primary action for the user to be recording their own voice, I want the "label" TTS to be a much more subtle option for them. do you have UI ideas to follow this thought on improving the UX?
+
+---
+
+implement option 2
+
+---
+
+Remove "add a recording or label for this tile" completely
+
+---
+
+a user shouldn't be able to click "done" if they haven't recorded their voice or added a label
+
+---
+
+Remove the "Tile [x]" title as it's unnecessary on the screen. The "Image" label also doesnt need to be there. Add helpful text under "Record your voice" that says something like "Say, "Where's Mommy?" or "Aunt Sally"."
+
+---
+
+change the helpful hint to "Say, "[Name of person, place or thing]", "Where's _____?" or "Find ______?"."
+
+---
+
+change [Name of person, place or thing to "______"
+
+---
+
+can all of the hepful text fit on one line?
+
+---
+
+commit this update and update documentation
