@@ -126,24 +126,24 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
 
   return (
     <ScreenContainer testID="main-screen" edges={['top', 'left', 'right']}>
-      {/* Settings button - large circle, top-left corner, partially off-screen */}
+      {/* Settings corner - top left */}
       <Pressable
         onPress={handleSettings}
-        style={styles.settingsButton}
+        style={styles.settingsCorner}
         accessibilityLabel="Open settings"
         accessibilityRole="button"
       >
-        <Icon name="gear" size={22} color="#8B7E6A" />
+        <Icon name="gear" size={38} color="#7A6F5A" />
       </Pressable>
 
-      {/* Add button - large circle, top-right corner, partially off-screen */}
+      {/* Add corner - top right */}
       <Pressable
         onPress={handleCreateGame}
-        style={styles.addButton}
+        style={styles.addCorner}
         accessibilityLabel="Create new game"
         accessibilityRole="button"
       >
-        <Icon name="plus" size={26} color="#8B7E6A" />
+        <Icon name="plus" size={40} color="#7A6F5A" />
       </Pressable>
 
       {/* Title section - pushed below corner buttons */}
@@ -206,32 +206,32 @@ const styles = StyleSheet.create({
   canvasContainer: {
     flex: 1,
   },
-  settingsButton: {
+  settingsCorner: {
     position: 'absolute',
-    top: -(CORNER_SIZE * 0.3),
-    left: -(CORNER_SIZE * 0.3),
+    top: 0,
+    left: 0,
     width: CORNER_SIZE,
     height: CORNER_SIZE,
-    borderRadius: CORNER_SIZE / 2,
+    borderBottomRightRadius: CORNER_SIZE,
     backgroundColor: '#C8DBE8',
-    alignItems: 'flex-end',
-    justifyContent: 'flex-end',
-    paddingRight: 14,
-    paddingBottom: 14,
+    alignItems: 'flex-start',
+    justifyContent: 'flex-start',
+    paddingTop: 10,
+    paddingLeft: 6,
     zIndex: 10,
   },
-  addButton: {
+  addCorner: {
     position: 'absolute',
-    top: -(CORNER_SIZE * 0.3),
-    right: -(CORNER_SIZE * 0.3),
+    top: 0,
+    right: 0,
     width: CORNER_SIZE,
     height: CORNER_SIZE,
-    borderRadius: CORNER_SIZE / 2,
+    borderBottomLeftRadius: CORNER_SIZE,
     backgroundColor: '#FFD166',
-    alignItems: 'flex-start',
-    justifyContent: 'flex-end',
-    paddingLeft: 14,
-    paddingBottom: 14,
+    alignItems: 'flex-end',
+    justifyContent: 'flex-start',
+    paddingTop: 10,
+    paddingRight: 6,
     zIndex: 10,
   },
 });
