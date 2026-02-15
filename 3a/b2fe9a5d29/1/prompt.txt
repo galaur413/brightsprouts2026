@@ -1,0 +1,243 @@
+Implement the following plan:
+
+# Bundled Pack Assets: Images + Audio Generation
+
+## Context
+
+The 8 bundled game packs (72 tiles total) currently have empty `imageUrl` fields and use robotic system TTS (`expo-speech`). We need to:
+1. Generate child-friendly cartoon tile images using DALL-E 3
+2. Generate natural-sounding word-only audio using OpenAI TTS (Nova voice)
+3. Bundle both as app assets and wire them into the existing data flow
+
+User has an OpenAI account. Skip audio processing for user recordings.
+
+## Decisions Made
+
+- **Images**: DALL-E 3 via OpenAI API (~$3-6 for 72 images)
+- **Voice**: OpenAI TTS with Nova voice (~$0.50 for 360 clips)
+- **Prompt style**: Word-only (e.g., "Giraffe" not "Where is the giraffe?")
+- **User recordings**: No processing, keep raw parent voice
+
+## Asset Inventory
+
+8 packs x 9 tiles = 72 images + 72 words x 5 languages = 360 audio files
+
+| Pack | Tiles (en labels) | Premium |
+|------|-------------------|---------|
+| insects | ladybug, butterfly, ant, bee, dragonfly, grasshopper, beetle, caterpillar, firefly | No |
+| jungle-animals | lion, elephant, giraffe, monkey, zebra, parrot, tiger, snake, hippo | No |
+| vegetables | carrot, broccoli, tomato, corn, potato, pepper, onion, cucumber, pumpkin | No |
+| nature | mountain, river, tree, flower, cloud, sun, rainbow, waterfall, forest | Yes |
+| fruits | apple, banana, orange, strawberry, grape, watermelon, pineapple, cherry, mango | No |
+| sea-animals | fish, whale, dolphin, octopus, seahorse, turtle, jellyfish, crab, starfish | Yes |
+| farm-animals | cow, pig, chicken, horse, sheep, duck, goat, rabbit, donkey | Yes |
+| vehicles | car, bus, truck, airplane, train, bicycle, boat, helicopter, motorcycle | Yes |
+
+## Step 1: Create Image Generation Script
+
+**New file**: `scripts/generate-images.ts`
+
+Uses OpenAI API to generate 72 DALL-E 3 images with consistent cartoon style.
+
+**Prompt template**:
+```
+A cute, simple cartoon illustration of a [SUBJECT] for a toddler educational app.
+Flat design, bright cheerful colors, white background, rounded soft shapes,
+no text or words, child-safe kawaii style, centered composition,
+clean vector-like appearance, suitable for a game tile icon.
+```
+
+- Generate at 1024x1024 (DALL-E 3 native)
+- Download to `assets/game-packs/tiles/{pack-id}/{label}.png`
+- Cost: ~$0.04/image standard, ~$0.08/image HD
+
+**After generation**: Resize to 512x512 and convert to WebP using `sharp` npm package to minimize bundle size (~20-40KB each, ~2-3MB total).
+
+## Step 2: Create Audio Generation Script
+
+**New file**: `scripts/generate-audio.ts`
+
+Uses OpenAI TTS API with Nova voice for all 72 words x 5 languages.
+
+```typescript
+const response = await openai.audio.speech.create({
+  model: 'tts-1-hd',
+  voice: 'nova',        // Warm female voice
+  input: label,          // Just the word, e.g. "Giraffe"
+  response_format: 'mp3',
+  speed: 0.9,           // Slightly slower for toddlers
+});
+```
+
+- Save to `assets/audio/{pack-id}/{lang}/{label}.mp3`
+- ~15-25KB per clip, ~5-9MB total for 360 files
+
+**Language handling**: For non-English, use the translated label from `gameStore.ts` (e.g., Spanish "jirafa" for giraffe). Nova handles multilingual input natively.
+
+## Step 3: Create Asset Require Maps
+
+**New file**: `src/assets/tileImages.ts`
+
+Static `require()` map for all 72 tile images (React Native requires static require calls):
+```typescript
+export const TILE_IMAGES: Record<string, Record<string, number>> = {
+  'insects': {
+    'ladybug': require('../../assets/game-packs/tiles/insects/ladybug.webp'),
+    'butterfly': require('../../assets/game-packs/tiles/insects/butterfly.webp'),
+    // ...
+  },
+  // ... all 8 packs
+};
+```
+
+**New file**: `src/assets/tileAudio.ts`
+
+Static `require()` map for all 360 audio files:
+```typescript
+export const TILE_AUDIO: Record<string, Record<string, Record<string, number>>> = {
+  'insects': {
+    'en': {
+      'ladybug': require('../../assets/audio/insects/en/ladybug.mp3'),
+      // ...
+    },
+    'es': { ... },
+    // ... all 5 languages
+  },
+  // ... all 8 packs
+};
+```
+
+## Step 4: Wire Images into Game Packs
+
+**Modify**: `src/stores/gameStore.ts`
+
+Update `bundledPacksData` to populate `imageUrl` fields using the require map. Change the `GamePackTile` to use `imageBundlePath` (already exists in the type) to reference bundled assets.
+
+Each tile gets: `imageUrl` populated from `TILE_IMAGES[packId][label]`
+
+## Step 5: Wire Audio into Gameplay
+
+**Modify**: `src/services/media/ttsService.ts`
+
+Update `speak()` to check for pre-generated bundled audio before falling back to system TTS:
+
+1. Look up `TILE_AUDIO[packId][language][label]`
+2. If found → play via `expo-av` Audio.Sound (instant, offline)
+3. If not found → fall back to existing `expo-speech` system TTS
+
+**Modify**: `src/screens/GamePlayScreen.tsx`
+
+Pass pack ID context to `playPrompt` so it can look up the right bundled audio.
+
+## Step 6: Update gameStore Tile Data
+
+**Modify**: `src/stores/gameStore.ts`
+
+For each of the 72 tiles, populate:
+- `imageUrl` → reference to bundled WebP image
+- `audioUrls` → references to bundled MP3 files per language (field already exists on `GamePackTile`)
+
+## Files Summary
+
+| File | Action |
+|------|--------|
+| `scripts/generate-images.ts` | **New** — DALL-E 3 image generation script |
+| `scripts/generate-audio.ts` | **New** — OpenAI TTS audio generation script |
+| `scripts/process-images.ts` | **New** — Resize/convert to 512x512 WebP |
+| `src/assets/tileImages.ts` | **New** — Static require() map for tile images |
+| `src/assets/tileAudio.ts` | **New** — Static require() map for tile audio |
+| `src/stores/gameStore.ts` | **Modify** — Populate imageUrl and audioUrls fields |
+| `src/services/media/ttsService.ts` | **Modify** — Check bundled audio before system TTS |
+| `src/screens/GamePlayScreen.tsx` | **Modify** — Pass pack context for audio lookup |
+| `assets/game-packs/tiles/**` | **New** — 72 WebP images (~2-3MB) |
+| `assets/audio/**` | **New** — 360 MP3 files (~5-9MB) |
+
+## Verification
+
+1. Run `scripts/generate-images.ts` — 72 images downloaded to assets
+2. Run `scripts/process-images.ts` — images resized to 512x512 WebP
+3. Run `scripts/generate-audio.ts` — 360 audio clips generated
+4. `npx tsc --noEmit` — zero errors
+5. Reload in Expo Go:
+   - Bundled pack tiles show cartoon images instead of text labels
+   - Audio prompts play in natural Nova voice instead of robotic system TTS
+   - Custom games still use user-recorded audio (unchanged)
+   - All 5 languages play correct translated words
+6. Test offline: bundled audio plays without network
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+i put the openai api key into .env.schema, is that the right file?
+
+---
+
+Create the `.env` file
+
+---
+
+REDACTED
+
+---
+
+npx varlock encrypt
+
+---
+
+yes, start generating image
+
+---
+
+is it making progress
+
+---
+
+run process:images and generate:audio next
+
+---
+
+<task-notification>
+<task-id>b5d6c79</task-id>
+<output-file>/private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/b5d6c79.output</output-file>
+<status>completed</status>
+<summary>Background command "Generate 72 DALL-E 3 tile images" completed (exit code 0)</summary>
+</task-notification>
+Read the output file to retrieve the result: /private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/b5d6c79.output
+
+---
+
+check audio generation progress
+
+---
+
+how is progress
+
+---
+
+<task-notification>
+<task-id>be2decf</task-id>
+<output-file>/private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/be2decf.output</output-file>
+<status>completed</status>
+<summary>Background command "Generate 360 TTS audio clips" completed (exit code 0)</summary>
+</task-notification>
+Read the output file to retrieve the result: /private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/be2decf.output
+
+---
+
+I don't like the images so we will need to try something else, can you give me a list of all the images we need
+
+---
+
+probably source them manually we should have reviewed the guidelies you gave openai before generating all of the images
+
+---
+
+i put all the new images for the free game packs into the "GameImages" folder on my desktop. please take them from there, crop and convert to the image file you need and replace the existing free game images
+
+---
+
+please push any commit and documentation changes
