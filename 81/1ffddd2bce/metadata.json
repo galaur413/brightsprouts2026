@@ -1,0 +1,45 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "811ffddd2bce",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 3,
+  "files_touched": [
+    "docs/architecture/architecture.md",
+    "docs/execution/implementation-plan.md",
+    "src/components/game/AudioRecordButton.tsx",
+    "src/components/game/CelebrationOverlay.tsx",
+    "src/components/game/GameTile.tsx",
+    "src/components/game/ImagePickerButton.tsx",
+    "src/components/layout/Header.tsx",
+    "src/components/ui/Button.tsx",
+    "src/components/ui/Modal.tsx",
+    "src/components/ui/TextInput.tsx",
+    "src/screens/AddImageVoiceCueScreen.tsx",
+    "src/screens/AgeVerificationScreen.tsx",
+    "src/screens/CreateGameScreen.tsx",
+    "src/screens/EditGameScreen.tsx",
+    "src/screens/EditMyGamesScreen.tsx",
+    "src/screens/GamePlayScreen.tsx",
+    "src/screens/LogInScreen.tsx",
+    "src/screens/MainScreen.tsx",
+    "src/screens/ParentControlsScreen.tsx",
+    "src/screens/SignUpScreen.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/81/1ffddd2bce/0/metadata.json",
+      "transcript": "/81/1ffddd2bce/0/full.jsonl",
+      "context": "/81/1ffddd2bce/0/context.md",
+      "content_hash": "/81/1ffddd2bce/0/content_hash.txt",
+      "prompt": "/81/1ffddd2bce/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0
+  }
+}
