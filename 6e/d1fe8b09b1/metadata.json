@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "6ed1fe8b09b1",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "docs/execution/volume-warning-phase8.md"
+  ],
+  "sessions": [
+    {
+      "metadata": "/6e/d1fe8b09b1/0/metadata.json",
+      "transcript": "/6e/d1fe8b09b1/0/full.jsonl",
+      "context": "/6e/d1fe8b09b1/0/context.md",
+      "content_hash": "/6e/d1fe8b09b1/0/content_hash.txt",
+      "prompt": "/6e/d1fe8b09b1/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 7,
+    "cache_creation_tokens": 3009,
+    "cache_read_tokens": 751210,
+    "output_tokens": 101,
+    "api_call_count": 5
+  }
+}
