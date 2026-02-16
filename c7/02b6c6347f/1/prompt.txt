@@ -1,0 +1,68 @@
+Implement the following plan:
+
+# Custom Ball: Show First Tile Image with Pastel Overlay
+
+## Context
+
+Custom game balls on the MainScreen currently render as plain solid-colored circles (80% diameter). This makes them visually boring compared to the bundled pack balls which show themed icon images. The user wants custom balls to display the first tile image from the game inside the ball, with a semi-transparent pastel color overlay to keep the playful aesthetic consistent with the app's design system.
+
+## Files to Modify
+
+| File | Action |
+|------|--------|
+| `src/components/main-screen/Ball.tsx` | Update custom ball rendering — show image + pastel overlay |
+| `src/screens/MainScreen.tsx` | Change `imageUrl` source from `coverImageUrl` to first tile's thumbnail |
+
+## Ball.tsx — Custom Ball Rendering (lines 97-106)
+
+Currently the `else` branch renders a solid colored `View`. Replace with:
+
+1. Keep the same 80% inner circle container (`innerSize` is already calculated at line 67)
+2. **If `config.imageUrl` exists**: render an `Image` (expo-image) filling the inner circle, with `contentFit="cover"` and circular clipping via `borderRadius`
+3. **Layer a pastel overlay** on top: absolute-positioned `View` same size as inner circle, using `config.color` with ~40% opacity (`rgba` conversion or just `opacity: 0.4`)
+4. **If no `imageUrl`**: fall back to current solid color circle (for incomplete games or edge cases)
+
+Pseudocode for the else branch:
+```
+{config.imageUrl ? (
+  <View style={{ width: innerSize, height: innerSize, borderRadius: innerSize/2, overflow: 'hidden' }}>
+    <Image source={{ uri: config.imageUrl }} style={full circle} contentFit="cover" />
+    <View style={{ ...absoluteFill, borderRadius: innerSize/2, backgroundColor: config.color, opacity: 0.4 }} />
+  </View>
+) : (
+  <View style={{ solid color circle (current code) }} />
+)}
+```
+
+## MainScreen.tsx — Image Source (line ~120)
+
+Change the `imageUrl` field in the custom ball mapping from:
+```
+imageUrl: game.coverImageUrl || undefined
+```
+to:
+```
+imageUrl: game.tiles?.[0]?.imageThumbnailUrl || game.coverImageUrl || undefined
+```
+
+This uses the first tile's thumbnail (smaller, more efficient for a 70px circle) with fallback to cover image.
+
+## Verification
+
+1. `npx tsc --noEmit` — zero errors
+2. Test in Expo Go:
+   - Create a custom game with images → the ball shows the first tile image with a pastel tint
+   - The image is circular and fills the 80% inner area
+   - The pastel overlay gives a cohesive tinted look
+   - Bundled pack balls are completely unaffected (they use the `iconImage` path)
+   - Lock badge still renders correctly on premium balls
+   - Custom games with no tiles yet still show the plain colored circle fallback
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+please update documentation and push all update to git with these recent changes
