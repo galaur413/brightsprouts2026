@@ -102,7 +102,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
     const packBalls: BallConfig[] = bundledPacks.map((pack, index) => ({
       id: pack.id,
       label: pack.name,
-      radius: 42 + (index % 3) * 3,
+      radius: 44,
       color: colors.ballColors[index % colors.ballColors.length],
       iconImage: PACK_ICON_MAP[pack.id],
       gameId: pack.id,
@@ -115,7 +115,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
       .map((game, index) => ({
         id: `custom-${game.id}`,
         label: game.name,
-        radius: 42,
+        radius: 44,
         color:
           colors.ballColors[
             (bundledPacks.length + index) % colors.ballColors.length
