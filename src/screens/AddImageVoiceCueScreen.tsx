@@ -14,6 +14,9 @@ import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import { useGameCreationStore, TileCount } from '../stores/gameCreationStore';
 import { useGameStore } from '../stores/gameStore';
+import { useUserProfileStore } from '../stores/userProfileStore';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type {
@@ -80,6 +83,9 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   const toCustomGame = useGameCreationStore((s) => s.toCustomGame);
   const resetCreation = useGameCreationStore((s) => s.reset);
   const addGame = useGameStore((s) => s.addGame);
+  const subscriptionStatus = useUserProfileStore((s) => s.subscriptionStatus);
+  const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const isFree = subscriptionStatus === 'free';
 
   const [selectedTileIndex, setSelectedTileIndex] = useState<number | null>(
     null,
@@ -95,10 +101,15 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
 
   const handleTileCountChange = useCallback(
     (count: TileCount) => {
+      if (isFree && count > 4) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        rootNavigation.navigate('StartTrial', { feature: `${count}_tiles` });
+        return;
+      }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       setTileCount(count);
     },
-    [setTileCount],
+    [setTileCount, isFree, rootNavigation],
   );
 
   const selectedTile =
@@ -251,28 +262,40 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
 
         {/* Tile count selector */}
         <View style={styles.tileCountRow}>
-          {TILE_COUNT_OPTIONS.map((count) => (
-            <Pressable
-              key={count}
-              onPress={() => handleTileCountChange(count)}
-              style={[
-                styles.tileCountOption,
-                tileCount === count && styles.tileCountOptionSelected,
-              ]}
-              accessibilityLabel={`${count} tiles`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: tileCount === count }}
-            >
-              <Text
+          {TILE_COUNT_OPTIONS.map((count) => {
+            const isLocked = isFree && count > 4;
+            return (
+              <Pressable
+                key={count}
+                onPress={() => handleTileCountChange(count)}
                 style={[
-                  styles.tileCountText,
-                  tileCount === count && styles.tileCountTextSelected,
+                  styles.tileCountOption,
+                  tileCount === count && styles.tileCountOptionSelected,
+                  isLocked && styles.tileCountOptionLocked,
                 ]}
+                accessibilityLabel={`${count} tiles${isLocked ? ', premium' : ''}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: tileCount === count }}
               >
-                {count} TILES
-              </Text>
-            </Pressable>
-          ))}
+                <View style={styles.tileCountInner}>
+                  <Text
+                    style={[
+                      styles.tileCountText,
+                      tileCount === count && styles.tileCountTextSelected,
+                      isLocked && styles.tileCountTextLocked,
+                    ]}
+                  >
+                    {count} TILES
+                  </Text>
+                  {isLocked && (
+                    <View style={{ marginLeft: 4 }}>
+                      <Icon name="lock" size={12} color="#B0A898" />
+                    </View>
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
 
         <View style={[styles.tileGrid, { maxWidth: gridColumns * tileSize + spacing.md * (gridColumns + 1) }]}>
@@ -496,6 +519,16 @@ const styles = StyleSheet.create({
   },
   tileCountTextSelected: {
     color: '#6BA89E',
+  },
+  tileCountOptionLocked: {
+    opacity: 0.6,
+  },
+  tileCountTextLocked: {
+    color: '#B0A898',
+  },
+  tileCountInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   tileGrid: {
     flexDirection: 'row',
