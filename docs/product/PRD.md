@@ -31,7 +31,7 @@ Parents of toddlers want engaging, educational screen time that builds vocabular
 | Custom game creation | 1 game | Unlimited | Unlimited |
 | Languages | English only | All 5 | All 5 |
 | Premium game packs | No | Yes | Yes |
-| Price | $0 | $0 | $4.99/mo or $39.99/yr |
+| Price | $0 | $0 | $4.99/mo or $29.99/yr |
 
 ---
 
@@ -273,7 +273,7 @@ Parents of toddlers want engaging, educational screen time that builds vocabular
 **Acceptance Criteria**:
 - [ ] Two plan cards side by side (or stacked):
   - **Monthly**: $4.99/month
-  - **Annual**: $39.99/year (save ~33%)
+  - **Annual**: $29.99/year (save 50%)
 - [ ] Visual "Best Value" badge on annual plan
 - [ ] Each card shows:
   - Price
@@ -401,7 +401,7 @@ Parents of toddlers want engaging, educational screen time that builds vocabular
 
 - Free tier: all preloaded packs, 1 custom game, English only
 - 7-day free trial: all features unlocked
-- Premium: $4.99/month or $39.99/year
+- Premium: $4.99/month or $29.99/year
 - RevenueCat handles receipt validation, entitlement management
 - Free under $2,500 MRR
 - "Restore Purchases" available in Plan Selection modal

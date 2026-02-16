@@ -71,14 +71,14 @@ export const PlanSelectionModal: React.FC<
               align="center"
               style={styles.price}
             >
-              $39.99
+              $29.99
             </Typography>
             <Typography
               variant="caption"
               color={colors.textSecondary}
               align="center"
             >
-              per year (save 33%)
+              per year (save 50%)
             </Typography>
             <Button
               onPress={handleSubscribe}

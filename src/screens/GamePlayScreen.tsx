@@ -366,8 +366,8 @@ const styles = StyleSheet.create({
   },
   titleSection: {
     alignItems: 'center',
-    paddingTop: 10,
-    paddingBottom: spacing.lg,
+    paddingTop: 120,
+    paddingBottom: spacing.sm,
   },
   titleRow: {
     flexDirection: 'row',

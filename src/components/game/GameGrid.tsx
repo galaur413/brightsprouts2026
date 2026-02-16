@@ -9,7 +9,7 @@ const CONTENT_PADDING = spacing.md;
 const GAP = 10;
 
 // Space used by header + prompt + back button areas
-const TOP_RESERVED = 340;
+const TOP_RESERVED = 450;
 const BOTTOM_RESERVED = 90;
 const AVAILABLE_HEIGHT = SCREEN_HEIGHT - TOP_RESERVED - BOTTOM_RESERVED;
 

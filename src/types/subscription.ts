@@ -21,8 +21,8 @@ export const PLANS: Record<PlanId, SubscriptionPlan> = {
   annual: {
     id: 'annual',
     name: 'Annual',
-    price: '$39.99/year',
-    pricePerMonth: '$3.33',
+    price: '$29.99/year',
+    pricePerMonth: '$2.50',
     trialDays: 7,
     revenueCatProductId: 'brightsprouts_annual',
   },
