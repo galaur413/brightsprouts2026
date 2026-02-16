@@ -1,0 +1,28 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "12f3a82ec15c",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "docs/execution/volume-warning-phase8.md",
+    "src/components/game/VolumeWarningBanner.tsx",
+    "src/screens/GamePlayScreen.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/12/f3a82ec15c/0/metadata.json",
+      "transcript": "/12/f3a82ec15c/0/full.jsonl",
+      "context": "/12/f3a82ec15c/0/context.md",
+      "content_hash": "/12/f3a82ec15c/0/content_hash.txt",
+      "prompt": "/12/f3a82ec15c/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 12,
+    "cache_creation_tokens": 6504,
+    "cache_read_tokens": 1460161,
+    "output_tokens": 1967,
+    "api_call_count": 10
+  }
+}
