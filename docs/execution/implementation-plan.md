@@ -451,7 +451,7 @@ After Phase 7 integration, a comprehensive UI redesign was applied:
 - **AgeVerificationScreen**: Simplified to centered number pad only (removed title/illustration), scaled UI elements
 - **CreateGameScreen**: Branded title section, simple underline text input for game name, teal NEXT button, removed cover image upload requirement
 - **AddImageVoiceCueScreen**: Branded title section matching CreateGameScreen, all-caps prompt, tile count selector (4/6/9 pill buttons), dynamic tile sizing (4: 140px 2-col, 6: 130px 2-col, 9: 100px 3-col), clean white rounded tiles with plus icon placeholders, teal FINISHED button, back arrow bottom-left. Empty tiles skip the editor modal and go directly to Take Photo/Choose from Library action sheet; after image selection the editor modal opens for voice recording. Voice-only recording (no text label/TTS fallback): hold-to-record interaction (max 3s, auto-stops on release), 72px mic button with stable layout (info appears to the right, button never shifts), modal cannot be dismissed until voice is recorded, Done button disabled without recording
-- **AudioRecordButton**: Hold-to-record UX (onPressIn/onPressOut), 72px button, 3s max with auto-stop timer, stable centered layout with duration/re-record to the right
+- **AudioRecordButton**: Hold-to-record UX (onPressIn/onPressOut), 72px button, 3s max with auto-stop timer, stable centered layout with duration/re-record to the right. Optimistic UI update (recording state shown instantly on press, reverts on failure). Microphone permission pre-requested on mount for zero-latency first tap
 - **Game Creation Store**: Added `tileCount` state (4 | 6 | 9) with `setTileCount` action that dynamically resizes the tiles array, preserving existing tile data when expanding. Removed cover image requirement from `isComplete` check
 
 ### Haptic Feedback (App-Wide)
@@ -467,6 +467,9 @@ Added `expo-haptics` tactile feedback to every interactive element across 18 fil
 | Number pad clear/submit | `impactAsync(Medium)` | AgeVerificationScreen |
 | Destructive actions | `impactAsync(Medium)` | Sign out, delete, clear |
 | Audio record/stop | `impactAsync(Medium)` | AudioRecordButton.tsx |
+| Recording saved | `notificationAsync(Success)` | AudioRecordButton.tsx |
+| Recording failed | `notificationAsync(Error)` | AudioRecordButton.tsx |
+| Playback finished | `impactAsync(Light)` | AudioRecordButton.tsx |
 | Correct answer | `notificationAsync(Success)` | GamePlayScreen |
 | Wrong answer | `notificationAsync(Error)` | GamePlayScreen |
 | Celebration | `notificationAsync(Success)` | CelebrationOverlay.tsx |
@@ -506,6 +509,22 @@ Merged `StartTrialModal` and `PlanSelectionModal` into a single unified Unlock P
 - Continue button: `#8ECFC0` bg, white text, fontSize 24
 - Haptics: Light on close/plan/toggle/restore, Medium on Continue
 - Handlers stub to `goBack()` — RevenueCat wiring deferred to Phase 9
+
+### App Icon & Splash Screen
+- **App icon**: Custom sprout illustration (`assets/images/icon.png`, 1024x1024) — leaves, mountains, lightning bolt, rainbow on white
+- **Adaptive icon** (Android): Same sprout illustration (`assets/images/adaptive-icon.png`)
+- **Splash screen**: Kids illustration + colorful "BRIGHT SPROUTS" title + subtitle centered on cream `#FFF8E1` background (`assets/images/splash-icon.png`, 1284x2778)
+- **Splash hold**: `expo-splash-screen` `preventAutoHideAsync()` keeps splash visible for minimum 2 seconds (`MIN_SPLASH_MS` in `src/App.tsx`), hides after fonts load AND timer elapses
+
+### TestFlight Distribution
+- **EAS configured**: `eas.json` with development/preview/production build profiles
+- **EAS Update**: Configured with `runtimeVersion` policy `appVersion` and update URL in `app.json`
+- **Project ID**: `5e0555eb-9a18-49d3-ae58-3217bfffe324` (Expo account: `galaur`)
+- **Bundle ID**: `com.brightsprouts.app`
+- **Build command**: `eas build --profile production --platform ios`
+- **Submit command**: `eas submit --platform ios` (uploads to App Store Connect)
+- **TestFlight**: External testers invited by email, builds available after Apple review
+- **expo-av plugin**: Added to `app.json` plugins for microphone permission in production builds (`NSMicrophoneUsageDescription`)
 
 ---
 
