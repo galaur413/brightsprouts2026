@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -74,17 +74,22 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
   const subscriptionStatus = useUserProfileStore((s) => s.subscriptionStatus);
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
-  // Free-tier gate: redirect to Unlock Premium if user already has max completed custom games
-  const completedGameCount = customGames.filter((g) => g.isComplete).length;
+  // Free-tier gate: only check on mount — don't react to game count changes
+  // while this screen is still in the stack (e.g. after saving from AddImageVoiceCue)
+  const gateChecked = useRef(false);
   useEffect(() => {
+    if (gateChecked.current) return;
+    gateChecked.current = true;
+    const completedCount = customGames.filter((g) => g.isComplete).length;
     if (
       subscriptionStatus === 'free' &&
-      completedGameCount >= FREE_CUSTOM_GAME_LIMIT
+      completedCount >= FREE_CUSTOM_GAME_LIMIT
     ) {
       navigation.goBack();
       rootNavigation.navigate('StartTrial', { feature: 'custom_game_limit' });
     }
-  }, [subscriptionStatus, completedGameCount, navigation, rootNavigation]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [nameError, setNameError] = useState<string | undefined>(undefined);
 
