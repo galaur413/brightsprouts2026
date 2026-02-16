@@ -1,0 +1,33 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "134e99428b48",
+  "session_id": "5110ae4d-ae15-4405-a5a5-7aa0323533cd",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-16T05:54:20.628513Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/stores/gameCreationStore.ts"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "0ae542a6-6b80-4cfc-acd0-13001d6e827b",
+  "checkpoint_transcript_start": 704,
+  "transcript_lines_at_start": 704,
+  "token_usage": {
+    "input_tokens": 15,
+    "cache_creation_tokens": 2547,
+    "cache_read_tokens": 1490936,
+    "output_tokens": 433,
+    "api_call_count": 11
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-16T05:54:20.212613Z",
+    "agent_lines": 3,
+    "human_added": 98,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 101,
+    "agent_percentage": 2.9702970297029703
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/5110ae4d-ae15-4405-a5a5-7aa0323533cd.jsonl"
+}
