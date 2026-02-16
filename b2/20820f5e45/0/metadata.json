@@ -1,0 +1,38 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "b220820f5e45",
+  "session_id": "fe159580-f6f8-4752-b2f0-3347b7ed01e8",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-16T03:57:04.714163Z",
+  "branch": "master",
+  "checkpoints_count": 2,
+  "files_touched": [
+    ".env.schema",
+    "assets/images/background.png",
+    "docs/architecture/architecture.md",
+    "docs/execution/implementation-plan.md",
+    "docs/product/PRD.md",
+    "src/modals/PlanSelectionModal.tsx",
+    "src/modals/StartTrialModal.tsx",
+    "src/screens/CreateGameScreen.tsx",
+    "src/types/subscription.ts"
+  ],
+  "agent": "Claude Code",
+  "token_usage": {
+    "input_tokens": 41,
+    "cache_creation_tokens": 75663,
+    "cache_read_tokens": 2908948,
+    "output_tokens": 1071,
+    "api_call_count": 37
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-16T03:57:04.345878Z",
+    "agent_lines": 76,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 21,
+    "total_committed": 76,
+    "agent_percentage": 100
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/fe159580-f6f8-4752-b2f0-3347b7ed01e8.jsonl"
+}
