@@ -96,6 +96,10 @@ export class PhysicsEngine {
     return body;
   }
 
+  hasBall(id: string): boolean {
+    return this.balls.has(id);
+  }
+
   removeBall(id: string): void {
     const body = this.balls.get(id);
     if (body) {

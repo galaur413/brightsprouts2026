@@ -80,6 +80,30 @@ export function usePhysicsEngine({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [containerSize.width, containerSize.height]);
 
+  // Incrementally add/remove balls when the balls array changes
+  // (e.g. user creates a new game — only the new ball drops from top)
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine || !isReady) return;
+
+    const currentIds = new Set(balls.map((b) => b.id));
+
+    // Add new balls that don't exist in the engine yet
+    balls.forEach((ball) => {
+      if (!engine.hasBall(ball.id)) {
+        engine.addBall(ball);
+      }
+    });
+
+    // Remove balls that no longer exist in the config
+    const enginePositions = engine.getBallPositions();
+    enginePositions.forEach((pos) => {
+      if (!currentIds.has(pos.id)) {
+        engine.removeBall(pos.id);
+      }
+    });
+  }, [balls, isReady]);
+
   // Handle app state changes
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
