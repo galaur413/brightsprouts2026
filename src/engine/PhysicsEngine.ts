@@ -74,15 +74,15 @@ export class PhysicsEngine {
     Matter.World.add(this.engine.world, [floor, leftWall, rightWall, topWall]);
   }
 
-  addBall(config: BallConfig, position?: { x: number; y: number }): Matter.Body {
+  addBall(config: BallConfig): Matter.Body {
     if (this.balls.size >= this.config.maxBalls) {
       throw new Error(`Maximum ball count (${this.config.maxBalls}) reached`);
     }
 
     const width = this.bounds?.width ?? 300;
     const margin = config.radius + 10;
-    const x = position?.x ?? margin + Math.random() * (width - margin * 2);
-    const y = position?.y ?? config.radius + 20;
+    const x = margin + Math.random() * (width - margin * 2);
+    const y = config.radius + 20;
 
     const body = Matter.Bodies.circle(x, y, config.radius, {
       restitution: this.config.restitution,
@@ -91,19 +91,9 @@ export class PhysicsEngine {
       label: config.id,
     });
 
-    // If restoring to a saved position, start at rest
-    if (position) {
-      Matter.Body.setVelocity(body, { x: 0, y: 0 });
-      Matter.Sleeping.set(body, true);
-    }
-
     Matter.World.add(this.engine.world, body);
     this.balls.set(config.id, body);
     return body;
-  }
-
-  hasBall(id: string): boolean {
-    return this.balls.has(id);
   }
 
   removeBall(id: string): void {
