@@ -311,7 +311,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
             <ColoredTitle text="BRIGHT SPROUTS" />
             <Image source={kidsIllustration} style={styles.kidsImage} contentFit="contain" />
           </View>
-          <Text style={styles.subtitle}>THE LEARNING GAME YOU CREATE</Text>
+          <Text style={styles.subtitle}>{'THE LANGUAGE LEARNING\nGAME YOU CREATE'}</Text>
         </View>
 
         {currentTarget && !showCelebration && packType === 'bundled' && (
@@ -367,32 +367,32 @@ const styles = StyleSheet.create({
   titleSection: {
     alignItems: 'center',
     paddingTop: 10,
-    marginBottom: 4,
+    paddingBottom: spacing.sm,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
   },
   titleWordRow: {
     flexDirection: 'row',
   },
   titleChar: {
     fontFamily: fontFamilies.title,
-    fontSize: 30,
-    letterSpacing: 1,
+    fontSize: 52,
+    lineHeight: 60,
   },
   kidsImage: {
-    width: 70,
-    height: 67,
+    width: 125,
+    height: 120,
+    marginLeft: spacing.sm,
   },
   subtitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: 9,
-    color: '#B0A080',
-    letterSpacing: 3,
+    fontSize: 18,
+    color: colors.textSecondary,
     textAlign: 'center',
-    marginTop: -2,
+    marginTop: spacing.xs,
+    letterSpacing: 1,
   },
   promptContainer: {
     marginBottom: spacing.sm,

@@ -6,12 +6,35 @@ import {
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
+import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Typography } from '../ui/Typography';
 import { colors, borderRadius, spacing } from '../../theme';
 
-const greenCheckImage = require('../../../assets/images/greencheck.png');
-const redXImage = require('../../../assets/images/redx.png');
+const CheckmarkIcon: React.FC<{ size: number }> = ({ size }) => (
+  <Svg width={size} height={size} viewBox="0 0 100 100">
+    <Path
+      d="M20 55 L40 75 L80 25"
+      stroke="#A8D8B9"
+      strokeWidth={14}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+  </Svg>
+);
+
+const XMarkIcon: React.FC<{ size: number }> = ({ size }) => (
+  <Svg width={size} height={size} viewBox="0 0 100 100">
+    <Path
+      d="M25 25 L75 75 M75 25 L25 75"
+      stroke="#E8A0A0"
+      strokeWidth={14}
+      strokeLinecap="round"
+      fill="none"
+    />
+  </Svg>
+);
 
 interface GameTileProps {
   imageUri?: string | number;
@@ -124,11 +147,11 @@ export const GameTile: React.FC<GameTileProps> = ({
           )}
           {(isCompleted || isIncorrect) && (
             <View style={styles.overlay}>
-              <Image
-                source={isCompleted ? greenCheckImage : redXImage}
-                style={styles.overlayIcon}
-                contentFit="contain"
-              />
+              {isCompleted ? (
+                <CheckmarkIcon size={size * 0.55} />
+              ) : (
+                <XMarkIcon size={size * 0.55} />
+              )}
             </View>
           )}
         </View>
@@ -142,12 +165,10 @@ const styles = StyleSheet.create({
     margin: spacing.xs,
   },
   container: {
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.xl,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   image: {
     width: '100%',
@@ -164,10 +185,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  overlayIcon: {
-    width: '60%',
-    height: '60%',
   },
   pressed: {
     opacity: 0.8,
