@@ -1,0 +1,33 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "e1c33828f94a",
+  "session_id": "5110ae4d-ae15-4405-a5a5-7aa0323533cd",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-16T06:00:49.496475Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/screens/AddImageVoiceCueScreen.tsx"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "49202a85-d852-4f7d-a096-3a4c67cd0701",
+  "checkpoint_transcript_start": 765,
+  "transcript_lines_at_start": 765,
+  "token_usage": {
+    "input_tokens": 18,
+    "cache_creation_tokens": 6308,
+    "cache_read_tokens": 2245376,
+    "output_tokens": 898,
+    "api_call_count": 16
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-16T06:00:49.041728Z",
+    "agent_lines": 53,
+    "human_added": 45,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 98,
+    "agent_percentage": 54.08163265306123
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/5110ae4d-ae15-4405-a5a5-7aa0323533cd.jsonl"
+}
