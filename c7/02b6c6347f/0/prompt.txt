@@ -1,0 +1,114 @@
+Implement the following plan:
+
+# Unified "Unlock Premium" Screen
+
+## Context
+
+The app currently has two separate subscription modals: `StartTrialModal` (triggered when free users tap premium features) and `PlanSelectionModal` (plan comparison). The user provided two design inspirations and chose Design 2 — a single unified screen that combines trial activation and plan selection. This merges both modals into one clean screen, reducing navigation complexity.
+
+## Files to Modify
+
+| File | Action |
+|------|--------|
+| `src/modals/StartTrialModal.tsx` | **Rewrite** — becomes the Unlock Premium screen |
+| `src/modals/PlanSelectionModal.tsx` | **Rewrite** — thin redirect to StartTrial |
+
+No changes needed to navigation types, navigator setup, or any callers.
+
+## StartTrialModal.tsx — Complete Rewrite
+
+### Layout (top to bottom)
+1. **Close X** — top-right, salmon/red icon on light pink circle
+2. **"UNLOCK PREMIUM"** — colorful per-letter title (same pattern as BRIGHT SPROUTS but new color map)
+3. **Subtitle** — "ENJOY THESE BENEFITS WHEN YOU UPGRADE TO THE PREMIUM PLAN."
+4. **3 benefit rows** — pastel teal checkmark circles + all-caps text:
+   - UNLIMITED GAME CREATION
+   - MULTI-LANGUAGE SUPPORT
+   - GET THE LATEST LEARNING PACKS
+5. **Trial toggle row** — "ENABLE 7-DAY FREE TRIAL" + RN `Switch` (on by default)
+6. **Plan cards** (radio-style, pill-shaped):
+   - YEARLY (pre-selected): radio + "-50%" yellow badge + $29.99/YEAR
+   - MONTHLY: radio + $4.99/MONTH
+7. **Disclaimer** — "NO CHARGES YET. CANCEL ANYTIME."
+8. **"CONTINUE" button** — wide teal pill
+9. **"RESTORE PURCHASE"** — underlined link
+
+### State
+- `selectedPlan: PlanId` — defaults to `'annual'`
+- `trialEnabled: boolean` — defaults to `true`
+
+### Color Map for Title
+```
+UNLOCK: U=pink, N=yellow, L=blue, O=green, C=purple, K=teal
+PREMIUM: P=teal, R=blue, E=sky, M=yellow, I=green, U=peach, M=pink
+```
+
+### Key Colors
+- Close X: `#EF476F` icon on `#FDE8EC` circle
+- Checkmark circles: `#8ECFC0` bg, white icon
+- Trial toggle: `#A8D8B9` track (on), `#06D6A0` thumb (on)
+- Trial row bg: `#F5F0E1`
+- Selected plan border: `#8ECFC0`, bg `#F0FAF7`
+- Discount badge: `#FFD166` bg, `#8B7E5A` text
+- Continue button: `#8ECFC0` bg, white text
+- All text: custom fonts (`fontFamilies.title` for headings, `fontFamilies.regular` for body)
+
+### Fonts
+- Title chars: `fontFamilies.title`, fontSize 38, lineHeight 46
+- Subtitle: `fontFamilies.regular`, fontSize 14
+- Benefits: `fontFamilies.regular`, fontSize 16
+- Plan names: `fontFamilies.title`, fontSize 20
+- Plan prices: `fontFamilies.regular`, fontSize 16
+- Continue button: `fontFamilies.title`, fontSize 24
+
+### Haptics
+- Close/plan select/toggle/restore: `ImpactFeedbackStyle.Light`
+- Continue: `ImpactFeedbackStyle.Medium`
+
+### Imports
+- `useState` from React
+- `View, Text, StyleSheet, Pressable, Switch` from RN
+- `expo-haptics`, `ScreenContainer`, `Icon`
+- `colors, spacing, borderRadius` from theme
+- `fontFamilies, fontSizes` from typography
+- `PlanId, PLANS` from `../types/subscription`
+- Uses `ScreenContainer` with `scrollable` prop (already supported)
+
+### Handlers
+- `handleContinue` / `handleRestore` — both just `navigation.goBack()` for now (RevenueCat wiring in Phase 9)
+
+## PlanSelectionModal.tsx — Redirect
+
+Replace with thin component that does `navigation.replace('StartTrial', {})` in a `useEffect`. Keeps the route alive without breaking imports or navigation.
+
+## Verification
+
+1. `npx tsc --noEmit` — zero errors
+2. Test in Expo Go:
+   - Tap a locked premium pack ball on MainScreen → Unlock Premium opens
+   - Tap a non-English language in LanguageSelection → Unlock Premium opens
+   - Close X dismisses modal
+   - Yearly plan pre-selected with -50% badge, tapping Monthly switches selection
+   - Trial toggle switches on/off with correct colors
+   - CONTINUE button has press feedback
+   - RESTORE PURCHASE is tappable
+   - All text is ALL CAPS with custom fonts
+   - Screen scrolls on smaller devices
+   - Navigating to PlanSelection route redirects to Unlock Premium
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+please push update and update all necessary documentation with these changes
+
+---
+
+ok the balls representing games that users have created themselves need to be more fun. My ideas is to put the first image they upload in their game into the pastel ball with the pastel overlay, what do you think of that?
+
+---
+
+[Request interrupted by user for tool use]
