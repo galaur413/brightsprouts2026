@@ -1,0 +1,28 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "b3eba5c8d210",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/screens/AddImageVoiceCueScreen.tsx",
+    "src/screens/CreateGameScreen.tsx",
+    "src/services/media/imagePicker.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/b3/eba5c8d210/0/metadata.json",
+      "transcript": "/b3/eba5c8d210/0/full.jsonl",
+      "context": "/b3/eba5c8d210/0/context.md",
+      "content_hash": "/b3/eba5c8d210/0/content_hash.txt",
+      "prompt": "/b3/eba5c8d210/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 18,
+    "cache_creation_tokens": 8151,
+    "cache_read_tokens": 1999447,
+    "output_tokens": 181,
+    "api_call_count": 16
+  }
+}
