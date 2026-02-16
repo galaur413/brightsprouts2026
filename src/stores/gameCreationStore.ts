@@ -41,8 +41,8 @@ const createEmptyTiles = (count: number = 9): TileCreationData[] =>
 const initialState = {
   name: '',
   coverImageUri: null as string | null,
-  tileCount: 9 as TileCount,
-  tiles: createEmptyTiles(9),
+  tileCount: 4 as TileCount,
+  tiles: createEmptyTiles(4),
   currentStep: 1 as const,
 };
 
@@ -144,6 +144,6 @@ export const useGameCreationStore = create<GameCreationState>((set, get) => ({
   },
 
   reset: () => {
-    set({ ...initialState, tiles: createEmptyTiles(9) });
+    set({ ...initialState, tiles: createEmptyTiles(4) });
   },
 }));
