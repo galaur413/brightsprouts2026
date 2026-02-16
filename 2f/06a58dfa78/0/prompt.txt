@@ -1,0 +1,220 @@
+Implement the following plan:
+
+# Custom Ball: Show First Tile Image with Pastel Overlay
+
+## Context
+
+Custom game balls on the MainScreen currently render as plain solid-colored circles (80% diameter). This makes them visually boring compared to the bundled pack balls which show themed icon images. The user wants custom balls to display the first tile image from the game inside the ball, with a semi-transparent pastel color overlay to keep the playful aesthetic consistent with the app's design system.
+
+## Files to Modify
+
+| File | Action |
+|------|--------|
+| `src/components/main-screen/Ball.tsx` | Update custom ball rendering — show image + pastel overlay |
+| `src/screens/MainScreen.tsx` | Change `imageUrl` source from `coverImageUrl` to first tile's thumbnail |
+
+## Ball.tsx — Custom Ball Rendering (lines 97-106)
+
+Currently the `else` branch renders a solid colored `View`. Replace with:
+
+1. Keep the same 80% inner circle container (`innerSize` is already calculated at line 67)
+2. **If `config.imageUrl` exists**: render an `Image` (expo-image) filling the inner circle, with `contentFit="cover"` and circular clipping via `borderRadius`
+3. **Layer a pastel overlay** on top: absolute-positioned `View` same size as inner circle, using `config.color` with ~40% opacity (`rgba` conversion or just `opacity: 0.4`)
+4. **If no `imageUrl`**: fall back to current solid color circle (for incomplete games or edge cases)
+
+Pseudocode for the else branch:
+```
+{config.imageUrl ? (
+  <View style={{ width: innerSize, height: innerSize, borderRadius: innerSize/2, overflow: 'hidden' }}>
+    <Image source={{ uri: config.imageUrl }} style={full circle} contentFit="cover" />
+    <View style={{ ...absoluteFill, borderRadius: innerSize/2, backgroundColor: config.color, opacity: 0.4 }} />
+  </View>
+) : (
+  <View style={{ solid color circle (current code) }} />
+)}
+```
+
+## MainScreen.tsx — Image Source (line ~120)
+
+Change the `imageUrl` field in the custom ball mapping from:
+```
+imageUrl: game.coverImageUrl || undefined
+```
+to:
+```
+imageUrl: game.tiles?.[0]?.imageThumbnailUrl || game.coverImageUrl || undefined
+```
+
+This uses the first tile's thumbnail (smaller, more efficient for a 70px circle) with fallback to cover image.
+
+## Verification
+
+1. `npx tsc --noEmit` — zero errors
+2. Test in Expo Go:
+   - Create a custom game with images → the ball shows the first tile image with a pastel tint
+   - The image is circular and fills the 80% inner area
+   - The pastel overlay gives a cohesive tinted look
+   - Bundled pack balls are completely unaffected (they use the `iconImage` path)
+   - Lock badge still renders correctly on premium balls
+   - Custom games with no tiles yet still show the plain colored circle fallback
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+please update documentation and push all update to git with these recent changes
+
+---
+
+i want to start giving my friends the opportunity to test the UX and UI before we continue development. What is the best way to distribute the app to them? what is the easiest? Is expo an option, is testflight an option?
+
+---
+
+will they need to create an expo account or only download the expo app?
+
+---
+
+ok, lets move forward with option 1, i already have an expo account
+
+---
+
+do i need to be in this directory or it doesn't matter?
+
+---
+
+I'm logged in
+
+---
+
+which directory do I do this in?
+
+---
+
+🎉 Your app is configured to use EAS Update!
+
+- Run eas build:configure to complete your installation
+
+---
+
+🎉 Your project is ready to build.
+
+---
+
+lets do path B because I may be separate from testers
+
+---
+
+all my testers are on iOS and I have a developer account
+
+---
+
+if we are doing all these steps should we just use testflight or no?
+
+---
+
+Go the TestFlight route
+
+---
+
+All builds of your app going forward will be eligible to receive updates published with EAS Update.
+
+🎉 Your app is configured to use EAS Update!
+
+- Run eas build:configure to complete your installation
+- Learn more about other capabilities of EAS Update: https://docs.expo.dev/eas-update/introduction/
+garrett@mac brightsprouts % eas build:configure 
+💡 The following process will configure your iOS and/or Android project to be compatible with EAS Build. These changes only apply to your local project files and you can safely revert them at any time.
+
+✔ Which platforms would you like to configure for EAS Build? › All
+
+✔ Generated eas.json. Learn more: https://docs.expo.dev/build-reference/eas-json/
+✔ Configured eas.json.
+
+🎉 Your project is ready to build.
+
+- Run eas build when you are ready to create your first build.
+- Once the build is completed, run eas submit to upload the app to app stores.
+- Learn more about other capabilities of EAS Build: https://docs.expo.dev/build/introduction
+
+---
+
+eas build failed, here are the logs "{"pageProps":{"initialApolloState":{},"experimentationConfig":{"__typename":"ExperimentationQuery","userConfig":{"experiments":[],"namespaces":[]},"deviceConfig":{"experiments":[],"namespaces":[]},"deviceExperimentationUnit":"2600:1900:0:2d06::2f00","accountConfig":{"experiments":[{"experimentName":"website-test","paramDefinitions":{"variant":{"type":"uniform_choice","choices":["control","treatment"]}},"exposureLoggerType":"no-op"}],"namespaces":[{"name":"website-test","numSegments":1000,"segmentExperimentSetupDefinitions":[{"method":"ADD","name":"website test","experimentName":"website-test","numSegments":1000}]}]}},"currentUser":{"__typename":"User","id":"edb5d37b-0899-4b53-8a34-c61d421a71d8","username":"galaur","created":"2020-06-30T00:09:52.377Z","firstName":"Garrett","lastName":"Lauringson","fullName":"Garrett Lauringson","isExpoAdmin":false,"primaryAccount":{"__typename":"Account","id":"e89e268b-5398-4d25-990c-15332b991e54","name":"galaur","profileImageUrl":"https://s.gravatar.com/avatar/85895d5a30c22bb65156a1032f8a7dca?s=480&r=pg&d=https%3A%2F%2Fstorage.googleapis.com%2Fexpo-website-default-avatars%2Fg-2x.png","displayName":null},"accounts":[{"__typename":"Account","appCount":2,"id":"e89e268b-5398-4d25-990c-15332b991e54","name":"galaur","isDisabled":false,"createdAt":"2020-08-18T17:44:02.958Z","displayName":null,"profileImageUrl":"https://s.gravatar.com/avatar/85895d5a30c22bb65156a1032f8a7dca?s=480&r=pg&d=https%3A%2F%2Fstorage.googleapis.com%2Fexpo-website-default-avatars%2Fg-2x.png","userSpecifiedAccountUsage":null,"ownerUserActor":{"__typename":"User","id":"edb5d37b-0899-4b53-8a34-c61d421a71d8","fullName":"Garrett Lauringson","username":"galaur","primaryAccountProfileImageUrl":"https://s.gravatar.com/avatar/85895d5a30c22bb65156a1032f8a7dca?s=480&r=pg&d=https%3A%2F%2Fstorage.googleapis.com%2Fexpo-website-default-avatars%2Fg-2x.png","email":"garrett@lauringson.com"},"viewerUserPermission":{"__typename":"UserPermission","id":"e89e268b-5398-4d25-990c-15332b991e54:edb5d37b-0899-4b53-8a34-c61d421a71d8","permissions":[],"role":"CUSTOM","userActor":{"__typename":"User","id":"edb5d37b-0899-4b53-8a34-c61d421a71d8","created":"2020-06-30T00:09:52.377Z","firstName":"Garrett","lastName":"Lauringson","displayName":"galaur","username":"galaur","primaryAccountProfileImageUrl":"https://s.gravatar.com/avatar/85895d5a30c22bb65156a1032f8a7dca?s=480&r=pg&d=https%3A%2F%2Fstorage.googleapis.com%2Fexpo-website-default-avatars%2Fg-2x.png","bestContactEmail":"garrett@lauringson.com","email":"garrett@lauringson.com"}},"subscription":{"__typename":"SubscriptionDetails","name":"Free","id":"si_defaultplan","planId":"price_free","status":null,"nextInvoice":null},"accountFeatureGates":{"code-signing-account":false,"sso":false,"account-sso-stub-auth-provider-account":false,"account-sso-generic-auth-provider-account":false,"account-sso-amazon-federate-auth-provider-account":false,"example":true,"mcp-server":false,"observe":false,"turtle-cache":true,"custom-environments":false,"require-two-factor":false,"high-priority-eas-jobs":false,"orchestrator-turtle-builds":false,"submit-ios-apps-from-linux":false,"expo-agent":false},"requireTwoFactor":false}],"bestContactEmail":"garrett@lauringson.com","featureGates":{"example":true,"apple-sign-in":false,"observe":false},"githubUser":null,"preferences":{"__typename":"UserPreferences","selectedAccountName":null},"email":"garrett@lauringson.com","emailVerified":true,"hasPassword":true,"pendingUserInvitations":[],"pinnedDashboardViews":[]},"params":{"account":"galaur","projectName":"brightsprouts"},"accountName":"galaur","projectName":"brightsprouts","fullName":"@galaur/brightsprouts","isYou":true,"pathname":"REDACTED.json","userAgent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36","headers":{"__universal__":true,"cookie":"_ga=GA1.1.2130631062.1771215180; cebs=1; _ce.s=v~8107c21e7ecceca22bffdb65cfc9f5641f34417c~lcw~1771215180105~vir~new~lva~1771215180105~vpv~0~lcw~1771215180105; REDACTED%3D; REDACTED%3D%3D; REDACTED%3D%3D; _ce.clock_data=26%2C47.32.156.149%2C1%2C36be35c8d663a73934cdf2404412fa9b%2CChrome%2CUS; __hstc=47372920.3c07ab21b5ce2429cb09a5748c0d2e66.1771215180353.1771215180353.1771215180353.1; hubspotutk=3c07ab21b5ce2429cb09a5748c0d2e66; __hssrc=1; _rdt_uuid=1771215180116.ffa8f84e-d255-4638-b62d-299498e7f505; REDACTED%3D; __hssc=47372920.3.1771215180353; _ga_FS5QCP5HZ7=GS2.1.s1771215180$o1$g1$t1771216269$j58$l0$h1588651454; _gcl_au=1.1.1884699149.1771215181.83000733.1771215183.1771216274; io.expo.auth.sessionSecret={%22id%22:%22e9700f93-36f7-439e-9977-9c28cf6a5e41%22%2C%22version%22:1%2C%22expires_at%22:2086732800000}; _rdt_em=:339e570552abce658c85a79d19565705c39ce0b0726c3a8ae7b0569bd04ac467,b7960abefcd27bcdf4ab40032e7ef75c1633420aed5f4cf990cc2f37fdd0e3c0; REDACTED%3D; REDACTED; REDACTED","user-agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36"},"currentDateAsString":"2026-02-16T04:31:15.593Z","isServerSideRendered":true,"cookies":{"_ga":"GA1.1.2130631062.1771215180","cebs":"1","_ce.s":"v~8107c21e7ecceca22bffdb65cfc9f5641f34417c~lcw~1771215180105~vir~new~lva~1771215180105~vpv~0~lcw~1771215180105","rl_anonymous_id":"REDACTED","rl_page_init_referrer":"REDACTED","rl_page_init_referring_domain":"RS_ENC_v3_Ind3dy5nb29nbGUuY29tIg==","_ce.clock_data":"26,47.32.156.149,1,36be35c8d663a73934cdf2404412fa9b,Chrome,US","__hstc":"47372920.3c07ab21b5ce2429cb09a5748c0d2e66.1771215180353.1771215180353.1771215180353.1","hubspotutk":"3c07ab21b5ce2429cb09a5748c0d2e66","__hssrc":"1","_rdt_uuid":"1771215180116.ffa8f84e-d255-4638-b62d-299498e7f505","rl_group_id":"REDACTED","__hssc":"47372920.3.1771215180353","_ga_FS5QCP5HZ7":"GS2.1.s1771215180$o1$g1$t1771216269$j58$l0$h1588651454","_gcl_au":"1.1.1884699149.1771215181.83000733.1771215183.1771216274","io.expo.auth.sessionSecret":"{\"id\":\"e9700f93-36f7-439e-9977-9c28cf6a5e41\",\"version\":1,\"expires_at\":2086732800000}","_rdt_em":":339e570552abce658c85a79d19565705c39ce0b0726c3a8ae7b0569bd04ac467,b7960abefcd27bcdf4ab40032e7ef75c1633420aed5f4cf990cc2f37fdd0e3c0","rl_user_id":"REDACTED","rl_trait":"REDACTED","rl_session":"REDACTED"},"isHostingConfigured":false,"resolvedUrl":"/accounts/galaur/projects/brightsprouts/builds","pageTheme":"adaptive","navClassName":null,"htmlBackgroundColor":null,"_sentryTraceData":"70bdc1f5796ca095689202c239e85e50-69ab78fa7ddb256a","_sentryBaggage":"sentry-environment=production,sentry-release=3e191a7beab4ee735a696b88dad81d68b8ac0bd5,sentry-public_key=d5e46a627eab49e9aeaec935f07f2b45,sentry-trace_id=70bdc1f5796ca095689202c239e85e50,sentry-org_id=30871"},"__N_SSP":true}"
+
+---
+
+- Creating native directory (./ios)
+✔ Created native directory
+- Updating package.json
+✔ Updated package.json
+- Running prebuild
+✖ Prebuild failed
+Error: [ios.dangerous]: withIosDangerousBaseMod: ENOENT: no such file or directory, open './assets/images/icon.png'
+Error: [ios.dangerous]: withIosDangerousBaseMod: ENOENT: no such file or directory, open './assets/images/icon.png'
+    at Object.openSync (node:fs:574:18)
+    at Object.readFileSync (node:fs:453:35)
+    at calculateHash (/Users/expo/workingdir/build/node_modules/@expo/image-utils/build/Cache.js:19:76)
+    at createCacheKey (/Users/expo/workingdir/build/node_modules/@expo/image-utils/build/Cache.js:24:18)
+    at Object.createCacheKeyWithDirectoryAsync (/Users/expo/workingdir/build/node_modules/@expo/image-utils/build/Cache.js:32:33)
+    at generateImageAsync (/Users/expo/workingdir/build/node_modules/@expo/image-utils/build/Image.js:227:34)
+    at async generateUniversalIconAsync (/Users/expo/workingdir/build/node_modules/@expo/prebuild-config/build/plugins/icons/withIosIcons.js:187:15)
+    at async setIconsAsync (/Users/expo/workingdir/build/node_modules/@expo/prebuild-config/build/plugins/icons/withIosIcons.js:121:20)
+    at async /Users/expo/workingdir/build/node_modules/@expo/prebuild-config/build/plugins/icons/withIosIcons.js:53:5
+    at async action (/Users/expo/workingdir/build/node_modules/@expo/config-plugins/build/plugins/withMod.js:199:23)
+Error: Unknown error. See logs of the Prebuild build phase for more information.
+
+---
+
+i actually wanted the icon to use this image for the app icon, can you do that?
+
+---
+
+[Image: source: /Users/garrett/Documents/BrightSprouts redesign/New App Icon/bs_app_icon_transparent.png]
+
+---
+
+attached is inspiration for the splash/loading screen, it's a larger version of the kid picture, title and subtitle
+
+---
+
+[Image: source: /Users/garrett/Downloads/Game Loading Screen (2).png]
+
+---
+
+can i test on expo go first, if so, how?
+
+---
+
+i don't think the splash screen shows for very long, it's basically a quick flash right now
+
+---
+
+commit and push this
+
+---
+
+retry the eas build
+
+---
+
+✔ Build finished
+
+🍏 iOS app:
+https://expo.REDACTED.ipa
+
+---
+
+do i create a new "App store connect api key"?
+
+---
+
+Your binary has been successfully uploaded to App Store Connect!
+- It is now being processed by Apple - you will receive an email when the processing finishes.
+- It usually takes about 5-10 minutes depending on how busy Apple servers are.
+- When it's done, you can see your build here: https://appstoreconnect.apple.com/apps/6759236660/testflight/ios
+
+---
+
+recording audio cues for a new game no longer works on the build
