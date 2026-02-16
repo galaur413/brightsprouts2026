@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,13 +8,18 @@ import {
   Alert,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { useNavigation } from '@react-navigation/native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import { useGameCreationStore } from '../stores/gameCreationStore';
+import { useGameStore } from '../stores/gameStore';
+import { useUserProfileStore } from '../stores/userProfileStore';
 import type { MainScreenProps } from '../navigation/types';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/types';
 
 const kidsIllustration = require('../../assets/images/kids_illustration.png');
 
@@ -57,12 +62,28 @@ const ColoredTitle: React.FC<{ text: string }> = ({ text }) => {
   );
 };
 
+const FREE_CUSTOM_GAME_LIMIT = 1;
+
 export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
   navigation,
 }) => {
   const name = useGameCreationStore((s) => s.name);
   const setName = useGameCreationStore((s) => s.setName);
   const reset = useGameCreationStore((s) => s.reset);
+  const customGames = useGameStore((s) => s.customGames);
+  const subscriptionStatus = useUserProfileStore((s) => s.subscriptionStatus);
+  const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  // Free-tier gate: redirect to Unlock Premium if user already has max custom games
+  useEffect(() => {
+    if (
+      subscriptionStatus === 'free' &&
+      customGames.length >= FREE_CUSTOM_GAME_LIMIT
+    ) {
+      navigation.goBack();
+      rootNavigation.navigate('StartTrial', { feature: 'custom_game_limit' });
+    }
+  }, [subscriptionStatus, customGames.length, navigation, rootNavigation]);
 
   const [nameError, setNameError] = useState<string | undefined>(undefined);
 
