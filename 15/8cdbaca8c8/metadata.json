@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "158cdbaca8c8",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/components/game/GameTile.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/15/8cdbaca8c8/0/metadata.json",
+      "transcript": "/15/8cdbaca8c8/0/full.jsonl",
+      "context": "/15/8cdbaca8c8/0/context.md",
+      "content_hash": "/15/8cdbaca8c8/0/content_hash.txt",
+      "prompt": "/15/8cdbaca8c8/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 11,
+    "cache_creation_tokens": 4900,
+    "cache_read_tokens": 794369,
+    "output_tokens": 241,
+    "api_call_count": 7
+  }
+}
