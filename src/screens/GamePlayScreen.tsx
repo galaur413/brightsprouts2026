@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { Image } from 'expo-image';
 import { Audio } from 'expo-av';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Typography } from '../components/ui/Typography';
@@ -14,6 +15,47 @@ import { useUserProfileStore } from '../stores/userProfileStore';
 import { audioPlayer, ttsService } from '../services/media';
 import { TILE_IMAGES } from '../assets/tileImages';
 import type { MainScreenProps } from '../navigation/types';
+
+const kidsIllustration = require('../../assets/images/kids_illustration.png');
+
+const LETTER_COLORS: Record<string, string[]> = {
+  BRIGHT: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
+  SPROUTS: [
+    '#8ECFC0',
+    '#A8D4E6',
+    '#9DD5ED',
+    '#F9E07F',
+    '#A8D8B9',
+    '#F5CDA7',
+    '#A8D8B9',
+  ],
+};
+
+const ColoredTitle: React.FC<{ text: string }> = ({ text }) => {
+  const words = text.split(' ');
+  return (
+    <View>
+      {words.map((word, wordIdx) => {
+        const wordColors = LETTER_COLORS[word] || [];
+        return (
+          <View key={wordIdx} style={styles.titleWordRow}>
+            {word.split('').map((char, charIdx) => (
+              <Text
+                key={charIdx}
+                style={[
+                  styles.titleChar,
+                  { color: wordColors[charIdx] || '#C5B8D9' },
+                ]}
+              >
+                {char}
+              </Text>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
+};
 
 interface ShuffledTile {
   imageUri?: string | number;
@@ -43,10 +85,8 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
   const [shuffledTiles, setShuffledTiles] = useState<ShuffledTile[]>([]);
   const [targetOrder, setTargetOrder] = useState<number[]>([]);
   const [currentTargetIdx, setCurrentTargetIdx] = useState(0);
-  const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
-  const [highlightColor, setHighlightColor] = useState<'green' | 'red' | null>(
-    null,
-  );
+  const [completedIndices, setCompletedIndices] = useState<number[]>([]);
+  const [incorrectIndex, setIncorrectIndex] = useState<number | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [gameName, setGameName] = useState('');
@@ -95,9 +135,9 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
     );
     setTargetOrder(order);
     setCurrentTargetIdx(0);
+    setCompletedIndices([]);
+    setIncorrectIndex(null);
     setShowCelebration(false);
-    setHighlightedIndex(null);
-    setHighlightColor(null);
     setIsProcessing(false);
   }, [buildTiles]);
 
@@ -185,19 +225,21 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
         return;
       }
 
+      // Ignore taps on already-completed tiles
+      if (completedIndices.includes(displayIndex)) {
+        return;
+      }
+
       const targetDisplayIndex = targetOrder[currentTargetIdx];
 
       if (displayIndex === targetDisplayIndex) {
         // Correct
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         setIsProcessing(true);
-        setHighlightedIndex(displayIndex);
-        setHighlightColor('green');
+        setCompletedIndices((prev) => [...prev, displayIndex]);
 
         setTimeout(() => {
           if (!mountedRef.current) return;
-          setHighlightedIndex(null);
-          setHighlightColor(null);
 
           const nextIdx = currentTargetIdx + 1;
           if (nextIdx >= targetOrder.length) {
@@ -207,18 +249,16 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
             setCurrentTargetIdx(nextIdx);
           }
           setIsProcessing(false);
-        }, 800);
+        }, 500);
       } else {
         // Incorrect
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
         setIsProcessing(true);
-        setHighlightedIndex(displayIndex);
-        setHighlightColor('red');
+        setIncorrectIndex(displayIndex);
 
         setTimeout(() => {
           if (!mountedRef.current) return;
-          setHighlightedIndex(null);
-          setHighlightColor(null);
+          setIncorrectIndex(null);
           setIsProcessing(false);
 
           // Replay the prompt
@@ -231,6 +271,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
       showCelebration,
       targetOrder,
       currentTargetIdx,
+      completedIndices,
       playPrompt,
     ],
   );
@@ -264,6 +305,15 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
   return (
     <ScreenContainer testID="game-play-screen" edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.content}>
+        {/* BrightSprouts branded header */}
+        <View style={styles.titleSection}>
+          <View style={styles.titleRow}>
+            <ColoredTitle text="BRIGHT SPROUTS" />
+            <Image source={kidsIllustration} style={styles.kidsImage} contentFit="contain" />
+          </View>
+          <Text style={styles.subtitle}>THE LEARNING GAME YOU CREATE</Text>
+        </View>
+
         {currentTarget && !showCelebration && packType === 'bundled' && (
           <View style={styles.promptContainer}>
             <Typography
@@ -281,8 +331,8 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
           <GameGrid
             tiles={shuffledTiles}
             onTilePress={handleTilePress}
-            highlightedIndex={highlightedIndex}
-            highlightColor={highlightColor}
+            completedIndices={completedIndices}
+            incorrectIndex={incorrectIndex}
             disabled={isProcessing || showCelebration}
             tileCount={tileCount || undefined}
           />
@@ -313,10 +363,39 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
-    justifyContent: 'center',
+  },
+  titleSection: {
+    alignItems: 'center',
+    paddingTop: 10,
+    marginBottom: 4,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  titleWordRow: {
+    flexDirection: 'row',
+  },
+  titleChar: {
+    fontFamily: fontFamilies.title,
+    fontSize: 30,
+    letterSpacing: 1,
+  },
+  kidsImage: {
+    width: 70,
+    height: 67,
+  },
+  subtitle: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 9,
+    color: '#B0A080',
+    letterSpacing: 3,
+    textAlign: 'center',
+    marginTop: -2,
   },
   promptContainer: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.sm,
     alignItems: 'center',
   },
   promptText: {

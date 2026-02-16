@@ -10,11 +10,14 @@ import * as Haptics from 'expo-haptics';
 import { Typography } from '../ui/Typography';
 import { colors, borderRadius, spacing } from '../../theme';
 
+const greenCheckImage = require('../../../assets/images/greencheck.png');
+const redXImage = require('../../../assets/images/redx.png');
+
 interface GameTileProps {
   imageUri?: string | number;
   label: string;
-  isHighlighted: boolean;
-  highlightColor: 'green' | 'red' | null;
+  isCompleted: boolean;
+  isIncorrect: boolean;
   onPress: () => void;
   disabled: boolean;
   size?: number;
@@ -23,17 +26,16 @@ interface GameTileProps {
 export const GameTile: React.FC<GameTileProps> = ({
   imageUri,
   label,
-  isHighlighted,
-  highlightColor,
+  isCompleted,
+  isIncorrect,
   onPress,
   disabled,
   size = 96,
 }) => {
   const shakeAnim = useRef(new Animated.Value(0)).current;
-  const borderAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (isHighlighted && highlightColor === 'red') {
+    if (isIncorrect) {
       // Shake animation for incorrect tap
       Animated.sequence([
         Animated.timing(shakeAnim, {
@@ -63,32 +65,7 @@ export const GameTile: React.FC<GameTileProps> = ({
         }),
       ]).start();
     }
-  }, [isHighlighted, highlightColor, shakeAnim]);
-
-  useEffect(() => {
-    if (isHighlighted) {
-      Animated.timing(borderAnim, {
-        toValue: 1,
-        duration: 200,
-        useNativeDriver: false,
-      }).start();
-    } else {
-      borderAnim.setValue(0);
-    }
-  }, [isHighlighted, borderAnim]);
-
-  const borderColorAnimated = borderAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [
-      colors.border,
-      highlightColor === 'green' ? colors.correctGreen : colors.incorrectRed,
-    ],
-  });
-
-  const borderWidthAnimated = borderAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 4],
-  });
+  }, [isIncorrect, shakeAnim]);
 
   // Pick a pastel background based on label character code
   const labelHash = label
@@ -116,14 +93,12 @@ export const GameTile: React.FC<GameTileProps> = ({
         accessibilityRole="button"
         style={({ pressed }) => [pressed && !disabled && styles.pressed]}
       >
-        <Animated.View
+        <View
           style={[
             styles.container,
             {
               width: size,
               height: size,
-              borderColor: borderColorAnimated,
-              borderWidth: borderWidthAnimated,
               backgroundColor: imageUri ? colors.surface : bgColor,
             },
           ]}
@@ -147,7 +122,16 @@ export const GameTile: React.FC<GameTileProps> = ({
               </Typography>
             </View>
           )}
-        </Animated.View>
+          {(isCompleted || isIncorrect) && (
+            <View style={styles.overlay}>
+              <Image
+                source={isCompleted ? greenCheckImage : redXImage}
+                style={styles.overlayIcon}
+                contentFit="contain"
+              />
+            </View>
+          )}
+        </View>
       </Pressable>
     </Animated.View>
   );
@@ -162,6 +146,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   image: {
     width: '100%',
@@ -172,6 +158,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.xs,
+  },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  overlayIcon: {
+    width: '60%',
+    height: '60%',
   },
   pressed: {
     opacity: 0.8,
