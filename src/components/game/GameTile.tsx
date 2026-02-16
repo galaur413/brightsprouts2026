@@ -146,13 +146,16 @@ export const GameTile: React.FC<GameTileProps> = ({
             </View>
           )}
           {(isCompleted || isIncorrect) && (
-            <View style={styles.overlay}>
-              {isCompleted ? (
-                <CheckmarkIcon size={size * 0.55} />
-              ) : (
-                <XMarkIcon size={size * 0.55} />
-              )}
-            </View>
+            <>
+              <View style={styles.overlayBackdrop} />
+              <View style={styles.overlayIcon}>
+                {isCompleted ? (
+                  <CheckmarkIcon size={size * 0.55} />
+                ) : (
+                  <XMarkIcon size={size * 0.55} />
+                )}
+              </View>
+            </>
           )}
         </View>
       </Pressable>
@@ -180,9 +183,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: spacing.xs,
   },
-  overlay: {
+  overlayBackdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(255, 255, 255, 0.45)',
+  },
+  overlayIcon: {
+    ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
   },
