@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "a93d56f72a13",
+  "session_id": "85b05c30-646e-467b-b605-b4ec3af2df1e",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-16T02:13:38.914485Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/components/game/GameGrid.tsx",
+    "src/components/game/GameTile.tsx",
+    "src/screens/GamePlayScreen.tsx"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "2f43725b-d8dc-4014-ae25-51cc4b346530",
+  "checkpoint_transcript_start": 999,
+  "transcript_lines_at_start": 999,
+  "token_usage": {
+    "input_tokens": 11,
+    "cache_creation_tokens": 6256,
+    "cache_read_tokens": 1080673,
+    "output_tokens": 84,
+    "api_call_count": 9
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-16T02:13:38.328282Z",
+    "agent_lines": 7,
+    "human_added": 21,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 28,
+    "agent_percentage": 25
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/85b05c30-646e-467b-b605-b4ec3af2df1e.jsonl"
+}
