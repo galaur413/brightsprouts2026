@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "12f3a82ec15c",
+  "session_id": "85b05c30-646e-467b-b605-b4ec3af2df1e",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-16T02:44:38.820237Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "docs/execution/volume-warning-phase8.md",
+    "src/components/game/VolumeWarningBanner.tsx",
+    "src/screens/GamePlayScreen.tsx"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "49ebbf2c-1110-4743-acfd-f2e1e470a7af",
+  "checkpoint_transcript_start": 1141,
+  "transcript_lines_at_start": 1141,
+  "token_usage": {
+    "input_tokens": 12,
+    "cache_creation_tokens": 6504,
+    "cache_read_tokens": 1460161,
+    "output_tokens": 1967,
+    "api_call_count": 10
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-16T02:44:37.887452Z",
+    "agent_lines": 52,
+    "human_added": 21,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 73,
+    "agent_percentage": 71.23287671232876
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/85b05c30-646e-467b-b605-b4ec3af2df1e.jsonl"
+}
