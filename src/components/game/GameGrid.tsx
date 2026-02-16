@@ -26,7 +26,7 @@ export const GameGrid: React.FC<GameGridProps> = ({
   tileCount,
 }) => {
   const count = tileCount ?? tiles.length;
-  const tileSize = count <= 4 ? 175 : count <= 6 ? 170 : 115;
+  const tileSize = count <= 4 ? 175 : count <= 6 ? 170 : 120;
   const columns = count <= 6 ? 2 : 3;
   const gap = 12;
 

@@ -15,8 +15,8 @@ const CheckmarkIcon: React.FC<{ size: number }> = ({ size }) => (
   <Svg width={size} height={size} viewBox="0 0 100 100">
     <Path
       d="M20 55 L40 75 L80 25"
-      stroke="#A8D8B9"
-      strokeWidth={14}
+      stroke="#2E7D32"
+      strokeWidth={18}
       strokeLinecap="round"
       strokeLinejoin="round"
       fill="none"
@@ -28,8 +28,8 @@ const XMarkIcon: React.FC<{ size: number }> = ({ size }) => (
   <Svg width={size} height={size} viewBox="0 0 100 100">
     <Path
       d="M25 25 L75 75 M75 25 L25 75"
-      stroke="#E8A0A0"
-      strokeWidth={14}
+      stroke="#D32F2F"
+      strokeWidth={18}
       strokeLinecap="round"
       fill="none"
     />

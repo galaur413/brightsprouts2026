@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   titleSection: {
     alignItems: 'center',
     paddingTop: 10,
-    paddingBottom: spacing.sm,
+    paddingBottom: spacing.lg,
   },
   titleRow: {
     flexDirection: 'row',
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   promptContainer: {
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
     alignItems: 'center',
   },
   promptText: {
