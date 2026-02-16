@@ -35,6 +35,11 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
     setRecordState(audioUri ? 'has-recording' : 'idle');
   }, [audioUri]);
 
+  // Pre-request microphone permission on mount so first tap is instant
+  useEffect(() => {
+    audioRecorder.getRecordingPermission().catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (recordState === 'recording') {
       const pulse = Animated.loop(
@@ -81,8 +86,10 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
     try {
       const result = await audioRecorder.stopRecording();
       setRecordState('has-recording');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       onRecordingComplete(result.uri);
     } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       setRecordState('idle');
     }
   }, [onRecordingComplete]);
@@ -90,16 +97,20 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
   const startRecording = useCallback(async () => {
     if (isRecordingRef.current) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    // Show recording UI immediately for responsiveness
+    isRecordingRef.current = true;
+    setRecordState('recording');
     try {
       await audioRecorder.startRecording();
-      isRecordingRef.current = true;
-      setRecordState('recording');
       // Auto-stop after max duration
       maxTimerRef.current = setTimeout(() => {
         stopRecording();
       }, MAX_RECORD_SECONDS * 1000);
     } catch {
-      // Permission denied or recording error
+      // Permission denied or recording error — revert UI
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      isRecordingRef.current = false;
+      setRecordState('idle');
     }
   }, [stopRecording]);
 
@@ -113,6 +124,7 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
       setIsPlayingBack(true);
       try {
         await audioPlayer.playSound(audioUri);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       } catch {
         // Playback error
       }
