@@ -74,16 +74,17 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
   const subscriptionStatus = useUserProfileStore((s) => s.subscriptionStatus);
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
-  // Free-tier gate: redirect to Unlock Premium if user already has max custom games
+  // Free-tier gate: redirect to Unlock Premium if user already has max completed custom games
+  const completedGameCount = customGames.filter((g) => g.isComplete).length;
   useEffect(() => {
     if (
       subscriptionStatus === 'free' &&
-      customGames.length >= FREE_CUSTOM_GAME_LIMIT
+      completedGameCount >= FREE_CUSTOM_GAME_LIMIT
     ) {
       navigation.goBack();
       rootNavigation.navigate('StartTrial', { feature: 'custom_game_limit' });
     }
-  }, [subscriptionStatus, customGames.length, navigation, rootNavigation]);
+  }, [subscriptionStatus, completedGameCount, navigation, rootNavigation]);
 
   const [nameError, setNameError] = useState<string | undefined>(undefined);
 

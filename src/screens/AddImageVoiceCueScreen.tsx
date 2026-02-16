@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, Alert, ActionSheetIOS, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
@@ -85,6 +85,11 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     null,
   );
   const [showTileEditor, setShowTileEditor] = useState(false);
+
+  // Pre-request camera/library permissions on mount so taps are faster
+  useEffect(() => {
+    imagePicker.requestCameraPermission().catch(() => {});
+  }, []);
 
   const TILE_COUNT_OPTIONS: TileCount[] = [4, 6, 9];
 
