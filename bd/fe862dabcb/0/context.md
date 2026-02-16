@@ -1,0 +1,125 @@
+# Session Context
+
+## User Prompts
+
+### Prompt 1
+
+Implement the following plan:
+
+# Custom Ball: Show First Tile Image with Pastel Overlay
+
+## Context
+
+Custom game balls on the MainScreen currently render as plain solid-colored circles (80% diameter). This makes them visually boring compared to the bundled pack balls which show themed icon images. The user wants custom balls to display the first tile image from the game inside the ball, with a semi-transparent pastel color overlay to keep the playful aesthetic consistent with the app's design sy...
+
+### Prompt 2
+
+please update documentation and push all update to git with these recent changes
+
+### Prompt 3
+
+i want to start giving my friends the opportunity to test the UX and UI before we continue development. What is the best way to distribute the app to them? what is the easiest? Is expo an option, is testflight an option?
+
+### Prompt 4
+
+will they need to create an expo account or only download the expo app?
+
+### Prompt 5
+
+ok, lets move forward with option 1, i already have an expo account
+
+### Prompt 6
+
+do i need to be in this directory or it doesn't matter?
+
+### Prompt 7
+
+I'm logged in
+
+### Prompt 8
+
+which directory do I do this in?
+
+### Prompt 9
+
+🎉 Your app is configured to use EAS Update!
+
+- Run eas build:configure to complete your installation
+
+### Prompt 10
+
+🎉 Your project is ready to build.
+
+### Prompt 11
+
+lets do path B because I may be separate from testers
+
+### Prompt 12
+
+all my testers are on iOS and I have a developer account
+
+### Prompt 13
+
+if we are doing all these steps should we just use testflight or no?
+
+### Prompt 14
+
+Go the TestFlight route
+
+### Prompt 15
+
+All builds of your app going forward will be eligible to receive updates published with EAS Update.
+
+🎉 Your app is configured to use EAS Update!
+
+- Run eas build:configure to complete your installation
+- Learn more about other capabilities of EAS Update: https://docs.expo.dev/eas-update/introduction/
+garrett@mac brightsprouts % eas build:configure 
+💡 The following process will configure your iOS and/or Android project to be compatible with EAS Build. These changes only apply to your local ...
+
+### Prompt 16
+
+eas build failed, here are the logs "{"pageProps":{"initialApolloState":{},"experimentationConfig":{"__typename":"ExperimentationQuery","userConfig":{"experiments":[],"namespaces":[]},"deviceConfig":{"experiments":[],"namespaces":[]},"deviceExperimentationUnit":"2600:1900:0:2d06::2f00","accountConfig":{"experiments":[{"experimentName":"website-test","paramDefinitions":{"variant":{"type":"uniform_choice","choices":["control","treatment"]}},"exposureLoggerType":"no-op"}],"namespaces":[{"name":"web...
+
+### Prompt 17
+
+- Creating native directory (./ios)
+✔ Created native directory
+- Updating package.json
+✔ Updated package.json
+- Running prebuild
+✖ Prebuild failed
+Error: [ios.dangerous]: withIosDangerousBaseMod: ENOENT: no such file or directory, open './assets/images/icon.png'
+Error: [ios.dangerous]: withIosDangerousBaseMod: ENOENT: no such file or directory, open './assets/images/icon.png'
+    at Object.openSync (node:fs:574:18)
+    at Object.readFileSync (node:fs:453:35)
+    at calculateHash (/Users/ex...
+
+### Prompt 18
+
+i actually wanted the icon to use this image for the app icon, can you do that?
+
+### Prompt 19
+
+[Image: source: /Users/garrett/Documents/BrightSprouts redesign/New App Icon/bs_app_icon_transparent.png]
+
+### Prompt 20
+
+attached is inspiration for the splash/loading screen, it's a larger version of the kid picture, title and subtitle
+
+### Prompt 21
+
+[Image: source: /Users/garrett/Downloads/Game Loading Screen (2).png]
+
+### Prompt 22
+
+can i test on expo go first, if so, how?
+
+### Prompt 23
+
+i don't think the splash screen shows for very long, it's basically a quick flash right now
+
+### Prompt 24
+
+commit and push this
+
