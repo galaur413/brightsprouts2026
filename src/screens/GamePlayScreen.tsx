@@ -311,7 +311,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
             <ColoredTitle text="BRIGHT SPROUTS" />
             <Image source={kidsIllustration} style={styles.kidsImage} contentFit="contain" />
           </View>
-          <Text style={styles.subtitle}>{'THE LANGUAGE LEARNING\nGAME YOU CREATE'}</Text>
+          <Text style={styles.subtitle}>THE LEARNING GAME YOU CREATE</Text>
         </View>
 
         {currentTarget && !showCelebration && packType === 'bundled' && (

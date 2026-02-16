@@ -1,6 +1,11 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Dimensions } from 'react-native';
 import { GameTile } from './GameTile';
+import { spacing } from '../../theme';
+
+const SCREEN_WIDTH = Dimensions.get('window').width;
+const CONTENT_PADDING = spacing.md; // matches GamePlayScreen paddingHorizontal
+const GAP = 10;
 
 interface GridTile {
   imageUri?: string | number;
@@ -26,12 +31,12 @@ export const GameGrid: React.FC<GameGridProps> = ({
   tileCount,
 }) => {
   const count = tileCount ?? tiles.length;
-  const tileSize = count <= 4 ? 175 : count <= 6 ? 170 : 120;
   const columns = count <= 6 ? 2 : 3;
-  const gap = 12;
+  const availableWidth = SCREEN_WIDTH - 2 * CONTENT_PADDING;
+  const tileSize = Math.floor((availableWidth - (columns - 1) * GAP) / columns);
 
   return (
-    <View style={[styles.grid, { maxWidth: columns * tileSize + gap * (columns + 1), gap }]}>
+    <View style={[styles.grid, { width: availableWidth, gap: GAP }]}>
       {tiles.map((tile, displayIndex) => (
         <GameTile
           key={`${tile.originalIndex}-${displayIndex}`}

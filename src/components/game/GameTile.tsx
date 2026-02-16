@@ -165,7 +165,6 @@ export const GameTile: React.FC<GameTileProps> = ({
 
 const styles = StyleSheet.create({
   wrapper: {
-    margin: spacing.xs,
   },
   container: {
     borderRadius: borderRadius.xl,
