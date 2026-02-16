@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "a2e655d22c9f",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/components/main-screen/Ball.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/a2/e655d22c9f/0/metadata.json",
+      "transcript": "/a2/e655d22c9f/0/full.jsonl",
+      "context": "/a2/e655d22c9f/0/context.md",
+      "content_hash": "/a2/e655d22c9f/0/content_hash.txt",
+      "prompt": "/a2/e655d22c9f/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 16,
+    "cache_creation_tokens": 42376,
+    "cache_read_tokens": 1276120,
+    "output_tokens": 66,
+    "api_call_count": 10
+  }
+}
