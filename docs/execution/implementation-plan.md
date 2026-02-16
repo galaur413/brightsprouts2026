@@ -452,7 +452,13 @@ After Phase 7 integration, a comprehensive UI redesign was applied:
 - **CreateGameScreen**: Branded title section, simple underline text input for game name, teal NEXT button, removed cover image upload requirement
 - **AddImageVoiceCueScreen**: Branded title section matching CreateGameScreen, all-caps prompt, tile count selector (4/6/9 pill buttons), dynamic tile sizing (4: 140px 2-col, 6: 130px 2-col, 9: 100px 3-col), clean white rounded tiles with plus icon placeholders, teal FINISHED button, back arrow bottom-left. Empty tiles skip the editor modal and go directly to Take Photo/Choose from Library action sheet; after image selection the editor modal opens for voice recording. Voice-only recording (no text label/TTS fallback): hold-to-record interaction (max 3s, auto-stops on release), 72px mic button with stable layout (info appears to the right, button never shifts), modal cannot be dismissed until voice is recorded, Done button disabled without recording
 - **AudioRecordButton**: Hold-to-record UX (onPressIn/onPressOut), 72px button, 3s max with auto-stop timer, stable centered layout with duration/re-record to the right. Optimistic UI update (recording state shown instantly on press, reverts on failure). Microphone permission pre-requested on mount for zero-latency first tap
-- **Game Creation Store**: Added `tileCount` state (4 | 6 | 9) with `setTileCount` action that dynamically resizes the tiles array, preserving existing tile data when expanding. Removed cover image requirement from `isComplete` check
+- **Game Creation Store**: Added `tileCount` state (4 | 6 | 9) with `setTileCount` action that dynamically resizes the tiles array, preserving existing tile data when expanding. Removed cover image requirement from `isComplete` check. Default tile count changed from 9 to 4
+
+### Free-Tier Gating
+- **Custom game limit**: Free users can create 1 custom game. Gate checks on CreateGameScreen mount only (ref-guarded `useEffect`), counts only completed games. Redirect to Unlock Premium when starting 2nd game
+- **Tile count lock**: 6 and 9 tile options show dimmed with lock icon for free users. Tapping navigates to Unlock Premium. Only 4 tiles available on free tier
+- **Premium pack balls**: Locked packs on MainScreen show lock badge, tapping navigates to Unlock Premium
+- **Image picker optimization**: Camera permission pre-requested on AddImageVoiceCueScreen mount, image quality 0.7 for faster processing, console.log calls removed
 
 ### Haptic Feedback (App-Wide)
 Added `expo-haptics` tactile feedback to every interactive element across 18 files:
