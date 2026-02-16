@@ -121,9 +121,6 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
             contentFit="contain"
           />
         </View>
-        <Text style={styles.subtitle}>
-          The learning game you create.
-        </Text>
       </View>
 
       {/* Content */}
@@ -207,14 +204,6 @@ const styles = StyleSheet.create({
     width: 90,
     height: 86,
     marginLeft: spacing.sm,
-  },
-  subtitle: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 14,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginTop: spacing.xs,
-    letterSpacing: 0.5,
   },
   content: {
     flex: 1,
