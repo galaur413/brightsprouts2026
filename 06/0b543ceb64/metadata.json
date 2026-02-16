@@ -1,0 +1,47 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "060b543ceb64",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 0,
+  "files_touched": [
+    ".env.example",
+    "docs/execution/gameplay-screen-redesign.md",
+    "docs/execution/volume-warning-phase8.md",
+    "docs/product/PRD.md",
+    "package.json",
+    "scripts/generate-audio.ts",
+    "scripts/generate-images.ts",
+    "scripts/process-images.ts",
+    "src/assets/tileAudio.ts",
+    "src/assets/tileImages.ts",
+    "src/components/game/GameGrid.tsx",
+    "src/components/game/GameTile.tsx",
+    "src/components/game/VolumeWarningBanner.tsx",
+    "src/components/main-screen/Ball.tsx",
+    "src/modals/PlanSelectionModal.tsx",
+    "src/screens/CreateGameScreen.tsx",
+    "src/screens/GamePlayScreen.tsx",
+    "src/screens/MainScreen.tsx",
+    "src/services/media/audioPlayer.ts",
+    "src/services/media/ttsService.ts",
+    "src/types/subscription.ts",
+    "tsconfig.json"
+  ],
+  "sessions": [
+    {
+      "metadata": "/06/0b543ceb64/0/metadata.json",
+      "transcript": "/06/0b543ceb64/0/full.jsonl",
+      "context": "/06/0b543ceb64/0/context.md",
+      "content_hash": "/06/0b543ceb64/0/content_hash.txt",
+      "prompt": "/06/0b543ceb64/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 15,
+    "cache_creation_tokens": 22869,
+    "cache_read_tokens": 869920,
+    "output_tokens": 1599,
+    "api_call_count": 9
+  }
+}
