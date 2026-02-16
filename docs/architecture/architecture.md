@@ -111,8 +111,8 @@ RootNavigator (Stack, headerShown: false)
 │   └── AddImageVoiceCueScreen
 └── ModalGroup (presentation: 'modal')
     ├── LanguageSelectionModal
-    ├── StartTrialModal
-    ├── PlanSelectionModal
+    ├── StartTrialModal              # Unified "Unlock Premium" screen (trial + plan selection)
+    ├── PlanSelectionModal            # Redirects to StartTrialModal
     ├── ConfirmationModal
     └── FeedbackModal
 ```

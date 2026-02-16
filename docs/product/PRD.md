@@ -31,7 +31,7 @@ Parents of toddlers want engaging, educational screen time that builds vocabular
 | Custom game creation | 1 game | Unlimited | Unlimited |
 | Languages | English only | All 5 | All 5 |
 | Premium game packs | No | Yes | Yes |
-| Price | $0 | $0 | $4.99/mo or $29.99/yr |
+| Price | $0 | $0 | $4.99/mo or $47.99/yr |
 
 ---
 
@@ -246,44 +246,43 @@ Parents of toddlers want engaging, educational screen time that builds vocabular
 
 ---
 
-### 4.9 Start Trial Modal
+### 4.9 Unlock Premium Screen (StartTrialModal)
 
-**Description**: Presented when a free user attempts to access a premium feature (locked game pack, second custom game, or non-English language).
+**Description**: Unified premium upgrade screen presented when a free user attempts to access a premium feature (locked game pack, second custom game, or non-English language). Combines trial activation and plan selection into a single screen. The `PlanSelection` route redirects here.
 
-**Acceptance Criteria**:
-- [ ] Modal overlay (semi-transparent background)
-- [ ] Headline: "Try BrightSprouts Premium Free!"
-- [ ] Body text: "Get 7 days free, then $4.99/month"
-- [ ] Feature list:
-  - Unlimited custom games
-  - All 5 languages
-  - All game packs
-- [ ] "Start Free Trial" primary button → initiates RevenueCat trial purchase flow
-- [ ] "Not Now" secondary button → dismiss modal
-- [ ] On successful trial start → dismiss modal, unlock requested feature
-- [ ] On error → display error message, keep modal open
-- [ ] "View Plans" link → navigate to Plan Selection modal
-
----
-
-### 4.10 Plan Selection Modal
-
-**Description**: Shows available subscription plans for comparison.
+**Layout (top to bottom)**:
+1. Close X button (top-right, salmon icon on pink circle)
+2. "UNLOCK PREMIUM" colorful per-letter title
+3. Subtitle: "ENJOY THESE BENEFITS WHEN YOU UPGRADE TO THE PREMIUM PLAN."
+4. 3 benefit rows with teal checkmark circles
+5. Trial toggle: "ENABLE 7-DAY FREE TRIAL" + Switch (on by default)
+6. Plan cards (radio-style, pill-shaped): Yearly (pre-selected, -20% badge) + Monthly
+7. Disclaimer: "NO CHARGES YET. CANCEL ANYTIME."
+8. "CONTINUE" teal pill button
+9. "RESTORE PURCHASE" underlined link
 
 **Acceptance Criteria**:
-- [ ] Two plan cards side by side (or stacked):
-  - **Monthly**: $4.99/month
-  - **Annual**: $29.99/year (save 50%)
-- [ ] Visual "Best Value" badge on annual plan
-- [ ] Each card shows:
-  - Price
-  - Billing frequency
-  - Feature list (same for both)
-- [ ] "Subscribe" button on each card → RevenueCat purchase flow
-- [ ] "Restore Purchases" link at bottom
-- [ ] Close/dismiss button
-- [ ] On successful purchase → dismiss, unlock premium
-- [ ] Handles all IAP edge cases (cancelled, failed, pending)
+- [ ] Full-screen scrollable layout with warm cream background
+- [ ] "UNLOCK PREMIUM" title with per-letter pastel colors matching app design system
+- [ ] 3 benefit rows: Unlimited Game Creation, Multi-Language Support, Get the Latest Learning Packs
+- [ ] Trial toggle defaults to ON with green track/thumb colors
+- [ ] Yearly plan pre-selected with radio button and yellow "-20%" discount badge
+- [ ] Tapping Monthly switches radio selection with haptic feedback
+- [ ] Close X (top-right) dismisses modal with haptic feedback
+- [ ] "CONTINUE" button triggers RevenueCat purchase flow (Phase 9 wiring)
+- [ ] "RESTORE PURCHASE" link triggers RevenueCat restore (Phase 9 wiring)
+- [ ] All text uses custom fonts (SuperbusyActivity) in ALL CAPS
+- [ ] Haptics: Light on close/plan select/toggle/restore, Medium on Continue
+- [ ] Screen scrolls on smaller devices
+
+### 4.10 Plan Selection Route (Redirect)
+
+**Description**: The `PlanSelection` navigation route now redirects to the Unlock Premium screen (StartTrialModal) via `navigation.replace`. This keeps the route alive for backwards compatibility without breaking any existing navigation calls.
+
+**Acceptance Criteria**:
+- [ ] Navigating to PlanSelection immediately redirects to StartTrial
+- [ ] No visual flash during redirect
+- [ ] All existing callers continue to work without changes
 
 ---
 
@@ -401,7 +400,7 @@ Parents of toddlers want engaging, educational screen time that builds vocabular
 
 - Free tier: all preloaded packs, 1 custom game, English only
 - 7-day free trial: all features unlocked
-- Premium: $4.99/month or $29.99/year
+- Premium: $4.99/month or $47.99/year
 - RevenueCat handles receipt validation, entitlement management
 - Free under $2,500 MRR
 - "Restore Purchases" available in Plan Selection modal

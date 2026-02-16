@@ -352,7 +352,7 @@ Phase 10 (Polish, Accessibility, Performance)
 - `src/services/purchases/revenueCat.ts` — init, offerings, purchase flow
 - `src/stores/subscriptionStore.ts`
 - `src/services/firebase/messaging.ts` — push notification registration
-- Updated StartTrialModal, PlanSelectionModal with real RevenueCat flow
+- Wire RevenueCat purchase flow into Unlock Premium screen (StartTrialModal) Continue + Restore handlers
 
 **New Packages**:
 - `@react-native-firebase/*` (app, auth, firestore, storage, messaging, functions)
@@ -484,6 +484,20 @@ Added `expo-haptics` tactile feedback to every interactive element across 18 fil
 | Sea Animals | fish_icon3.png | Yes |
 | Farm Animals | pig_icon.png | Yes |
 | Vehicles | car_icon.png | Yes |
+
+### Unlock Premium Screen (Unified Subscription Modal)
+Merged `StartTrialModal` and `PlanSelectionModal` into a single unified Unlock Premium screen:
+- **StartTrialModal.tsx**: Complete rewrite as full-screen Unlock Premium with colorful per-letter "UNLOCK PREMIUM" title, 3 benefit rows (teal checkmark circles), trial toggle (Switch, defaults ON), radio-style plan cards (Yearly pre-selected with -20% badge, Monthly), "CONTINUE" teal button, "RESTORE PURCHASE" underlined link
+- **PlanSelectionModal.tsx**: Thin redirect — `navigation.replace('StartTrial', {})` in useEffect, keeps route alive
+- Color map: UNLOCK (pink, yellow, blue, green, purple, teal), PREMIUM (teal, blue, sky, yellow, green, peach, pink)
+- Close X: `#EF476F` icon on `#FDE8EC` circle
+- Checkmark circles: `#8ECFC0` bg, white icon
+- Trial toggle: `#A8D8B9` track, `#06D6A0` thumb
+- Selected plan: `#8ECFC0` border, `#F0FAF7` bg
+- Discount badge: `#FFD166` bg, `#8B7E5A` text
+- Continue button: `#8ECFC0` bg, white text, fontSize 24
+- Haptics: Light on close/plan/toggle/restore, Medium on Continue
+- Handlers stub to `goBack()` — RevenueCat wiring deferred to Phase 9
 
 ---
 

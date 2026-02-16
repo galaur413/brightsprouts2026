@@ -140,7 +140,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
               styles.planCard,
               selectedPlan === 'annual' && styles.planCardSelected,
             ]}
-            accessibilityLabel="Yearly plan, $29.99 per year, 50% off"
+            accessibilityLabel="Yearly plan, $47.99 per year, 20% off"
             accessibilityRole="radio"
             accessibilityState={{ selected: selectedPlan === 'annual' }}
           >
@@ -157,10 +157,10 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
               </View>
               <Text style={styles.planName}>YEARLY</Text>
               <View style={styles.discountBadge}>
-                <Text style={styles.discountText}>-50%</Text>
+                <Text style={styles.discountText}>-20%</Text>
               </View>
             </View>
-            <Text style={styles.planPrice}>$29.99/YEAR</Text>
+            <Text style={styles.planPrice}>$47.99/YEAR</Text>
           </Pressable>
 
           {/* Monthly */}
