@@ -62,6 +62,9 @@ export const Ball: React.FC<BallProps> = ({
   );
 
   const hasIcon = config.iconImage != null;
+  // Custom balls render a smaller inner circle so they visually match
+  // bundled icon balls (whose PNGs have inherent padding around the icon)
+  const innerSize = Math.round(diameter * 0.8);
 
   return (
     <GestureDetector gesture={gesture}>
@@ -72,7 +75,6 @@ export const Ball: React.FC<BallProps> = ({
             width: diameter,
             height: diameter,
             borderRadius: config.radius,
-            backgroundColor: hasIcon ? 'transparent' : config.color,
             transform: [
               { translateX: position.x - config.radius },
               { translateY: position.y - config.radius },
@@ -82,7 +84,7 @@ export const Ball: React.FC<BallProps> = ({
         accessibilityLabel={config.label}
         accessibilityRole="button"
       >
-        {hasIcon && (
+        {hasIcon ? (
           <Image
             source={config.iconImage}
             style={{
@@ -91,6 +93,15 @@ export const Ball: React.FC<BallProps> = ({
               borderRadius: config.radius,
             }}
             contentFit="cover"
+          />
+        ) : (
+          <View
+            style={{
+              width: innerSize,
+              height: innerSize,
+              borderRadius: innerSize / 2,
+              backgroundColor: config.color,
+            }}
           />
         )}
         {isLocked && (
@@ -122,12 +133,12 @@ const styles = StyleSheet.create({
   },
   lockBadge: {
     position: 'absolute',
-    bottom: 2,
-    right: 2,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    bottom: 6,
+    right: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(0,0,0,0.45)',
     alignItems: 'center',
     justifyContent: 'center',
   },
