@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "b3eba5c8d210",
+  "session_id": "5110ae4d-ae15-4405-a5a5-7aa0323533cd",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-16T05:35:51.003957Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/screens/AddImageVoiceCueScreen.tsx",
+    "src/screens/CreateGameScreen.tsx",
+    "src/services/media/imagePicker.ts"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "4cb304a8-6763-444b-9efa-5333c7ee2206",
+  "checkpoint_transcript_start": 573,
+  "transcript_lines_at_start": 573,
+  "token_usage": {
+    "input_tokens": 18,
+    "cache_creation_tokens": 8151,
+    "cache_read_tokens": 1999447,
+    "output_tokens": 181,
+    "api_call_count": 16
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-16T05:35:50.610869Z",
+    "agent_lines": 10,
+    "human_added": 123,
+    "human_modified": 2,
+    "human_removed": 0,
+    "total_committed": 135,
+    "agent_percentage": 7.4074074074074066
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/5110ae4d-ae15-4405-a5a5-7aa0323533cd.jsonl"
+}
