@@ -4,8 +4,14 @@ import { GameTile } from './GameTile';
 import { spacing } from '../../theme';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
-const CONTENT_PADDING = spacing.md; // matches GamePlayScreen paddingHorizontal
+const SCREEN_HEIGHT = Dimensions.get('window').height;
+const CONTENT_PADDING = spacing.md;
 const GAP = 10;
+
+// Space used by header + prompt + back button areas
+const TOP_RESERVED = 340;
+const BOTTOM_RESERVED = 90;
+const AVAILABLE_HEIGHT = SCREEN_HEIGHT - TOP_RESERVED - BOTTOM_RESERVED;
 
 interface GridTile {
   imageUri?: string | number;
@@ -32,8 +38,12 @@ export const GameGrid: React.FC<GameGridProps> = ({
 }) => {
   const count = tileCount ?? tiles.length;
   const columns = count <= 6 ? 2 : 3;
+  const rows = Math.ceil(count / columns);
   const availableWidth = SCREEN_WIDTH - 2 * CONTENT_PADDING;
-  const tileSize = Math.floor((availableWidth - (columns - 1) * GAP) / columns);
+
+  const maxByWidth = Math.floor((availableWidth - (columns - 1) * GAP) / columns);
+  const maxByHeight = Math.floor((AVAILABLE_HEIGHT - (rows - 1) * GAP) / rows);
+  const tileSize = Math.min(maxByWidth, maxByHeight);
 
   return (
     <View style={[styles.grid, { width: availableWidth, gap: GAP }]}>

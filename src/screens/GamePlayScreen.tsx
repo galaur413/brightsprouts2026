@@ -314,18 +314,18 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
           <Text style={styles.subtitle}>THE LEARNING GAME YOU CREATE</Text>
         </View>
 
-        {currentTarget && !showCelebration && packType === 'bundled' && (
-          <View style={styles.promptContainer}>
+        {/* Fixed-height prompt area — keeps grid at consistent Y position */}
+        <View style={styles.promptContainer}>
+          {currentTarget && !showCelebration && packType === 'bundled' && (
             <Typography
               variant="h2"
               color={colors.primary}
               align="center"
-              style={styles.promptText}
             >
               {currentTarget.label}
             </Typography>
-          </View>
-        )}
+          )}
+        </View>
 
         <View style={styles.gridContainer}>
           <GameGrid
@@ -395,11 +395,9 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   promptContainer: {
-    marginBottom: spacing.md,
+    height: 50,
     alignItems: 'center',
-  },
-  promptText: {
-    marginBottom: spacing.xs,
+    justifyContent: 'center',
   },
   gridContainer: {
     alignItems: 'center',
