@@ -94,6 +94,33 @@ export const Ball: React.FC<BallProps> = ({
             }}
             contentFit="cover"
           />
+        ) : config.imageUrl ? (
+          <View
+            style={{
+              width: innerSize,
+              height: innerSize,
+              borderRadius: innerSize / 2,
+              overflow: 'hidden',
+            }}
+          >
+            <Image
+              source={{ uri: config.imageUrl }}
+              style={{
+                width: innerSize,
+                height: innerSize,
+                borderRadius: innerSize / 2,
+              }}
+              contentFit="cover"
+            />
+            <View
+              style={{
+                ...StyleSheet.absoluteFillObject,
+                borderRadius: innerSize / 2,
+                backgroundColor: config.color,
+                opacity: 0.4,
+              }}
+            />
+          </View>
         ) : (
           <View
             style={{

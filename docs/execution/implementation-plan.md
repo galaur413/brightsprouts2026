@@ -473,6 +473,14 @@ Added `expo-haptics` tactile feedback to every interactive element across 18 fil
 | Keyboard typing | `selectionAsync()` | TextInput.tsx, CreateGameScreen |
 | Ball swipe | `impactAsync(Light)` | Ball.tsx (already existed) |
 
+### Custom Ball Image Preview
+Custom game balls on the MainScreen now display the first tile's image inside the ball with a semi-transparent pastel color overlay, matching the visual richness of bundled pack icon balls:
+- **Image source**: First tile's `imageThumbnailUrl` (efficient for ~70px circle), falls back to `coverImageUrl`, then solid color
+- **Rendering**: 80% inner circle with `contentFit="cover"`, circular clipping via `borderRadius` + `overflow: hidden`
+- **Pastel overlay**: Absolute-positioned view using the ball's assigned color at 40% opacity — gives a cohesive tinted look
+- **Fallback**: Games with no tile images yet render the existing solid pastel circle
+- **Files changed**: `Ball.tsx` (3-way render branch: icon / image+overlay / solid), `MainScreen.tsx` (image source priority)
+
 ### Bundled Game Packs (8 total)
 | Pack | Icon | Premium |
 |------|------|---------|
