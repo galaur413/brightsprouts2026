@@ -46,14 +46,16 @@ Phase 5                  |
               |
 Phase 7 (Frontend ↔ Backend Integration)  ← JOIN POINT
    |
-Phase 8 (Native Migration: Dev Client + Social Auth + RevenueCat)
+Phase 7.5 (Media Persistence + Image Optimization)
+   |
+Phase 8 (Native Migration + Cloud Sync: Dev Client + Social Auth + RevenueCat)
    |
 Phase 9 (Subscriptions + Parental Controls wiring)
    |
 Phase 10 (Polish, Accessibility, Performance)
 ```
 
-**Critical path**: 0 → 1 → 2 → 3 → 4 → 5 → 7 → 8 → 9 → 10
+**Critical path**: 0 → 1 → 2 → 3 → 4 → 5 → 7 → 7.5 → 8 → 9 → 10
 **Parallel track**: Phase 6 runs alongside Phases 2-5
 **Expo Go window**: Phases 0-7 (fast UI iteration)
 **Dev Client window**: Phases 8-10 (native features)
@@ -334,16 +336,54 @@ Phase 10 (Polish, Accessibility, Performance)
 
 ---
 
-### Phase 8: Native Migration (Dev Client)
+### Phase 7.5: Media Persistence + Image Optimization (Pre-Native)
+
+| | |
+|---|---|
+| **Agent** | coder |
+| **Size** | S |
+| **Expo Go** | Yes |
+| **Dependencies** | Phase 7 |
+
+**Goal**: Fix image persistence (same temp-file bug as audio) + resize images before storage/upload. These fixes are Firebase SDK-agnostic and survive the Phase 8 native migration.
+
+**Background**: Audio recordings were stored as temp OS file URIs that iOS/Android evict between sessions (fixed in audio recording persistence patch). Images from `expo-image-picker` have the exact same problem — they return temp cache paths that the OS can delete. Additionally, phone photos are ~2000x2000+ pixels but tiles display at 100-140px, wasting storage and bandwidth.
+
+**Deliverables**:
+- `src/services/media/imagePicker.ts` — After picking/capturing, resize to 500x500 via `expo-image-manipulator` (already installed v14.0.8), compress to JPEG 0.8, then copy to `{documentDirectory}images/` permanent storage (same pattern as `audioRecorder.ts`). Return permanent URI.
+- Auth gate on game creation — `AddImageVoiceCueScreen.tsx` checks `useAuthStore.user` on mount; redirects to login if not authenticated (ensures every game has a `userId` for cloud upload)
+
+**Acceptance Criteria**:
+- [ ] Images survive app restart (not evicted by OS temp cleanup)
+- [ ] Images are 500x500 JPEG (~40-80KB each, down from ~3MB)
+- [ ] Unauthenticated users cannot reach the game creation flow
+
+---
+
+### Phase 8: Native Migration (Dev Client) + Cloud Sync
 
 | | |
 |---|---|
 | **Agent** | mobile-dev |
 | **Size** | L |
 | **Expo Go** | **NO** (switches to Dev Client) |
-| **Dependencies** | Phase 7 |
+| **Dependencies** | Phase 7.5 |
 
-**Goal**: ONE migration phase — swap Firebase JS SDK → native SDK, add social auth + RevenueCat + push notifications
+**Goal**: ONE migration phase — swap Firebase JS SDK → native SDK, add social auth + RevenueCat + push notifications + **reliable cloud sync with blocking upload**
+
+**Cloud Sync Additions** (essential — users must access games across devices):
+
+The existing upload pipeline (`syncService.ts`, `storageService.ts`) uses fire-and-forget uploads with silent error swallowing. Games end up in Firestore with local `file://` URIs that are useless on other devices. Phase 8 fixes this alongside the native SDK migration so we only write the upload code once (with native Firebase).
+
+- `src/services/firebase/syncService.ts` — New `saveGameWithUpload(userId, game)` function: blocking upload that **propagates errors** instead of swallowing them. Uploads all tile images + audio to Firebase Storage, gets cloud `https://` URLs, saves metadata to Firestore with cloud URLs, returns the updated game object.
+- `src/services/firebase/storageService.ts` — Rewrite internals for `@react-native-firebase/storage`. Fix audio path extension `.m4a` → `.aac`.
+- `src/screens/AddImageVoiceCueScreen.tsx` — FINISHED handler becomes blocking: show upload spinner overlay ("SAVING YOUR GAME..."), `await saveGameWithUpload()`, on success navigate to MainScreen, on failure show Alert with retry option.
+- `src/stores/gameStore.ts` — New `addGameLocal(game)` action: saves to AsyncStorage **without** triggering background cloud sync (since upload already completed). Stores cloud `https://` URLs locally so the app can work offline from cache.
+- Cross-device sync already works: `useFirestoreSync.ts` calls `syncCustomGames()` on login, which fetches games from Firestore with cloud URLs. `expo-image` and `expo-av` both support `https://` URIs natively.
+
+**Upload UX**: Blocking with progress — user sees spinner after tapping FINISHED, waits for upload to complete. Simple and reliable. If upload fails (no connection), user gets an Alert and can retry. Games are never half-saved.
+
+**Estimated upload size per game**: 6 tiles × ~60KB image + ~100KB audio ≈ ~1MB total (after Phase 7.5 image optimization)
 
 **Deliverables**:
 - `app.config.ts` (dynamic config with config plugins), `eas.json`
@@ -546,7 +586,8 @@ Merged `StartTrialModal` and `PlanSelectionModal` into a single unified Unlock P
 | 5 | Content Creation | mobile-dev | L | Yes | with Phase 6 |
 | 6 | Backend (Firestore) | backend-dev | M | N/A | with Phases 2-5 |
 | 7 | Integration | coder | L | Yes | — (join point) |
-| 8 | Native Migration | mobile-dev | L | **No** | — |
+| 7.5 | Media Persistence + Image Optimization | coder | S | Yes | — |
+| 8 | Native Migration + Cloud Sync | mobile-dev | L | **No** | — |
 | 9 | Subscriptions | coder | M | No | — |
 | 10 | Polish + QA | reviewer + mobile-dev | M | No | — |
 
@@ -560,7 +601,7 @@ Max agents: 3 (coordinator + 1 frontend + 1 backend)
 
 Lead Coordinator
   |
-  +-- Frontend Track (sequential: Phases 0→1→2→3→4→5→7→8→9→10)
+  +-- Frontend Track (sequential: Phases 0→1→2→3→4→5→7→7.5→8→9→10)
   |     Agents: mobile-dev, coder
   |
   +-- Backend Track (Phase 6, then joins frontend at Phase 7)
