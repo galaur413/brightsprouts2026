@@ -1,0 +1,33 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "b52a8c270788",
+  "session_id": "3b4b74b7-f140-4d2d-9bee-a70e87fd01c9",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-21T20:16:39.000129Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/services/media/audioRecorder.ts"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "5d983bd2-56f1-40cb-9fad-1e03ffa4d1ca",
+  "checkpoint_transcript_start": 129,
+  "transcript_lines_at_start": 129,
+  "token_usage": {
+    "input_tokens": 27,
+    "cache_creation_tokens": 26805,
+    "cache_read_tokens": 1612613,
+    "output_tokens": 212,
+    "api_call_count": 17
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-21T20:16:38.600141Z",
+    "agent_lines": 10,
+    "human_added": 21,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 31,
+    "agent_percentage": 32.25806451612903
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/3b4b74b7-f140-4d2d-9bee-a70e87fd01c9.jsonl"
+}
