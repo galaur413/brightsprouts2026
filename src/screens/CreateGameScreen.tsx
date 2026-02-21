@@ -239,9 +239,8 @@ const styles = StyleSheet.create({
     paddingTop: 100,
   },
   promptText: {
-    fontFamily: fontFamilies.regular,
-    fontSize: 22,
-    fontWeight: '700',
+    fontFamily: fontFamilies.title,
+    fontSize: 20,
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.xl,
@@ -282,9 +281,8 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   nextButtonText: {
-    fontFamily: fontFamilies.regular,
+    fontFamily: fontFamilies.title,
     fontSize: 18,
-    fontWeight: '600',
     color: '#6BA89E',
     letterSpacing: 1,
   },

@@ -163,9 +163,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   promptText: {
-    fontFamily: fontFamilies.regular,
+    fontFamily: fontFamilies.title,
     fontSize: 23,
-    fontWeight: '700',
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.xl,

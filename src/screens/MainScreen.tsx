@@ -130,7 +130,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
   }, [bundledPacks, customGames]);
 
   return (
-    <ScreenContainer testID="main-screen" edges={['top', 'left', 'right']}>
+    <ScreenContainer testID="main-screen" edges={['top', 'bottom', 'left', 'right']}>
       {/* Settings corner - top left */}
       <Pressable
         onPress={() => {

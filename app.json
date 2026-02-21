@@ -25,6 +25,11 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#FFF8E1"
       },
+      "splash": {
+        "image": "./assets/images/splash-icon.png",
+        "resizeMode": "cover",
+        "backgroundColor": "#FFF8E1"
+      },
       "package": "com.brightsprouts.app",
       "permissions": [
         "android.permission.RECORD_AUDIO"
