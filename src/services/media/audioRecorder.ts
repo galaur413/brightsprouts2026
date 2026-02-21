@@ -123,11 +123,18 @@ export const stopRecording = async (): Promise<RecordingResult> => {
   const status = await recording.getStatusAsync();
   const duration = status.durationMillis ?? 0;
 
-  // Copy from temp dir to permanent Documents dir so the file
+  // Try to copy from temp dir to permanent Documents dir so the file
   // survives app restarts and iOS/Android temp-file cleanup.
-  const permanentUri = await copyToPermanentStorage(tempUri);
+  // Fall back to temp URI if the copy fails — recording still works
+  // short-term, just won't persist across app restarts.
+  let finalUri = tempUri;
+  try {
+    finalUri = await copyToPermanentStorage(tempUri);
+  } catch {
+    // Copy failed — use temp URI as fallback
+  }
 
-  return { uri: permanentUri, duration };
+  return { uri: finalUri, duration };
 };
 
 export const isRecording = (): boolean => {
