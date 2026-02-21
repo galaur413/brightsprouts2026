@@ -1,4 +1,7 @@
 import { Audio } from 'expo-av';
+import * as FileSystem from 'expo-file-system';
+
+const RECORDINGS_DIR = `${FileSystem.documentDirectory}recordings/`;
 
 interface RecordingResult {
   uri: string;
@@ -77,6 +80,21 @@ export const startRecording = async (): Promise<void> => {
   }, MAX_DURATION_MS);
 };
 
+const ensureRecordingsDir = async (): Promise<void> => {
+  const dirInfo = await FileSystem.getInfoAsync(RECORDINGS_DIR);
+  if (!dirInfo.exists) {
+    await FileSystem.makeDirectoryAsync(RECORDINGS_DIR, { intermediates: true });
+  }
+};
+
+const copyToPermanentStorage = async (tempUri: string): Promise<string> => {
+  await ensureRecordingsDir();
+  const filename = `recording-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.aac`;
+  const permanentUri = RECORDINGS_DIR + filename;
+  await FileSystem.copyAsync({ from: tempUri, to: permanentUri });
+  return permanentUri;
+};
+
 export const stopRecording = async (): Promise<RecordingResult> => {
   if (autoStopTimer) {
     clearTimeout(autoStopTimer);
@@ -97,15 +115,19 @@ export const stopRecording = async (): Promise<RecordingResult> => {
     playsInSilentModeIOS: true,
   });
 
-  const uri = recording.getURI();
-  if (!uri) {
+  const tempUri = recording.getURI();
+  if (!tempUri) {
     throw new Error('Recording URI not available');
   }
 
   const status = await recording.getStatusAsync();
   const duration = status.durationMillis ?? 0;
 
-  return { uri, duration };
+  // Copy from temp dir to permanent Documents dir so the file
+  // survives app restarts and iOS/Android temp-file cleanup.
+  const permanentUri = await copyToPermanentStorage(tempUri);
+
+  return { uri: permanentUri, duration };
 };
 
 export const isRecording = (): boolean => {
