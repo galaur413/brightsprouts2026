@@ -1,0 +1,32 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "d000c2869b6a",
+  "session_id": "3b4b74b7-f140-4d2d-9bee-a70e87fd01c9",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-21T19:07:10.167801Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "docs/execution/audio-recording-persistence-fix.md",
+    "src/services/media/audioRecorder.ts"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "ce393245-5600-4f20-9eff-7e95636c95c7",
+  "token_usage": {
+    "input_tokens": 27,
+    "cache_creation_tokens": 150972,
+    "cache_read_tokens": 1323199,
+    "output_tokens": 1040,
+    "api_call_count": 21
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-21T19:07:10.054255Z",
+    "agent_lines": 95,
+    "human_added": 21,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 116,
+    "agent_percentage": 81.89655172413794
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/3b4b74b7-f140-4d2d-9bee-a70e87fd01c9.jsonl"
+}
