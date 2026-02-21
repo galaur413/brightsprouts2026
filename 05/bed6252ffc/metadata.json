@@ -1,0 +1,31 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "05bed6252ffc",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "app.json",
+    "src/components/main-screen/Ball.tsx",
+    "src/screens/AddImageVoiceCueScreen.tsx",
+    "src/screens/AgeVerificationScreen.tsx",
+    "src/screens/CreateGameScreen.tsx",
+    "src/screens/MainScreen.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/05/bed6252ffc/0/metadata.json",
+      "transcript": "/05/bed6252ffc/0/full.jsonl",
+      "context": "/05/bed6252ffc/0/context.md",
+      "content_hash": "/05/bed6252ffc/0/content_hash.txt",
+      "prompt": "/05/bed6252ffc/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 73,
+    "cache_creation_tokens": 211591,
+    "cache_read_tokens": 5369338,
+    "output_tokens": 3298,
+    "api_call_count": 44
+  }
+}
