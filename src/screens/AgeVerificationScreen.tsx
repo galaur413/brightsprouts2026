@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Typography } from '../components/ui/Typography';
@@ -15,6 +15,19 @@ export const AgeVerificationScreen: React.FC<
   MainScreenProps<'AgeVerification'>
 > = ({ navigation, route }) => {
   const { destination } = route.params;
+
+  const titles = useMemo(() => {
+    if (destination === 'CreateGame') {
+      return {
+        primary: 'CREATE YOUR OWN GAME',
+        secondary: 'PARENTS ONLY',
+      };
+    }
+    return {
+      primary: 'PARENT CONTROLS',
+      secondary: null,
+    };
+  }, [destination]);
   const [digits, setDigits] = useState('');
   const [error, setError] = useState('');
 
@@ -56,6 +69,10 @@ export const AgeVerificationScreen: React.FC<
   return (
     <ScreenContainer testID="age-verification-screen" edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.content}>
+        <Text style={styles.primaryTitle}>{titles.primary}</Text>
+        {titles.secondary && (
+          <Text style={styles.secondaryTitle}>{titles.secondary}</Text>
+        )}
         <Text style={styles.promptText}>
           PLEASE ENTER YOUR{'\n'}YEAR OF BIRTH
         </Text>
@@ -162,10 +179,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  promptText: {
+  primaryTitle: {
     fontFamily: fontFamilies.title,
-    fontSize: 23,
+    fontSize: 28,
     color: colors.textPrimary,
+    textAlign: 'center',
+    letterSpacing: 0.5,
+    marginBottom: spacing.sm,
+  },
+  secondaryTitle: {
+    fontFamily: fontFamilies.title,
+    fontSize: 20,
+    color: '#8ECFC0',
+    textAlign: 'center',
+    letterSpacing: 0.5,
+    marginBottom: spacing.md,
+  },
+  promptText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.xl,
     letterSpacing: 0.5,

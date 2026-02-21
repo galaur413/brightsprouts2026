@@ -147,7 +147,7 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
 
   const getButtonColor = (): string => {
     if (recordState === 'recording') return colors.error;
-    if (recordState === 'has-recording') return colors.accent;
+    if (recordState === 'has-recording') return isPlayingBack ? '#6BA89E' : colors.accent;
     return colors.primary;
   };
 
@@ -231,21 +231,32 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
             </Typography>
           )}
           {recordState === 'has-recording' && (
-            <Pressable
-              onPress={handleReRecord}
-              style={styles.reRecordButton}
-              accessibilityLabel="Re-record audio"
-              accessibilityRole="button"
-            >
-              <Icon name="mic" size={16} color={colors.textSecondary} />
-              <Typography
-                variant="caption"
-                color={colors.textSecondary}
-                style={styles.reRecordText}
+            <View style={styles.hasRecordingInfo}>
+              {isPlayingBack && (
+                <Typography
+                  variant="caption"
+                  color="#6BA89E"
+                  style={styles.playingLabel}
+                >
+                  PLAYING...
+                </Typography>
+              )}
+              <Pressable
+                onPress={handleReRecord}
+                style={styles.reRecordButton}
+                accessibilityLabel="Re-record audio"
+                accessibilityRole="button"
               >
-                Re-record
-              </Typography>
-            </Pressable>
+                <Icon name="mic" size={16} color={colors.textSecondary} />
+                <Typography
+                  variant="caption"
+                  color={colors.textSecondary}
+                  style={styles.reRecordText}
+                >
+                  Re-record
+                </Typography>
+              </Pressable>
+            </View>
           )}
         </View>
       </View>
@@ -296,5 +307,11 @@ const styles = StyleSheet.create({
   },
   reRecordText: {
     marginLeft: spacing.xs,
+  },
+  hasRecordingInfo: {
+    gap: 6,
+  },
+  playingLabel: {
+    letterSpacing: 1,
   },
 });

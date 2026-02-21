@@ -32,7 +32,6 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
   const updateGame = useGameStore((s) => s.updateGame);
 
   const [gameName, setGameName] = useState('');
-  const [coverImageUri, setCoverImageUri] = useState('');
   const [editTiles, setEditTiles] = useState<EditableTile[]>([]);
   const [hasChanges, setHasChanges] = useState(false);
   const [nameError, setNameError] = useState<string | undefined>(undefined);
@@ -46,7 +45,6 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
     const game = getGame(gameId);
     if (game) {
       setGameName(game.name);
-      setCoverImageUri(game.coverImageUrl);
       setEditTiles(
         game.tiles.map((t) => ({
           index: t.index,
@@ -78,14 +76,6 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
       } else {
         setNameError(undefined);
       }
-    },
-    [markChanged],
-  );
-
-  const handleCoverImageSelected = useCallback(
-    (uri: string) => {
-      setCoverImageUri(uri);
-      markChanged();
     },
     [markChanged],
   );
@@ -150,8 +140,6 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
 
     updateGame(gameId, {
       name: gameName.trim(),
-      coverImageUrl: coverImageUri,
-      coverImageThumbnailUrl: coverImageUri,
       tiles: gameTiles,
       isComplete: allComplete,
     });
@@ -159,7 +147,6 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
     navigation.goBack();
   }, [
     gameName,
-    coverImageUri,
     editTiles,
     gameId,
     updateGame,
@@ -215,22 +202,6 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
           error={nameError}
           accessibilityLabel="Game name input"
         />
-
-        <Typography
-          variant="bodyBold"
-          color={colors.textPrimary}
-          style={styles.sectionLabel}
-        >
-          Cover Image
-        </Typography>
-        <View style={styles.coverImageContainer}>
-          <ImagePickerButton
-            imageUri={coverImageUri || null}
-            onImageSelected={handleCoverImageSelected}
-            size={160}
-            label="Change Cover"
-          />
-        </View>
 
         <Typography
           variant="bodyBold"
@@ -405,10 +376,6 @@ const styles = StyleSheet.create({
   sectionLabel: {
     marginTop: spacing.md,
     marginBottom: spacing.sm,
-  },
-  coverImageContainer: {
-    alignItems: 'center',
-    marginBottom: spacing.md,
   },
   tileGrid: {
     flexDirection: 'row',
