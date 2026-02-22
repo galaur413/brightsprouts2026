@@ -1,0 +1,36 @@
+Implement the following plan:
+
+# Plan: EditGameScreen — 3 Small Modal Fixes
+
+## Context
+
+The tile editor modal in EditGameScreen has a few elements that are unnecessary or misleading. The overall screen layout stays as-is — only the modal content changes.
+
+## File to Modify
+
+**`src/screens/EditGameScreen.tsx`** — 3 targeted edits in the tile editor modal
+
+## Changes
+
+### 1. Remove "Tile {n}" modal title
+Change `title={...}` to `title=""` on the `<Modal>` component (currently line ~283).
+
+### 2. Change "Voice Recording (optional)" to "Record Your Voice"
+The label currently says `Voice Recording (optional)` (line ~313). Change to `Record Your Voice` — audio is required, not optional.
+
+### 3. Hide the "Label" section
+Remove (or comment out) the "Label" `<Typography>` heading and the `<TextInput>` for tile label (lines ~325-340). We may bring this back later so keep the `label` field in `EditableTile` — just hide it from the UI.
+
+## Verification
+
+1. Open Edit Game, tap a tile with an image — modal has no title, says "Record Your Voice", no label field
+2. TypeScript compiles without new errors
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+push updates
