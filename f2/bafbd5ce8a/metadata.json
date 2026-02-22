@@ -1,0 +1,33 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "f2bafbd5ce8a",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 2,
+  "files_touched": [
+    ".easignore",
+    ".env.schema",
+    ".gitignore",
+    "GoogleService-Info.plist",
+    "assets/images/background.png",
+    "google-services.json",
+    "plugins/withModularHeaders.js",
+    "scripts/optimize-assets.js"
+  ],
+  "sessions": [
+    {
+      "metadata": "/f2/bafbd5ce8a/0/metadata.json",
+      "transcript": "/f2/bafbd5ce8a/0/full.jsonl",
+      "context": "/f2/bafbd5ce8a/0/context.md",
+      "content_hash": "/f2/bafbd5ce8a/0/content_hash.txt",
+      "prompt": "/f2/bafbd5ce8a/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 26,
+    "cache_creation_tokens": 49830,
+    "cache_read_tokens": 1331038,
+    "output_tokens": 2228,
+    "api_call_count": 22
+  }
+}
