@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "469354124388",
+    "project_id": "brightsprouts-57178",
+    "storage_bucket": "brightsprouts-57178.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:469354124388:android:1074868b04e989c0653b71",
+        "android_client_info": {
+          "package_name": "com.brightsprouts.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "469354124388-t7t964vpsaddp26jkoguvi6gqc7i98gm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB2urHEBI9s6oX5XyRGWAGre4ajL_FvOXE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "469354124388-t7t964vpsaddp26jkoguvi6gqc7i98gm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "469354124388-fgnu002fk35rvfgghp75tr0prmaepb5r.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.brightsprouts.app"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

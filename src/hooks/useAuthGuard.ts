@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useAuthStore } from '../stores/authStore';
-import { isFirebaseConfigured } from '../config/firebase';
 import type { RootScreenProps } from '../navigation/types';
 
 type NavigationProp = RootScreenProps<'Loading'>['navigation'];
@@ -11,8 +10,7 @@ export const useAuthGuard = (navigation: NavigationProp) => {
   useEffect(() => {
     if (isLoading) return;
 
-    if (!isFirebaseConfigured || isAuthenticated) {
-      // No Firebase = skip auth, go straight to Main for UI testing
+    if (isAuthenticated) {
       navigation.reset({
         index: 0,
         routes: [{ name: 'Main' }],

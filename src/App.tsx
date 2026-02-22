@@ -6,6 +6,7 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { RootNavigator } from './navigation/RootNavigator';
 import { colors } from './theme';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as revenueCatService from './services/subscription/revenueCatService';
 import * as pushService from './services/notifications/pushService';
 import { useAuthStore } from './stores/authStore';
@@ -29,6 +30,13 @@ export default function App() {
   useEffect(() => {
     const timer = setTimeout(() => setMinTimePassed(true), MIN_SPLASH_MS);
     return () => clearTimeout(timer);
+  }, []);
+
+  // Configure Google Sign-In
+  useEffect(() => {
+    GoogleSignin.configure({
+      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '469354124388-t7t964vpsaddp26jkoguvi6gqc7i98gm.apps.googleusercontent.com',
+    });
   }, []);
 
   // Initialize RevenueCat and sync with auth state
