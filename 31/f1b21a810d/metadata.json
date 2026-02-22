@@ -3,10 +3,31 @@
   "checkpoint_id": "31f1b21a810d",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 1,
+  "checkpoints_count": 0,
   "files_touched": [
+    ".env",
     "app.json",
-    "plugins/withModularHeaders.js"
+    "plugins/withModularHeaders.js",
+    "src/App.tsx",
+    "src/config/firebase.ts",
+    "src/hooks/useFirestoreSync.ts",
+    "src/modals/StartTrialModal.tsx",
+    "src/screens/AddImageVoiceCueScreen.tsx",
+    "src/screens/GamePlayScreen.tsx",
+    "src/screens/LogInScreen.tsx",
+    "src/screens/ParentControlsScreen.tsx",
+    "src/screens/SignUpScreen.tsx",
+    "src/services/auth/authService.ts",
+    "src/services/firebase/firestoreService.ts",
+    "src/services/firebase/storageService.ts",
+    "src/services/firebase/syncService.ts",
+    "src/services/media/audioPlayer.ts",
+    "src/services/media/audioRecorder.ts",
+    "src/services/notifications/pushService.ts",
+    "src/services/subscription/revenueCatService.ts",
+    "src/stores/authStore.ts",
+    "src/stores/userProfileStore.ts",
+    "src/types/user.ts"
   ],
   "sessions": [
     {
@@ -18,10 +39,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 51,
-    "cache_creation_tokens": 34352,
-    "cache_read_tokens": 5063616,
-    "output_tokens": 2930,
-    "api_call_count": 41
+    "input_tokens": 33,
+    "cache_creation_tokens": 23479,
+    "cache_read_tokens": 2565759,
+    "output_tokens": 5229,
+    "api_call_count": 17
   }
 }
