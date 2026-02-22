@@ -1,0 +1,47 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "06803dccf88a",
+  "session_id": "2c1da6f7-db46-4606-b6b4-26b8bd5518b1",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-22T01:54:38.473577Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".env.schema",
+    "assets/images/background.png",
+    "src/components/ui/ColoredTitle.tsx",
+    "src/modals/ConfirmationModal.tsx",
+    "src/modals/FeedbackModal.tsx",
+    "src/modals/LanguageSelectionModal.tsx",
+    "src/modals/StartTrialModal.tsx",
+    "src/screens/AddImageVoiceCueScreen.tsx",
+    "src/screens/CreateGameScreen.tsx",
+    "src/screens/EditGameScreen.tsx",
+    "src/screens/EditMyGamesScreen.tsx",
+    "src/screens/GamePlayScreen.tsx",
+    "src/screens/LoadingScreen.tsx",
+    "src/screens/LogInScreen.tsx",
+    "src/screens/MainScreen.tsx",
+    "src/screens/ParentControlsScreen.tsx",
+    "src/screens/SignUpScreen.tsx",
+    "src/services/media/imagePicker.ts"
+  ],
+  "agent": "Claude Code",
+  "token_usage": {
+    "input_tokens": 273,
+    "cache_creation_tokens": 177928,
+    "cache_read_tokens": 2898621,
+    "output_tokens": 17110,
+    "api_call_count": 24
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-22T01:54:38.062022Z",
+    "agent_lines": 3,
+    "human_added": 566,
+    "human_modified": 702,
+    "human_removed": 0,
+    "total_committed": 1271,
+    "agent_percentage": 0.23603461841070023
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/2c1da6f7-db46-4606-b6b4-26b8bd5518b1.jsonl"
+}

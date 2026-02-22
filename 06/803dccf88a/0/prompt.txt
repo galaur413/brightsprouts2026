@@ -1,0 +1,393 @@
+Implement the following plan:
+
+# BrightSprouts — Numbered Change List (Can Do Now)
+
+These 12 changes require no native SDK — they all work in Expo Go and current TestFlight builds.
+
+---
+
+## 1. Image Persistence Fix
+**File:** `src/services/media/imagePicker.ts` (65 lines)
+**Problem:** `pickFromLibrary()` and `takePhoto()` return raw temp URIs from expo-image-picker. Images don't survive app restarts (same bug audio had before we fixed it).
+**Fix:** After picking/capturing, resize to 500x500 via `expo-image-manipulator` (already installed but unused), compress to JPEG 0.8, copy to `{FileSystem.documentDirectory}images/`. Return the permanent URI. Mirror the pattern from `audioRecorder.ts` `copyToPermanentStorage`.
+
+---
+
+## 2. ColoredTitle Extraction
+**Currently duplicated in 5 files:**
+- `src/screens/MainScreen.tsx`
+- `src/screens/CreateGameScreen.tsx`
+- `src/screens/AddImageVoiceCueScreen.tsx`
+- `src/screens/GamePlayScreen.tsx`
+- `src/modals/StartTrialModal.tsx`
+
+**Fix:** Extract `ColoredTitle` component + `LETTER_COLORS` map to `src/components/ui/ColoredTitle.tsx`. Replace all 5 copies with imports.
+
+---
+
+## 3. ParentControlsScreen Redesign
+**File:** `src/screens/ParentControlsScreen.tsx` (343 lines)
+**Current state:** White background, generic `Header`, system fonts. Plan status is a tiny caption. No subscription management buttons at all.
+**What it has:** Edit My Games, Change Language, Send Feedback menu items. Sign Out + Delete Account at bottom.
+**What it needs:**
+- Cream `#FFF8E1` bg, custom fonts
+- Prominent subscription status section (Free / Trial / Premium)
+- "Upgrade" button for free users (navigates to StartTrial)
+- Stub "Manage Subscription" and "Cancel Subscription" links (will wire to platform settings in Phase 9)
+- Pastel-styled menu items matching app aesthetic
+
+---
+
+## 4. EditMyGamesScreen Redesign
+**File:** `src/screens/EditMyGamesScreen.tsx` (243 lines)
+**Current state:** White background, generic Header, standard Card components in a FlatList. Shows cover image, name, "X tiles", created date, delete button.
+**What it needs:**
+- Cream bg, branded fonts
+- Pastel-styled game cards (not generic Card component)
+- Show completed tile count like "3/4 tiles" instead of just "4 tiles"
+
+---
+
+## 5. EditGameScreen Redesign
+**File:** `src/screens/EditGameScreen.tsx` (~440 lines)
+**Current state:** White bg, generic Header. Tile grid has dashed borders. Modal already fixed (no title, "Record Your Voice", no label field).
+**What it needs:**
+- Cream bg, branded fonts
+- Branded header area (ColoredTitle or simpler branded title)
+- Tile grid aesthetic to match AddImageVoiceCueScreen style
+
+---
+
+## 6. SignUpScreen Redesign
+**File:** `src/screens/SignUpScreen.tsx` (215 lines)
+**Current state:** White bg, generic Header with "Create Account", standard TextInputs for Display Name / Email / Password, Sign Up button, "Already have an account? Log In" link. Fully functional with Firebase auth.
+**What it needs:**
+- Cream bg, custom fonts
+- BrightSprouts branded header (ColoredTitle + kids illustration or simplified version)
+- Pastel-styled form inputs and button (teal accent)
+- Error banner in pastel style
+
+---
+
+## 7. LogInScreen Redesign
+**File:** `src/screens/LogInScreen.tsx` (260 lines)
+**Current state:** White bg, generic Header with "Welcome Back", Email/Password inputs, Forgot Password link, Log In button, "Don't have an account? Sign Up" link. Has password reset flow. Fully functional.
+**What it needs:** Same branded treatment as SignUpScreen — cream bg, custom fonts, pastel form, branded header.
+
+---
+
+## 8. LanguageSelectionModal Redesign
+**File:** `src/modals/LanguageSelectionModal.tsx` (162 lines)
+**Current state:** White bg, generic Header, list of 5 languages (English free, others locked for free tier → navigates to StartTrial). Cancel/Save buttons.
+**Bug:** `handleSave()` calls `setLanguage()` locally but never persists to Firestore — language choice lost on re-login.
+**What it needs:**
+- Cream bg, branded fonts
+- Pastel-styled language rows
+- Fix: add `firestoreService.updateUserProfile` call in `handleSave`
+
+---
+
+## 9. FeedbackModal Redesign
+**File:** `src/modals/FeedbackModal.tsx` (191 lines)
+**Current state:** White bg, generic Header, 5-star rating (using Icon), text message input, Cancel/Submit buttons. Submits to Firestore via `firestoreService.submitFeedback`. Fully functional.
+**What it needs:** Cream bg, branded fonts, pastel-styled stars and buttons. Logic is fine as-is.
+
+---
+
+## 10. ConfirmationModal Redesign
+**File:** `src/modals/ConfirmationModal.tsx` (76 lines)
+**Current state:** Minimal utility modal — dynamic title from route params, message, Cancel/Confirm buttons. Very small file.
+**What it needs:** Cream bg, branded fonts. Low priority since it's a utility modal users rarely see directly.
+
+---
+
+## 11. LoadingScreen Branding
+**File:** `src/screens/LoadingScreen.tsx` (45 lines)
+**Current state:** Cream bg (already correct), but uses plain `Typography variant="hero"` for "BrightSprouts" text + generic `LoadingSpinner`. Runs auth hooks (`useAuth`, `useAuthGuard`, `useFirestoreSync`).
+**What it needs:**
+- Replace plain text with ColoredTitle component (per-letter pastel colors)
+- Add kids illustration image (same as MainScreen/GamePlayScreen headers)
+- Optional: giggle sound effect on load (PRD item — may need expo-av/expo-audio)
+
+---
+
+## 12. AddImageVoiceCueScreen — Auth Gate
+**File:** `src/screens/AddImageVoiceCueScreen.tsx`
+**Problem:** No check for whether user is authenticated on mount. If somehow reached without auth, game creation would fail silently.
+**Fix:** Add mount-only `useEffect` that checks `useAuthStore.user` — if null, navigate back to auth flow. Small safety net.
+
+---
+
+# Execution Order
+
+## Batch A — Foundation (do first)
+1. **#2 ColoredTitle extraction** — unblocks cleaner screen redesigns
+2. **#1 Image persistence fix** — critical bug fix
+3. **#12 Auth gate on AddImageVoiceCue** — quick safety net
+
+## Batch B — Screen Redesigns (match existing patterns)
+4. **#6 SignUpScreen** + **#7 LogInScreen** — first screens users see
+5. **#3 ParentControlsScreen** — add subscription section stubs
+6. **#4 EditMyGamesScreen** + **#5 EditGameScreen**
+
+## Batch C — Modal Redesigns
+7. **#8 LanguageSelectionModal** — includes Firestore persist bug fix
+8. **#9 FeedbackModal** + **#10 ConfirmationModal**
+
+## Batch D — Polish
+9. **#11 LoadingScreen branding**
+
+## TestFlight build after Batch D
+
+---
+
+# Decision: Free-Tier Local-Only Storage
+
+Free users' 1 game stored locally only (no cloud sync). Premium users get cloud backup + sync.
+
+**Implementation (Phase 8/9):**
+- Gate `useFirestoreSync` and `syncService.uploadGameMedia` behind `subscriptionStatus !== 'free'`
+- On premium upgrade: trigger one-time bulk upload of existing local games
+- Current local-only Zustand storage already works for this — no changes needed now
+
+---
+
+# Later Phases (Native SDK Required — need to set up RevenueCat, Google OAuth, Apple Sign-In)
+
+**Phase 8:** Firebase native SDK migration, social auth (Google/Apple), RevenueCat IAP, cloud sync gating (free=local, premium=cloud), volume warning banner, expo-av → expo-audio migration
+
+**Phase 9:** Real subscription wiring (RevenueCat → subscriptionStatus), trial expiry, one-time local→cloud migration on upgrade, ParentControls subscription buttons wired to platform settings
+
+**Phase 10:** Accessibility audit, global error boundary, performance profiling
+
+**Infrastructure:** Firebase Cloud Functions, GitHub Actions CI/CD, COPPA legal review, App Store metadata
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+should you proceed with all the phase changes?
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me analyze the conversation chronologically:
+
+1. **Initial Request**: The user provided a detailed 12-item plan for BrightSprouts (a toddler learning app) covering UI polish changes that can be done without native SDK dependencies. The plan was organized into 4 batches (A-D) with specific execution order.
+
+2. **Batch A Implementation (Foundation)**:
+   - #2 ColoredTitle extraction - Created shared component, replaced in 5 files
+   - #1 Image persistence fix - Rewrote imagePicker.ts with expo-image-manipulator
+   - #12 Auth gate on AddImageVoiceCueScreen
+
+3. **Batch B Implementation (Screen Redesigns)**:
+   - #6 SignUpScreen + #7 LogInScreen - Branded headers, pastel forms
+   - #3 ParentControlsScreen - Subscription card, upgrade button, pastel menu
+   - #4 EditMyGamesScreen - Pastel game cards, completed tile counts
+   - #5 EditGameScreen - Branded title, solid tiles
+
+4. **Batch C Implementation (Modal Redesigns)**:
+   - #8 LanguageSelectionModal - Pastel rows (Firestore bug was already fixed in store)
+   - #9 FeedbackModal - Pastel stars, branded input
+   - #10 ConfirmationModal - Branded fonts, pastel buttons
+
+5. **Batch D Implementation (Polish)**:
+   - #11 LoadingScreen - ColoredTitle + kids illustration
+
+6. **TypeScript verification**: Only pre-existing `documentDirectory` type errors found (also on audioRecorder.ts which wasn't modified)
+
+7. **Git commit and push**: 16 files changed, 1310 insertions, 730 deletions, pushed to master
+
+8. **User asked "should you proceed with all the phase changes?"** - This triggered plan mode re-entry
+
+9. **Clarification**: I asked what to do next - user chose "UI review first" over TestFlight build or Phase 8
+
+10. **Current state**: In plan mode with a review checklist written to the plan file. The user then asked for a conversation summary.
+
+Key technical details to capture:
+- ColoredTitle component API: text, fontSize, lineHeight, letterColors, style props
+- Image persistence pattern: manipulateAsync → resize 500x500 → JPEG 0.8 → copy to Documents/images/
+- Design system constants: #FFF8E1 bg, #F5F0E1 input bg, #8ECFC0 teal accent, #FFD166 gold, fontFamilies.title/regular
+- All screens now use consistent pastel styling pattern with back button at bottom-left
+- The LanguageSelectionModal "Firestore bug" mentioned in the plan didn't actually exist - the store already synced via firestoreService.updateUserProfile
+
+Summary:
+1. Primary Request and Intent:
+   The user provided a comprehensive 12-item numbered change list for the BrightSprouts toddler learning app, organized into 4 execution batches (A-D). The changes covered: image persistence bug fix, ColoredTitle component extraction from 5 files, redesign of 6 screens (ParentControls, EditMyGames, EditGame, SignUp, LogIn, LoadingScreen), redesign of 3 modals (LanguageSelection, Feedback, Confirmation), and an auth gate safety net. All changes were scoped to work without native SDKs (Expo Go compatible). After implementation, the user chose "UI review first" before doing a TestFlight build.
+
+2. Key Technical Concepts:
+   - React Native + Expo SDK 54, React 19, RN 0.81, Reanimated v4
+   - Zustand for state management with persist middleware
+   - Firebase JS SDK for auth/Firestore
+   - expo-image-manipulator for image resize/compress (manipulateAsync, SaveFormat)
+   - expo-file-system for permanent storage (documentDirectory)
+   - Custom font families: SuperbusyActivity-Regular (title), SuperbusyActivity-Text (regular)
+   - Design system: #FFF8E1 cream bg, #F5F0E1 warm input bg, #8ECFC0 teal accent, #FFD166 gold, #E8E0D0 muted border
+   - ColoredTitle per-letter pastel coloring pattern with configurable letterColors map
+   - Consistent back button pattern: absolute positioned bottom-left, teal #8ECFC0 back icon
+   - Haptics integration: Light for taps/nav, Medium for destructive/submit, selectionAsync for keyboard
+
+3. Files and Code Sections:
+
+   - **`src/components/ui/ColoredTitle.tsx`** (NEW)
+     - Shared component extracted from 5 files to eliminate duplication
+     - Props: text, fontSize (default 52), lineHeight (default 60), letterColors (default BRIGHT/SPROUTS map), style (ViewStyle)
+     - Exports both `ColoredTitle` component and `LETTER_COLORS` constant
+     ```tsx
+     export const LETTER_COLORS: Record<string, string[]> = {
+       BRIGHT: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
+       SPROUTS: ['#8ECFC0', '#A8D4E6', '#9DD5ED', '#F9E07F', '#A8D8B9', '#F5CDA7', '#A8D8B9'],
+     };
+     interface ColoredTitleProps {
+       text: string;
+       fontSize?: number;
+       lineHeight?: number;
+       letterColors?: Record<string, string[]>;
+       style?: ViewStyle;
+     }
+     ```
+
+   - **`src/services/media/imagePicker.ts`** (REWRITTEN)
+     - Fixed image persistence bug: images now survive app restarts
+     - Pattern mirrors audioRecorder.ts copyToPermanentStorage
+     - Uses expo-image-manipulator to resize to 500x500, compress JPEG 0.8
+     - Copies to `{documentDirectory}images/` directory
+     - Falls back to temp URI if persistence fails
+     ```tsx
+     const IMAGES_DIR = `${FileSystem.documentDirectory}images/`;
+     const persistImage = async (tempUri: string): Promise<string> => {
+       const manipulated = await manipulateAsync(
+         tempUri,
+         [{ resize: { width: 500, height: 500 } }],
+         { compress: 0.8, format: SaveFormat.JPEG },
+       );
+       await ensureImagesDir();
+       const filename = `image-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg`;
+       const permanentUri = IMAGES_DIR + filename;
+       await FileSystem.copyAsync({ from: manipulated.uri, to: permanentUri });
+       return permanentUri;
+     };
+     ```
+
+   - **`src/screens/MainScreen.tsx`** (EDITED)
+     - Removed local LETTER_COLORS + ColoredTitle (lines 38-70), removed titleWordRow/titleChar styles
+     - Added import: `import { ColoredTitle } from '../components/ui/ColoredTitle';`
+     - Usage unchanged: `<ColoredTitle text="BRIGHT SPROUTS" />` (default fontSize 52)
+
+   - **`src/screens/CreateGameScreen.tsx`** (EDITED)
+     - Same ColoredTitle extraction, usage changed to: `<ColoredTitle text="BRIGHT SPROUTS" fontSize={36} lineHeight={42} />`
+
+   - **`src/screens/AddImageVoiceCueScreen.tsx`** (EDITED)
+     - ColoredTitle extraction + auth gate added
+     - Added `import { useAuthStore } from '../stores/authStore';`
+     - Auth gate useEffect:
+     ```tsx
+     const user = useAuthStore((s) => s.user);
+     useEffect(() => {
+       if (!user) { navigation.goBack(); }
+     }, []);
+     ```
+
+   - **`src/screens/GamePlayScreen.tsx`** (EDITED)
+     - ColoredTitle extraction only, no functional changes
+
+   - **`src/modals/StartTrialModal.tsx`** (EDITED)
+     - ColoredTitle extraction, local colors renamed to UNLOCK_PREMIUM_COLORS
+     - Usage: `<ColoredTitle text="UNLOCK PREMIUM" fontSize={38} lineHeight={46} letterColors={UNLOCK_PREMIUM_COLORS} style={styles.titleContainer} />`
+
+   - **`src/screens/SignUpScreen.tsx`** (REWRITTEN)
+     - Branded header with ColoredTitle fontSize=36 + kids illustration (80x76)
+     - Pastel form inputs (#F5F0E1 bg, transparent border, #B0A898 placeholder)
+     - Teal #8ECFC0 sign up button, pastel #FDE8EC error banner
+     - Haptics on all interactions (selectionAsync for typing, Medium for submit)
+
+   - **`src/screens/LogInScreen.tsx`** (REWRITTEN)
+     - Same branded treatment as SignUpScreen
+     - Includes password reset flow with #E8F8F0 success banner
+     - Forgot Password link in teal #8ECFC0
+
+   - **`src/screens/ParentControlsScreen.tsx`** (REWRITTEN)
+     - Removed generic Header, added branded "PARENT CONTROLS" title (fontFamilies.title, 28px)
+     - Subscription card: #F5F0E1 bg, plan badge (color-coded: premium=#06D6A0, trial=#FFD166, free=#B0A898)
+     - "UPGRADE TO PREMIUM" button for free users (navigates to StartTrial)
+     - "Manage Subscription" stub link for premium users
+     - Pastel menu items in #F5F0E1 container with #E8E0D0 dividers
+     - Back button at absolute bottom-left
+
+   - **`src/screens/EditMyGamesScreen.tsx`** (REWRITTEN)
+     - Removed generic Header/Card, branded "MY GAMES" title
+     - Pastel game cards (#F5F0E1, borderRadius 16)
+     - Shows completed tile count: `{completedTiles}/{item.tiles.length} tiles`
+     - Uses first tile image as thumbnail when no cover image
+
+   - **`src/screens/EditGameScreen.tsx`** (REWRITTEN)
+     - Branded "EDIT GAME" title, removed dashed border tiles
+     - Solid pastel tiles (#F5F0E1, borderRadius 16)
+     - Pastel name input matching other screens
+     - Save/Cancel buttons in teal/cream pattern
+     - Modal kept intact (ImagePickerButton, AudioRecordButton, Button component)
+
+   - **`src/modals/LanguageSelectionModal.tsx`** (REWRITTEN)
+     - Branded "SELECT LANGUAGE" title
+     - Pastel language rows (#F5F0E1, selected=#F0FAF7 with #8ECFC0 border)
+     - Teal check circles for selected, lock icons for locked
+     - NOTE: The "Firestore persist bug" in the plan didn't actually exist — userProfileStore.setLanguage already syncs to Firestore
+
+   - **`src/modals/FeedbackModal.tsx`** (REWRITTEN)
+     - Branded "SEND FEEDBACK" title
+     - Stars: #FFD166 filled, #E8E0D0 empty (size 40)
+     - Pastel text input (#F5F0E1, borderRadius 12)
+     - Cancel/Submit in cream/teal pattern
+
+   - **`src/modals/ConfirmationModal.tsx`** (REWRITTEN)
+     - Removed Header, branded title using fontFamilies.title (24px)
+     - Pastel Cancel (#F5F0E1, #8B7E5A text) / Confirm (#8ECFC0, white text) buttons
+     - Added haptics on both buttons
+
+   - **`src/screens/LoadingScreen.tsx`** (REWRITTEN)
+     - Replaced plain Typography "BrightSprouts" with ColoredTitle + kids illustration
+     - Same layout as MainScreen header (titleRow flexDirection row)
+     - Added `import { Image } from 'expo-image';` and `import { ColoredTitle }`
+
+   - **`src/stores/userProfileStore.ts`** (READ ONLY)
+     - Confirmed setLanguage already syncs to Firestore via firestoreService.updateUserProfile
+     - This resolved the "bug" in item #8 — no fix was needed
+
+4. Errors and fixes:
+   - **TypeScript `documentDirectory` error**: `npx tsc --noEmit` showed errors on both imagePicker.ts and audioRecorder.ts for `Property 'documentDirectory' does not exist`. This is a **pre-existing** type issue with expo-file-system in this project (audioRecorder.ts had the same error before any changes). The app builds and runs fine via EAS — it's a type definition issue, not a runtime issue. No fix applied as it was pre-existing.
+   - **LanguageSelectionModal "Firestore bug" didn't exist**: The plan stated `handleSave()` calls `setLanguage()` locally but never persists to Firestore. Investigation showed `useUserProfileStore.setLanguage` already calls `firestoreService.updateUserProfile(userId, { selectedLanguage: lang })` in the store. No bug fix was needed — only the visual redesign was applied.
+
+5. Problem Solving:
+   - Successfully extracted ColoredTitle from 5 files with different fontSize/lineHeight/letterColors configurations into a single configurable component
+   - StartTrialModal required special handling: different letter colors (UNLOCK/PREMIUM vs BRIGHT/SPROUTS), different fontSize (38 vs 52), and centered word rows via style prop
+   - Image persistence mirrored the proven audioRecorder pattern with added resize/compress step
+   - All screen redesigns maintained full functional logic while replacing visual presentation
+   - Consistent design language applied: cream bg (from ScreenContainer), #F5F0E1 input/card bg, #8ECFC0 teal accent, #E8E0D0 borders, fontFamilies.title for headings, fontFamilies.regular for body
+
+6. All user messages:
+   - "Implement the following plan: [detailed 12-item numbered change list with batches A-D, execution order, decisions about free-tier storage, and later phase descriptions]"
+   - "should you proceed with all the phase changes?" (triggered plan mode)
+   - Selected "UI review first" when asked about next steps (over TestFlight build or Phase 8)
+
+7. Pending Tasks:
+   - UI review of all 12 changes in Expo Go / simulator before TestFlight build
+   - TestFlight build after UI review is satisfactory (`eas build --profile production --platform ios` then `eas submit --platform ios`)
+   - Phase 8-10 work (deferred — requires native SDKs): Firebase native migration, RevenueCat IAP, social auth, expo-av→expo-audio migration, subscription wiring, accessibility audit
+
+8. Current Work:
+   The plan was entered into plan mode after the user asked "should you proceed with all the phase changes?" The user selected "UI review first" — meaning they want to run the app locally and visually review all 12 redesigned screens before proceeding. A review checklist was written to the plan file. The conversation was at the point of exiting plan mode when the summary was requested.
+
+9. Optional Next Step:
+   Exit plan mode and wait for the user to report UI feedback from their local review. The user chose "UI review first" — they will run `npx expo start`, test each screen, and report visual issues or tweaks needed. No proactive work should be done until the user provides feedback from their review.
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+Please continue the conversation from where we left off without asking the user any further questions. Continue with the last task that you were asked to work on.
+
+---
+
+[Request interrupted by user for tool use]
