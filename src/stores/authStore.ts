@@ -1,12 +1,8 @@
 import { create } from 'zustand';
 import * as authService from '../services/auth/authService';
 import { getFirebaseErrorMessage } from '../utils/firebaseErrors';
+import type { FirebaseError } from 'firebase/app';
 import * as firestoreService from '../services/firebase/firestoreService';
-
-interface FirebaseError {
-  code: string;
-  message: string;
-}
 
 interface AuthUser {
   uid: string;

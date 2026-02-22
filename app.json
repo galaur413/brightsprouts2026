@@ -17,7 +17,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.brightsprouts.app",
       "usesAppleSignIn": true,
-      "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -33,7 +32,6 @@
         "backgroundColor": "#FFF8E1"
       },
       "package": "com.brightsprouts.app",
-      "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ]
@@ -54,18 +52,13 @@
           "microphonePermission": "BrightSprouts needs microphone access so you can record voice cues for your games."
         }
       ],
-      "./plugins/withModularHeaders",
-      "@react-native-firebase/app",
-      "@react-native-firebase/auth",
-      "@react-native-firebase/messaging",
       "@react-native-google-signin/google-signin",
       "expo-asset",
       [
         "expo-build-properties",
         {
           "ios": {
-            "deploymentTarget": "16.0",
-            "useFrameworks": "static"
+            "deploymentTarget": "16.0"
           }
         }
       ]

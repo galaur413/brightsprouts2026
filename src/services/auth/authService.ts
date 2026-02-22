@@ -1,18 +1,31 @@
-import auth from '@react-native-firebase/auth';
-import type { FirebaseAuthTypes } from '@react-native-firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  sendPasswordResetEmail,
+  onAuthStateChanged as firebaseOnAuthStateChanged,
+  updateProfile,
+  signInWithCredential,
+  GoogleAuthProvider,
+  OAuthProvider,
+  type User,
+  type Unsubscribe,
+} from 'firebase/auth';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as AppleAuthentication from 'expo-apple-authentication';
-
-type User = FirebaseAuthTypes.User;
-type Unsubscribe = () => void;
+import { auth } from '../../config/firebase';
 
 export const signUp = async (
   email: string,
   password: string,
   displayName: string,
 ): Promise<User> => {
-  const credential = await auth().createUserWithEmailAndPassword(email, password);
-  await credential.user.updateProfile({ displayName });
+  const credential = await createUserWithEmailAndPassword(
+    auth,
+    email,
+    password,
+  );
+  await updateProfile(credential.user, { displayName });
   return credential.user;
 };
 
@@ -20,30 +33,30 @@ export const signIn = async (
   email: string,
   password: string,
 ): Promise<User> => {
-  const credential = await auth().signInWithEmailAndPassword(email, password);
+  const credential = await signInWithEmailAndPassword(auth, email, password);
   return credential.user;
 };
 
 export const signOut = async (): Promise<void> => {
-  await auth().signOut();
+  await firebaseSignOut(auth);
 };
 
 export const resetPassword = async (email: string): Promise<void> => {
-  await auth().sendPasswordResetEmail(email);
+  await sendPasswordResetEmail(auth, email);
 };
 
 export const onAuthStateChanged = (
   callback: (user: User | null) => void,
 ): Unsubscribe => {
-  return auth().onAuthStateChanged(callback);
+  return firebaseOnAuthStateChanged(auth, callback);
 };
 
 export const getCurrentUser = (): User | null => {
-  return auth().currentUser;
+  return auth.currentUser;
 };
 
 export const deleteAccount = async (): Promise<void> => {
-  const user = auth().currentUser;
+  const user = auth.currentUser;
   if (user) {
     await user.delete();
   }
@@ -56,8 +69,8 @@ export const signInWithGoogle = async (): Promise<User> => {
   const response = await GoogleSignin.signIn();
   const idToken = response.data?.idToken;
   if (!idToken) throw new Error('Google Sign-In failed: no ID token');
-  const googleCredential = auth.GoogleAuthProvider.credential(idToken);
-  const credential = await auth().signInWithCredential(googleCredential);
+  const googleCredential = GoogleAuthProvider.credential(idToken);
+  const credential = await signInWithCredential(auth, googleCredential);
   return credential.user;
 };
 
@@ -74,19 +87,19 @@ export const signInWithApple = async (): Promise<User> => {
   }
 
   const { identityToken, authorizationCode } = appleCredential;
-  const oAuthProvider = new auth.OAuthProvider('apple.com');
-  const credential = oAuthProvider.credential(
-    identityToken,
-    authorizationCode ?? undefined,
-  );
-  const firebaseCredential = await auth().signInWithCredential(credential);
+  const provider = new OAuthProvider('apple.com');
+  const oAuthCredential = provider.credential({
+    idToken: identityToken,
+    rawNonce: authorizationCode ?? undefined,
+  });
+  const firebaseCredential = await signInWithCredential(auth, oAuthCredential);
 
   // Apple only provides the name on first sign-in — update profile if available
   if (appleCredential.fullName) {
     const { givenName, familyName } = appleCredential.fullName;
     const displayName = [givenName, familyName].filter(Boolean).join(' ');
     if (displayName && !firebaseCredential.user.displayName) {
-      await firebaseCredential.user.updateProfile({ displayName });
+      await updateProfile(firebaseCredential.user, { displayName });
     }
   }
 
