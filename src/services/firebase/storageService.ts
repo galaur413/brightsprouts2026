@@ -1,18 +1,6 @@
-import {
-  ref,
-  uploadBytes,
-  getDownloadURL,
-  deleteObject,
-  listAll,
-} from 'firebase/storage';
-import { storage } from '../../config/firebase';
+import storage from '@react-native-firebase/storage';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const uriToBlob = async (uri: string): Promise<Blob> => {
-  const response = await fetch(uri);
-  return response.blob();
-};
 
 const isRemoteUrl = (uri: string): boolean =>
   uri.startsWith('http://') || uri.startsWith('https://');
@@ -26,13 +14,11 @@ export const uploadImage = async (
   uri: string,
 ): Promise<string> => {
   if (isRemoteUrl(uri)) return uri;
-  const storageRef = ref(
-    storage,
+  const ref = storage().ref(
     `users/${userId}/games/${gameId}/tile-${tileIndex}-image.webp`,
   );
-  const blob = await uriToBlob(uri);
-  await uploadBytes(storageRef, blob);
-  return getDownloadURL(storageRef);
+  await ref.putFile(uri);
+  return ref.getDownloadURL();
 };
 
 export const uploadAudio = async (
@@ -42,13 +28,11 @@ export const uploadAudio = async (
   uri: string,
 ): Promise<string> => {
   if (isRemoteUrl(uri)) return uri;
-  const storageRef = ref(
-    storage,
-    `users/${userId}/games/${gameId}/tile-${tileIndex}-audio.m4a`,
+  const ref = storage().ref(
+    `users/${userId}/games/${gameId}/tile-${tileIndex}-audio.aac`,
   );
-  const blob = await uriToBlob(uri);
-  await uploadBytes(storageRef, blob);
-  return getDownloadURL(storageRef);
+  await ref.putFile(uri);
+  return ref.getDownloadURL();
 };
 
 export const uploadCoverImage = async (
@@ -57,13 +41,11 @@ export const uploadCoverImage = async (
   uri: string,
 ): Promise<string> => {
   if (isRemoteUrl(uri)) return uri;
-  const storageRef = ref(
-    storage,
+  const ref = storage().ref(
     `users/${userId}/games/${gameId}/cover-image.webp`,
   );
-  const blob = await uriToBlob(uri);
-  await uploadBytes(storageRef, blob);
-  return getDownloadURL(storageRef);
+  await ref.putFile(uri);
+  return ref.getDownloadURL();
 };
 
 // ─── Delete Operations ──────────────────────────────────────────────────────
@@ -72,11 +54,11 @@ export const deleteGameFiles = async (
   userId: string,
   gameId: string,
 ): Promise<void> => {
-  const folderRef = ref(storage, `users/${userId}/games/${gameId}`);
+  const folderRef = storage().ref(`users/${userId}/games/${gameId}`);
   try {
-    const listResult = await listAll(folderRef);
+    const listResult = await folderRef.listAll();
     const deletePromises = listResult.items.map((itemRef) =>
-      deleteObject(itemRef).catch(() => {
+      itemRef.delete().catch(() => {
         // Ignore individual file deletion errors
       }),
     );
@@ -87,33 +69,33 @@ export const deleteGameFiles = async (
 };
 
 export const deleteAllUserFiles = async (userId: string): Promise<void> => {
-  const userFolderRef = ref(storage, `users/${userId}`);
+  const userFolderRef = storage().ref(`users/${userId}`);
   try {
-    const listResult = await listAll(userFolderRef);
+    const listResult = await userFolderRef.listAll();
 
     // Delete files at the root of the user folder
     const rootDeletes = listResult.items.map((itemRef) =>
-      deleteObject(itemRef).catch(() => {}),
+      itemRef.delete().catch(() => {}),
     );
 
     // Recursively delete files in subfolders (games/...)
     const folderDeletes = listResult.prefixes.map(async (folderRef) => {
-      const subList = await listAll(folderRef);
+      const subList = await folderRef.listAll();
 
       // Handle nested folders (games/{gameId}/...)
       const nestedFolderDeletes = subList.prefixes.map(
         async (nestedRef) => {
-          const nestedList = await listAll(nestedRef);
+          const nestedList = await nestedRef.listAll();
           await Promise.all(
             nestedList.items.map((itemRef) =>
-              deleteObject(itemRef).catch(() => {}),
+              itemRef.delete().catch(() => {}),
             ),
           );
         },
       );
 
       const subFileDeletes = subList.items.map((itemRef) =>
-        deleteObject(itemRef).catch(() => {}),
+        itemRef.delete().catch(() => {}),
       );
 
       await Promise.all([...nestedFolderDeletes, ...subFileDeletes]);

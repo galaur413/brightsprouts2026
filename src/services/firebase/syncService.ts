@@ -1,4 +1,3 @@
-import type { Unsubscribe } from 'firebase/firestore';
 import * as firestoreService from './firestoreService';
 import * as storageService from './storageService';
 import { useUserProfileStore } from '../../stores/userProfileStore';
@@ -36,6 +35,67 @@ export const saveGameToCloud = async (
 
   // Save game document to Firestore
   await firestoreService.createCustomGame(userId, updatedGame);
+};
+
+// ─── Blocking Save Game with Upload ─────────────────────────────────────────
+
+/**
+ * Blocking upload that propagates errors (no silent catch).
+ * Uploads all tile images + audio → gets cloud URLs → saves to Firestore.
+ * Returns the game with cloud URLs so the caller can update local state.
+ */
+export const saveGameWithUpload = async (
+  userId: string,
+  game: CustomGame,
+): Promise<CustomGame> => {
+  // Upload cover image
+  let coverImageUrl = game.coverImageUrl;
+  if (coverImageUrl && !isRemoteUrl(coverImageUrl)) {
+    coverImageUrl = await storageService.uploadCoverImage(
+      userId,
+      game.id,
+      coverImageUrl,
+    );
+  }
+
+  // Upload all tile media (blocking — errors propagate)
+  const updatedTiles = await Promise.all(
+    game.tiles.map(async (tile) => {
+      let imageUrl = tile.imageUrl;
+      let audioUrl = tile.audioUrl;
+
+      if (imageUrl && !isRemoteUrl(imageUrl)) {
+        imageUrl = await storageService.uploadImage(
+          userId,
+          game.id,
+          tile.index,
+          imageUrl,
+        );
+      }
+
+      if (audioUrl && !isRemoteUrl(audioUrl)) {
+        audioUrl = await storageService.uploadAudio(
+          userId,
+          game.id,
+          tile.index,
+          audioUrl,
+        );
+      }
+
+      return { ...tile, imageUrl, audioUrl };
+    }),
+  );
+
+  const updatedGame: CustomGame = {
+    ...game,
+    coverImageUrl,
+    tiles: updatedTiles,
+  };
+
+  // Save to Firestore with cloud URLs
+  await firestoreService.createCustomGame(userId, updatedGame);
+
+  return updatedGame;
 };
 
 // ─── Update Game in Cloud ────────────────────────────────────────────────────
@@ -97,7 +157,7 @@ export const deleteAllUserData = async (userId: string): Promise<void> => {
 export const subscribeToChanges = (
   userId: string,
 ): (() => void) => {
-  const unsubscribers: Unsubscribe[] = [];
+  const unsubscribers: (() => void)[] = [];
 
   // Subscribe to profile changes
   const unsubProfile = firestoreService.onUserProfileSnapshot(

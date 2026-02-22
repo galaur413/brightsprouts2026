@@ -34,7 +34,7 @@ export const LogInScreen: React.FC<LogInScreenProps> = ({ navigation }) => {
   const [resetEmailSent, setResetEmailSent] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
 
-  const { signIn, resetPassword, isLoading, error, clearError } =
+  const { signIn, signInWithGoogle, signInWithApple, resetPassword, isLoading, error, clearError } =
     useAuthStore();
 
   const validateForm = useCallback((): boolean => {
@@ -86,6 +86,38 @@ export const LogInScreen: React.FC<LogInScreenProps> = ({ navigation }) => {
       setIsResetting(false);
     }
   }, [email, resetPassword, clearError]);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    clearError();
+    setResetEmailSent(false);
+    try {
+      await signInWithGoogle();
+      navigation.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [{ name: 'Main' }],
+        }),
+      );
+    } catch {
+      // Error is already set in the store
+    }
+  }, [signInWithGoogle, clearError, navigation]);
+
+  const handleAppleSignIn = useCallback(async () => {
+    clearError();
+    setResetEmailSent(false);
+    try {
+      await signInWithApple();
+      navigation.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [{ name: 'Main' }],
+        }),
+      );
+    } catch {
+      // Error is already set in the store
+    }
+  }, [signInWithApple, clearError, navigation]);
 
   const handleGoToSignUp = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -202,6 +234,49 @@ export const LogInScreen: React.FC<LogInScreenProps> = ({ navigation }) => {
               <Text style={styles.logInButtonText}>LOG IN</Text>
             )}
           </Pressable>
+
+          {/* Social auth divider */}
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          {/* Google Sign-In */}
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+              handleGoogleSignIn();
+            }}
+            disabled={isLoading || isResetting}
+            style={({ pressed }) => [
+              styles.socialButton,
+              styles.googleButton,
+              pressed && !(isLoading || isResetting) && styles.socialButtonPressed,
+            ]}
+            accessibilityLabel="Continue with Google"
+          >
+            <Text style={styles.googleButtonText}>Continue with Google</Text>
+          </Pressable>
+
+          {/* Apple Sign-In — iOS only */}
+          {Platform.OS === 'ios' && (
+            <Pressable
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                handleAppleSignIn();
+              }}
+              disabled={isLoading || isResetting}
+              style={({ pressed }) => [
+                styles.socialButton,
+                styles.appleButton,
+                pressed && !(isLoading || isResetting) && styles.socialButtonPressed,
+              ]}
+              accessibilityLabel="Sign in with Apple"
+            >
+              <Text style={styles.appleButtonText}>Sign in with Apple</Text>
+            </Pressable>
+          )}
 
           <Pressable
             onPress={handleGoToSignUp}
@@ -351,5 +426,49 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.title,
     fontSize: 14,
     color: '#8ECFC0',
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: spacing.md,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#E0D8C8',
+  },
+  dividerText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginHorizontal: spacing.md,
+  },
+  socialButton: {
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+    borderWidth: 1,
+  },
+  socialButtonPressed: {
+    opacity: 0.8,
+  },
+  googleButton: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E0D8C8',
+  },
+  googleButtonText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  appleButton: {
+    backgroundColor: '#000000',
+    borderColor: '#000000',
+  },
+  appleButtonText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: '#FFFFFF',
   },
 });

@@ -6,10 +6,17 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { RootNavigator } from './navigation/RootNavigator';
 import { colors } from './theme';
+import * as revenueCatService from './services/subscription/revenueCatService';
+import * as pushService from './services/notifications/pushService';
+import { useAuthStore } from './stores/authStore';
+import { useUserProfileStore } from './stores/userProfileStore';
 
 const MIN_SPLASH_MS = 2000;
 
 SplashScreen.preventAutoHideAsync();
+
+// Register push notification background handler at module scope (required by FCM)
+pushService.setupBackgroundHandler();
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -22,6 +29,29 @@ export default function App() {
   useEffect(() => {
     const timer = setTimeout(() => setMinTimePassed(true), MIN_SPLASH_MS);
     return () => clearTimeout(timer);
+  }, []);
+
+  // Initialize RevenueCat and sync with auth state
+  useEffect(() => {
+    revenueCatService.initialize();
+
+    const unsub = useAuthStore.subscribe((state, prevState) => {
+      const userId = state.user?.uid;
+      const prevUserId = prevState.user?.uid;
+      if (userId && userId !== prevUserId) {
+        revenueCatService.loginUser(userId);
+      } else if (!userId && prevUserId) {
+        revenueCatService.logoutUser();
+      }
+    });
+
+    // Start RevenueCat listener for subscription status changes
+    const unsubRevenueCat = useUserProfileStore.getState().startRevenueCatListener();
+
+    return () => {
+      unsub();
+      unsubRevenueCat();
+    };
   }, []);
 
   const onLayoutRootView = useCallback(async () => {

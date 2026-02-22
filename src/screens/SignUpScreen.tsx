@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, KeyboardAvoidingView, Platform, TextInput as RNTextInput } from 'react-native';
+import { View, Text, StyleSheet, Pressable, KeyboardAvoidingView, Platform, TextInput as RNTextInput, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { ColoredTitle } from '../components/ui/ColoredTitle';
@@ -37,7 +37,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ navigation }) => {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  const { signUp, isLoading, error, clearError } = useAuthStore();
+  const { signUp, signInWithGoogle, signInWithApple, isLoading, error, clearError } = useAuthStore();
 
   const validateForm = useCallback((): boolean => {
     const nameErr = validateDisplayName(displayName);
@@ -67,6 +67,36 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ navigation }) => {
       // Error is already set in the store
     }
   }, [email, password, displayName, signUp, clearError, validateForm, navigation]);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    clearError();
+    try {
+      await signInWithGoogle();
+      navigation.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [{ name: 'Main' }],
+        }),
+      );
+    } catch {
+      // Error is already set in the store
+    }
+  }, [signInWithGoogle, clearError, navigation]);
+
+  const handleAppleSignIn = useCallback(async () => {
+    clearError();
+    try {
+      await signInWithApple();
+      navigation.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [{ name: 'Main' }],
+        }),
+      );
+    } catch {
+      // Error is already set in the store
+    }
+  }, [signInWithApple, clearError, navigation]);
 
   const handleGoToLogIn = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -176,6 +206,49 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ navigation }) => {
               <Text style={styles.signUpButtonText}>SIGN UP</Text>
             )}
           </Pressable>
+
+          {/* Social auth divider */}
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          {/* Google Sign-In */}
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+              handleGoogleSignIn();
+            }}
+            disabled={isLoading}
+            style={({ pressed }) => [
+              styles.socialButton,
+              styles.googleButton,
+              pressed && !isLoading && styles.socialButtonPressed,
+            ]}
+            accessibilityLabel="Continue with Google"
+          >
+            <Text style={styles.googleButtonText}>Continue with Google</Text>
+          </Pressable>
+
+          {/* Apple Sign-In — iOS only */}
+          {Platform.OS === 'ios' && (
+            <Pressable
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                handleAppleSignIn();
+              }}
+              disabled={isLoading}
+              style={({ pressed }) => [
+                styles.socialButton,
+                styles.appleButton,
+                pressed && !isLoading && styles.socialButtonPressed,
+              ]}
+              accessibilityLabel="Sign in with Apple"
+            >
+              <Text style={styles.appleButtonText}>Sign in with Apple</Text>
+            </Pressable>
+          )}
 
           <Pressable
             onPress={handleGoToLogIn}
@@ -308,5 +381,49 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.title,
     fontSize: 14,
     color: '#8ECFC0',
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: spacing.md,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#E0D8C8',
+  },
+  dividerText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginHorizontal: spacing.md,
+  },
+  socialButton: {
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+    borderWidth: 1,
+  },
+  socialButtonPressed: {
+    opacity: 0.8,
+  },
+  googleButton: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E0D8C8',
+  },
+  googleButtonText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  appleButton: {
+    backgroundColor: '#000000',
+    borderColor: '#000000',
+  },
+  appleButtonText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: '#FFFFFF',
   },
 });

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, Alert, ActionSheetIOS, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
@@ -10,6 +10,7 @@ import { AudioRecordButton } from '../components/game/AudioRecordButton';
 import { ImagePickerButton } from '../components/game/ImagePickerButton';
 import * as Haptics from 'expo-haptics';
 import { imagePicker } from '../services/media';
+import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { ColoredTitle } from '../components/ui/ColoredTitle';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
@@ -17,6 +18,8 @@ import { useGameCreationStore, TileCount } from '../stores/gameCreationStore';
 import { useGameStore } from '../stores/gameStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { useAuthStore } from '../stores/authStore';
+import { isFirebaseConfigured } from '../config/firebase';
+import * as syncService from '../services/firebase/syncService';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -56,6 +59,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     null,
   );
   const [showTileEditor, setShowTileEditor] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   // Auth safety net: if somehow reached without auth, navigate back
   useEffect(() => {
@@ -173,7 +177,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     }
   }, [selectedTileIndex, clearTile, handleCloseTileEditor]);
 
-  const handleSaveGame = useCallback(() => {
+  const handleSaveGame = useCallback(async () => {
     if (!isComplete()) {
       Alert.alert(
         'Incomplete Game',
@@ -184,10 +188,27 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     const game = toCustomGame();
-    addGame(game);
-    resetCreation();
-    navigation.navigate('MainScreen');
-  }, [isComplete, tileCount, toCustomGame, addGame, resetCreation, navigation]);
+
+    // If user is authenticated and Firebase is configured, do a blocking upload
+    if (user && isFirebaseConfigured) {
+      setIsUploading(true);
+      try {
+        const uploadedGame = await syncService.saveGameWithUpload(user.uid, game);
+        addGame(uploadedGame);
+        resetCreation();
+        navigation.navigate('MainScreen');
+      } catch {
+        Alert.alert('Upload Failed', 'Check your connection and try again.');
+      } finally {
+        setIsUploading(false);
+      }
+    } else {
+      // Offline / no auth — save locally only
+      addGame(game);
+      resetCreation();
+      navigation.navigate('MainScreen');
+    }
+  }, [isComplete, tileCount, toCustomGame, addGame, resetCreation, navigation, user]);
 
   const handleBack = useCallback(() => {
     const hasData = tiles.some((t) => t.imageUri || t.audioUri || t.label);
@@ -324,25 +345,37 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
         {/* Finished button */}
         <Pressable
           onPress={handleSaveGame}
-          disabled={!isComplete()}
+          disabled={!isComplete() || isUploading}
           style={({ pressed }) => [
             styles.finishedButton,
-            !isComplete() && styles.finishedButtonDisabled,
-            pressed && isComplete() && styles.finishedButtonPressed,
+            (!isComplete() || isUploading) && styles.finishedButtonDisabled,
+            pressed && isComplete() && !isUploading && styles.finishedButtonPressed,
           ]}
           accessibilityLabel="Finished"
           accessibilityRole="button"
         >
-          <Text
-            style={[
-              styles.finishedButtonText,
-              !isComplete() && styles.finishedButtonTextDisabled,
-            ]}
-          >
-            FINISHED
-          </Text>
+          {isUploading ? (
+            <LoadingSpinner size="sm" color="#6BA89E" />
+          ) : (
+            <Text
+              style={[
+                styles.finishedButtonText,
+                !isComplete() && styles.finishedButtonTextDisabled,
+              ]}
+            >
+              FINISHED
+            </Text>
+          )}
         </Pressable>
       </View>
+
+      {/* Upload overlay */}
+      {isUploading && (
+        <View style={styles.uploadOverlay}>
+          <LoadingSpinner size="lg" color="#8ECFC0" />
+          <Text style={styles.uploadOverlayText}>SAVING YOUR GAME...</Text>
+        </View>
+      )}
 
       {/* Back button - bottom left */}
       <Pressable
@@ -585,5 +618,19 @@ const styles = StyleSheet.create({
   },
   editorActionButton: {
     flex: 1,
+  },
+  uploadOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255, 248, 225, 0.9)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 100,
+  },
+  uploadOverlayText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 20,
+    color: '#6BA89E',
+    marginTop: spacing.lg,
+    letterSpacing: 1,
   },
 });

@@ -1,4 +1,11 @@
-import { Audio } from 'expo-av';
+import {
+  AudioModule,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  IOSOutputFormat,
+  AudioQuality,
+} from 'expo-audio';
+import type { RecordingOptions } from 'expo-audio';
 import * as FileSystem from 'expo-file-system/legacy';
 
 const RECORDINGS_DIR = `${FileSystem.documentDirectory}recordings/`;
@@ -8,13 +15,38 @@ interface RecordingResult {
   duration: number;
 }
 
-let currentRecording: Audio.Recording | null = null;
+let currentRecorder: InstanceType<typeof AudioModule.AudioRecorder> | null = null;
 let autoStopTimer: ReturnType<typeof setTimeout> | null = null;
 
 const MAX_DURATION_MS = 10000;
 
+const RECORDING_OPTIONS: RecordingOptions = {
+  extension: '.aac',
+  sampleRate: 44100,
+  numberOfChannels: 1,
+  bitRate: 128000,
+  android: {
+    extension: '.aac',
+    outputFormat: 'aac_adts',
+    audioEncoder: 'aac',
+    sampleRate: 44100,
+  },
+  ios: {
+    extension: '.aac',
+    outputFormat: IOSOutputFormat.MPEG4AAC,
+    audioQuality: AudioQuality.HIGH,
+    linearPCMBitDepth: 16,
+    linearPCMIsBigEndian: false,
+    linearPCMIsFloat: false,
+  },
+  web: {
+    mimeType: 'audio/webm',
+    bitsPerSecond: 128000,
+  },
+};
+
 export const getRecordingPermission = async (): Promise<boolean> => {
-  const { status } = await Audio.requestPermissionsAsync();
+  const { status } = await requestRecordingPermissionsAsync();
   return status === 'granted';
 };
 
@@ -25,52 +57,28 @@ export const startRecording = async (): Promise<void> => {
   }
 
   // Stop any existing recording
-  if (currentRecording) {
+  if (currentRecorder) {
     try {
-      await currentRecording.stopAndUnloadAsync();
+      await currentRecorder.stop();
     } catch {
       // Ignore errors from stopping a stale recording
     }
-    currentRecording = null;
+    currentRecorder = null;
   }
 
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: true,
-    playsInSilentModeIOS: true,
+  await setAudioModeAsync({
+    allowsRecording: true,
+    playsInSilentMode: true,
   });
 
-  const recordingOptions: Audio.RecordingOptions = {
-    ...Audio.RecordingOptionsPresets.HIGH_QUALITY,
-    android: {
-      ...Audio.RecordingOptionsPresets.HIGH_QUALITY.android,
-      extension: '.aac',
-      outputFormat: Audio.AndroidOutputFormat.AAC_ADTS,
-      audioEncoder: Audio.AndroidAudioEncoder.AAC,
-      sampleRate: 44100,
-      numberOfChannels: 1,
-      bitRate: 128000,
-    },
-    ios: {
-      ...Audio.RecordingOptionsPresets.HIGH_QUALITY.ios,
-      extension: '.aac',
-      outputFormat: Audio.IOSOutputFormat.MPEG4AAC,
-      audioQuality: Audio.IOSAudioQuality.HIGH,
-      sampleRate: 44100,
-      numberOfChannels: 1,
-      bitRate: 128000,
-    },
-    web: {
-      mimeType: 'audio/webm',
-      bitsPerSecond: 128000,
-    },
-  };
-
-  const { recording } = await Audio.Recording.createAsync(recordingOptions);
-  currentRecording = recording;
+  const recorder = new AudioModule.AudioRecorder(RECORDING_OPTIONS);
+  await recorder.prepareToRecordAsync();
+  recorder.record();
+  currentRecorder = recorder;
 
   // Auto-stop after max duration
   autoStopTimer = setTimeout(async () => {
-    if (currentRecording) {
+    if (currentRecorder) {
       try {
         await stopRecording();
       } catch {
@@ -101,27 +109,28 @@ export const stopRecording = async (): Promise<RecordingResult> => {
     autoStopTimer = null;
   }
 
-  if (!currentRecording) {
+  if (!currentRecorder) {
     throw new Error('No recording in progress');
   }
 
-  const recording = currentRecording;
-  currentRecording = null;
+  const recorder = currentRecorder;
+  currentRecorder = null;
 
-  await recording.stopAndUnloadAsync();
+  // Get duration before stopping
+  const status = recorder.getStatus();
+  const duration = status.durationMillis ?? 0;
 
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: false,
-    playsInSilentModeIOS: true,
+  await recorder.stop();
+
+  await setAudioModeAsync({
+    allowsRecording: false,
+    playsInSilentMode: true,
   });
 
-  const tempUri = recording.getURI();
+  const tempUri = recorder.uri;
   if (!tempUri) {
     throw new Error('Recording URI not available');
   }
-
-  const status = await recording.getStatusAsync();
-  const duration = status.durationMillis ?? 0;
 
   // Try to copy from temp dir to permanent Documents dir so the file
   // survives app restarts and iOS/Android temp-file cleanup.
@@ -138,5 +147,5 @@ export const stopRecording = async (): Promise<RecordingResult> => {
 };
 
 export const isRecording = (): boolean => {
-  return currentRecording !== null;
+  return currentRecorder !== null;
 };

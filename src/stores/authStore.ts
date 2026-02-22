@@ -1,8 +1,12 @@
 import { create } from 'zustand';
 import * as authService from '../services/auth/authService';
 import { getFirebaseErrorMessage } from '../utils/firebaseErrors';
-import type { FirebaseError } from 'firebase/app';
 import * as firestoreService from '../services/firebase/firestoreService';
+
+interface FirebaseError {
+  code: string;
+  message: string;
+}
 
 interface AuthUser {
   uid: string;
@@ -22,6 +26,8 @@ interface AuthState {
     displayName: string,
   ) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
+  signInWithApple: () => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   setUser: (user: AuthUser | null) => void;
@@ -96,6 +102,68 @@ export const useAuthStore = create<AuthState>((set) => ({
         user: {
           uid: firebaseUser.uid,
           email: firebaseUser.email || email,
+          displayName: firebaseUser.displayName || '',
+        },
+        isAuthenticated: true,
+        isLoading: false,
+      });
+    } catch (error) {
+      set({
+        error: extractErrorMessage(error),
+        isLoading: false,
+      });
+      throw error;
+    }
+  },
+
+  signInWithGoogle: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const firebaseUser = await authService.signInWithGoogle();
+      await firestoreService
+        .createUserProfile(firebaseUser.uid, {
+          email: firebaseUser.email || '',
+          displayName: firebaseUser.displayName || '',
+          authProvider: 'google',
+          selectedLanguage: 'en',
+          subscriptionStatus: 'free',
+        })
+        .catch(() => {});
+      set({
+        user: {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email || '',
+          displayName: firebaseUser.displayName || '',
+        },
+        isAuthenticated: true,
+        isLoading: false,
+      });
+    } catch (error) {
+      set({
+        error: extractErrorMessage(error),
+        isLoading: false,
+      });
+      throw error;
+    }
+  },
+
+  signInWithApple: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const firebaseUser = await authService.signInWithApple();
+      await firestoreService
+        .createUserProfile(firebaseUser.uid, {
+          email: firebaseUser.email || '',
+          displayName: firebaseUser.displayName || '',
+          authProvider: 'apple',
+          selectedLanguage: 'en',
+          subscriptionStatus: 'free',
+        })
+        .catch(() => {});
+      set({
+        user: {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email || '',
           displayName: firebaseUser.displayName || '',
         },
         isAuthenticated: true,

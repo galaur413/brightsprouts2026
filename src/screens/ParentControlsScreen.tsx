@@ -9,8 +9,7 @@ import { fontFamilies } from '../theme/typography';
 import { useAuthStore } from '../stores/authStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import * as syncService from '../services/firebase/syncService';
-import { deleteUser } from 'firebase/auth';
-import { auth } from '../config/firebase';
+import * as authService from '../services/auth/authService';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type {
@@ -108,10 +107,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
     setIsProcessing(true);
     try {
       await syncService.deleteAllUserData(user.uid);
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        await deleteUser(currentUser);
-      }
+      await authService.deleteAccount();
       resetProfile();
       const parent = navigation.getParent();
       if (parent) {

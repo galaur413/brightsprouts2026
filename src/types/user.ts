@@ -9,6 +9,7 @@ export interface UserProfile {
   selectedLanguage: SupportedLanguage;
   subscriptionStatus: SubscriptionStatus;
   revenueCatId: string;
+  fcmToken?: string;
   createdAt: Date;
   updatedAt: Date;
 }

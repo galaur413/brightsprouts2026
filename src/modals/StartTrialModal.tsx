@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Switch } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, Pressable, Switch, Alert } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { ColoredTitle } from '../components/ui/ColoredTitle';
 import { Icon } from '../components/ui/Icon';
+import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies, fontSizes } from '../theme/typography';
+import * as revenueCatService from '../services/subscription/revenueCatService';
+import { useUserProfileStore } from '../stores/userProfileStore';
 import type { RootScreenProps } from '../navigation/types';
 import type { PlanId } from '../types/subscription';
+import type { PurchasesPackage } from 'react-native-purchases';
 
 const UNLOCK_PREMIUM_COLORS: Record<string, string[]> = {
   UNLOCK: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
@@ -34,6 +38,21 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<PlanId>('annual');
   const [trialEnabled, setTrialEnabled] = useState(true);
+  const [annualPackage, setAnnualPackage] = useState<PurchasesPackage | null>(null);
+  const [monthlyPackage, setMonthlyPackage] = useState<PurchasesPackage | null>(null);
+  const [isPurchasing, setIsPurchasing] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
+
+  useEffect(() => {
+    const fetchOfferings = async () => {
+      const offerings = await revenueCatService.getOfferings();
+      if (offerings?.current) {
+        setAnnualPackage(offerings.current.annual ?? null);
+        setMonthlyPackage(offerings.current.monthly ?? null);
+      }
+    };
+    fetchOfferings();
+  }, []);
 
   const handleClose = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -50,14 +69,49 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     setTrialEnabled(value);
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    navigation.goBack();
+    const pkg = selectedPlan === 'annual' ? annualPackage : monthlyPackage;
+    if (!pkg) {
+      Alert.alert('Not Available', 'Subscription packages are loading. Please try again.');
+      return;
+    }
+    setIsPurchasing(true);
+    try {
+      const info = await revenueCatService.purchasePackage(pkg);
+      if (revenueCatService.isPremium(info)) {
+        useUserProfileStore.getState().setSubscriptionStatus('premium');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        navigation.goBack();
+      }
+    } catch (e: unknown) {
+      const isCancelled =
+        e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: boolean }).userCancelled;
+      if (!isCancelled) {
+        Alert.alert('Purchase Failed', 'Something went wrong. Please try again.');
+      }
+    } finally {
+      setIsPurchasing(false);
+    }
   };
 
-  const handleRestore = () => {
+  const handleRestore = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.goBack();
+    setIsRestoring(true);
+    try {
+      const info = await revenueCatService.restorePurchases();
+      if (revenueCatService.isPremium(info)) {
+        useUserProfileStore.getState().setSubscriptionStatus('premium');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        navigation.goBack();
+      } else {
+        Alert.alert('No Purchases Found', 'We couldn\'t find any previous purchases to restore.');
+      }
+    } catch {
+      Alert.alert('Restore Failed', 'Something went wrong. Please try again.');
+    } finally {
+      setIsRestoring(false);
+    }
   };
 
   return (
@@ -141,7 +195,9 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
                 <Text style={styles.discountText}>-20%</Text>
               </View>
             </View>
-            <Text style={styles.planPrice}>$47.99/YEAR</Text>
+            <Text style={styles.planPrice}>
+              {annualPackage?.product.priceString ?? '$47.99'}/YEAR
+            </Text>
           </Pressable>
 
           {/* Monthly */}
@@ -168,7 +224,9 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
               </View>
               <Text style={styles.planName}>MONTHLY</Text>
             </View>
-            <Text style={styles.planPrice}>$4.99/MONTH</Text>
+            <Text style={styles.planPrice}>
+              {monthlyPackage?.product.priceString ?? '$4.99'}/MONTH
+            </Text>
           </Pressable>
         </View>
 
@@ -180,24 +238,33 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
         {/* Continue button */}
         <Pressable
           onPress={handleContinue}
+          disabled={isPurchasing || isRestoring}
           style={({ pressed }) => [
             styles.continueButton,
-            pressed && styles.continueButtonPressed,
+            (isPurchasing || isRestoring) && styles.continueButtonDisabled,
+            pressed && !(isPurchasing || isRestoring) && styles.continueButtonPressed,
           ]}
           accessibilityLabel="Continue"
           accessibilityRole="button"
         >
-          <Text style={styles.continueText}>CONTINUE</Text>
+          {isPurchasing ? (
+            <LoadingSpinner size="sm" color="#FFFFFF" />
+          ) : (
+            <Text style={styles.continueText}>CONTINUE</Text>
+          )}
         </Pressable>
 
         {/* Restore purchase */}
         <Pressable
           onPress={handleRestore}
+          disabled={isPurchasing || isRestoring}
           accessibilityLabel="Restore purchase"
           accessibilityRole="link"
           style={styles.restoreContainer}
         >
-          <Text style={styles.restoreText}>RESTORE PURCHASE</Text>
+          <Text style={styles.restoreText}>
+            {isRestoring ? 'RESTORING...' : 'RESTORE PURCHASE'}
+          </Text>
         </Pressable>
       </View>
     </ScreenContainer>
@@ -356,6 +423,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     alignItems: 'center',
     marginBottom: spacing.md,
+  },
+  continueButtonDisabled: {
+    opacity: 0.6,
   },
   continueButtonPressed: {
     opacity: 0.8,
