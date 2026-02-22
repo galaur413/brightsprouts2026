@@ -562,6 +562,40 @@ Merged `StartTrialModal` and `PlanSelectionModal` into a single unified Unlock P
 - **Splash screen**: Kids illustration + colorful "BRIGHT SPROUTS" title + subtitle centered on cream `#FFF8E1` background (`assets/images/splash-icon.png`, 1284x2778)
 - **Splash hold**: `expo-splash-screen` `preventAutoHideAsync()` keeps splash visible for minimum 2 seconds (`MIN_SPLASH_MS` in `src/App.tsx`), hides after fonts load AND timer elapses
 
+### Android-Specific Fixes
+Resolved 4 rendering issues identified during first Android APK testing:
+
+| Issue | Root Cause | Fix | File |
+|-------|-----------|-----|------|
+| Splash screen tiny | Android used top-level splash with `resizeMode: "contain"` | Added `android.splash` block with `resizeMode: "cover"` | `app.json` |
+| Navigation bar overlapping bottom | Missing bottom safe area inset | Added `'bottom'` to `ScreenContainer` edges on MainScreen | `MainScreen.tsx` |
+| Grey outlines on balls | Android `elevation` renders harsh grey rings on circles | `Platform.select` — iOS keeps `shadow*` props, Android skips elevation | `Ball.tsx` |
+| System font instead of custom font | Android cannot combine `fontWeight` with custom `fontFamily` — falls back to system font entirely | Replaced `fontFamilies.regular` + `fontWeight: '600'/'700'` with `fontFamilies.title` (inherently bold variant) and removed fontWeight | `AddImageVoiceCueScreen.tsx`, `CreateGameScreen.tsx`, `AgeVerificationScreen.tsx` |
+
+**Key Android pattern**: Never use `fontWeight` alongside a custom `fontFamily`. Use separate font files for weight variants. `fontFamilies.title` (SuperbusyActivity-Regular) is the bold variant; `fontFamilies.regular` (SuperbusyActivity-Text) is the normal weight.
+
+### Audio Play Button State
+The play button in `AudioRecordButton.tsx` now has a clear "playing" state instead of just flashing:
+- Button color changes from accent to darker teal (`#6BA89E`) while audio is playing
+- "PLAYING..." label appears next to the button during playback
+- Icon switches from play arrow to stop icon
+- When playback finishes, button returns to normal accent color + play icon
+
+### Age Verification Context Titles
+`AgeVerificationScreen.tsx` now shows context-dependent titles based on the `destination` route param:
+- **"+" button → CreateGame**: 3-tier titles — "CREATE YOUR OWN GAME" (28px primary), "PARENTS ONLY" (20px teal secondary), "PLEASE ENTER YOUR YEAR OF BIRTH" (16px body copy)
+- **Settings → ParentControls**: 2-tier titles — "PARENT CONTROLS" (28px primary), "PLEASE ENTER YOUR YEAR OF BIRTH" (16px body copy)
+- All copy in uppercase throughout
+- Disclaimer text retained at bottom: "THIS INFORMATION WILL NOT BE STORED OR SHARED."
+
+### Edit Game Screen — Cover Image Removed
+Removed the Cover Image section from `EditGameScreen.tsx` since cover images are not used in gameplay:
+- Removed `coverImageUri` state, `setCoverImageUri`, `handleCoverImageSelected`
+- Removed "Cover Image" label + `ImagePickerButton` from the UI
+- Removed `coverImageUrl`/`coverImageThumbnailUrl` from the `updateGame()` call
+- Removed unused `coverImageContainer` style
+- Tiles section and all other editing functionality preserved
+
 ### TestFlight Distribution
 - **EAS configured**: `eas.json` with development/preview/production build profiles
 - **EAS Update**: Configured with `runtimeVersion` policy `appVersion` and update URL in `app.json`
