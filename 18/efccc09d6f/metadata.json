@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "18efccc09d6f",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/services/subscription/revenueCatService.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/18/efccc09d6f/0/metadata.json",
+      "transcript": "/18/efccc09d6f/0/full.jsonl",
+      "context": "/18/efccc09d6f/0/context.md",
+      "content_hash": "/18/efccc09d6f/0/content_hash.txt",
+      "prompt": "/18/efccc09d6f/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 17,
+    "cache_creation_tokens": 11665,
+    "cache_read_tokens": 1424997,
+    "output_tokens": 470,
+    "api_call_count": 9
+  }
+}
