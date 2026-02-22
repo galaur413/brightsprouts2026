@@ -3,7 +3,7 @@
   "checkpoint_id": "06803dccf88a",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 1,
+  "checkpoints_count": 2,
   "files_touched": [
     ".env.schema",
     "assets/images/background.png",
@@ -31,13 +31,20 @@
       "context": "/06/803dccf88a/0/context.md",
       "content_hash": "/06/803dccf88a/0/content_hash.txt",
       "prompt": "/06/803dccf88a/0/prompt.txt"
+    },
+    {
+      "metadata": "/06/803dccf88a/1/metadata.json",
+      "transcript": "/06/803dccf88a/1/full.jsonl",
+      "context": "/06/803dccf88a/1/context.md",
+      "content_hash": "/06/803dccf88a/1/content_hash.txt",
+      "prompt": "/06/803dccf88a/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 273,
-    "cache_creation_tokens": 177928,
-    "cache_read_tokens": 2898621,
-    "output_tokens": 17110,
-    "api_call_count": 24
+    "input_tokens": 302,
+    "cache_creation_tokens": 237451,
+    "cache_read_tokens": 4255606,
+    "output_tokens": 18706,
+    "api_call_count": 47
   }
 }

@@ -1,0 +1,58 @@
+Implement the following plan:
+
+# BrightSprouts — UI Review Session
+
+## Context
+All 12 UI polish items (Batches A-D) were just implemented. Before building a TestFlight, the user wants to run the app locally and review each redesigned screen to catch any visual issues or tweaks needed.
+
+## What Was Changed (16 files)
+1. **New:** `src/components/ui/ColoredTitle.tsx` — shared component
+2. **Bug fix:** `src/services/media/imagePicker.ts` — image persistence
+3. **Redesigned screens:** SignUpScreen, LogInScreen, ParentControlsScreen, EditMyGamesScreen, EditGameScreen, LoadingScreen
+4. **Redesigned modals:** LanguageSelectionModal, FeedbackModal, ConfirmationModal
+5. **Updated (ColoredTitle import):** MainScreen, CreateGameScreen, AddImageVoiceCueScreen, GamePlayScreen, StartTrialModal
+6. **Auth gate:** AddImageVoiceCueScreen
+
+## Review Plan
+1. Run `npx expo start` to launch in Expo Go / simulator
+2. Walk through each redesigned screen and report any issues
+3. I'll make targeted fixes based on feedback
+
+## Screens to Review
+- [ ] LoadingScreen (ColoredTitle + kids illustration)
+- [ ] SignUpScreen (branded header, pastel inputs)
+- [ ] LogInScreen (branded header, pastel inputs)
+- [ ] MainScreen (verify ColoredTitle import didn't break anything)
+- [ ] CreateGameScreen (verify ColoredTitle import)
+- [ ] AddImageVoiceCueScreen (verify ColoredTitle + auth gate)
+- [ ] GamePlayScreen (verify ColoredTitle import)
+- [ ] ParentControlsScreen (subscription card, upgrade button, pastel menu)
+- [ ] EditMyGamesScreen (pastel game cards, tile counts)
+- [ ] EditGameScreen (branded title, solid tiles)
+- [ ] LanguageSelectionModal (pastel rows)
+- [ ] FeedbackModal (pastel stars)
+- [ ] ConfirmationModal (branded fonts, pastel buttons)
+- [ ] StartTrialModal (verify ColoredTitle import with UNLOCK_PREMIUM colors)
+
+## Verification
+- Run `npx expo start` and test on device/simulator
+- Navigate to each screen, check visual consistency
+- Test image picker to verify persistence fix
+- Report any issues for targeted fixes
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+[Request interrupted by user for tool use]
+
+---
+
+for the pop up when users try to create a second game. instead of the title being "Upgrade to Premium" lets change it to "1 Custom Game Limit Reached" with the copy saying. "Upgrade to Premium to unlock create more than 1 game along with many other features.".
+
+---
+
+push this change
