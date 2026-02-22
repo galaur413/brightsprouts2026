@@ -49,8 +49,8 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
       completedCount >= FREE_CUSTOM_GAME_LIMIT
     ) {
       Alert.alert(
-        'Upgrade to Premium',
-        'Upgrade to unlock creating more than 1 game!',
+        '1 Custom Game Limit Reached',
+        'Upgrade to Premium to unlock create more than 1 game along with many other features.',
         [
           {
             text: 'Maybe Later',
