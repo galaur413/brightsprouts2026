@@ -3,7 +3,10 @@ import { Audio } from 'expo-av';
 let currentSound: Audio.Sound | null = null;
 let playing = false;
 
-export const playSound = async (source: string | number): Promise<void> => {
+export const playSound = async (
+  source: string | number,
+  onFinish?: () => void,
+): Promise<void> => {
   // Stop and unload any currently playing sound
   await stopSound();
 
@@ -22,6 +25,7 @@ export const playSound = async (source: string | number): Promise<void> => {
         if (currentSound === sound) {
           currentSound = null;
         }
+        onFinish?.();
       }
     },
   );

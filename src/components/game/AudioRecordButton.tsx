@@ -123,12 +123,13 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
     } else {
       setIsPlayingBack(true);
       try {
-        await audioPlayer.playSound(audioUri);
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        await audioPlayer.playSound(audioUri, () => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          setIsPlayingBack(false);
+        });
       } catch {
-        // Playback error
+        setIsPlayingBack(false);
       }
-      setIsPlayingBack(false);
     }
   }, [audioUri, isPlayingBack]);
 

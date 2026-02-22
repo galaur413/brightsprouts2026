@@ -85,8 +85,25 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
       subscriptionStatus === 'free' &&
       completedCount >= FREE_CUSTOM_GAME_LIMIT
     ) {
-      navigation.goBack();
-      rootNavigation.navigate('StartTrial', { feature: 'custom_game_limit' });
+      Alert.alert(
+        'Upgrade to Premium',
+        'Upgrade to unlock creating more than 1 game!',
+        [
+          {
+            text: 'Maybe Later',
+            style: 'cancel',
+            onPress: () => navigation.goBack(),
+          },
+          {
+            text: 'Upgrade',
+            onPress: () => {
+              navigation.goBack();
+              rootNavigation.navigate('StartTrial', { feature: 'custom_game_limit' });
+            },
+          },
+        ],
+        { cancelable: false },
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
