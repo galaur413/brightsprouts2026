@@ -28,3 +28,11 @@ for the pop up when users try to create a second game. instead of the title bein
 
 push this change
 
+### Prompt 5
+
+are there any other changes left in phase 7? otherwise we should move forward with all other changes
+
+### Prompt 6
+
+[Request interrupted by user for tool use]
+

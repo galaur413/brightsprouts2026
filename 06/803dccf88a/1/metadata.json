@@ -3,28 +3,32 @@
   "checkpoint_id": "06803dccf88a",
   "session_id": "91165e55-47b3-4a40-8688-81ee6eb3ac61",
   "strategy": "manual-commit",
-  "created_at": "2026-02-22T01:54:50.089791Z",
+  "created_at": "2026-02-22T03:30:27.86098Z",
   "branch": "master",
-  "checkpoints_count": 1,
+  "checkpoints_count": 0,
   "files_touched": [
-    "src/screens/CreateGameScreen.tsx"
+    "src/screens/CreateGameScreen.tsx",
+    "src/services/media/audioRecorder.ts",
+    "src/services/media/imagePicker.ts"
   ],
   "agent": "Claude Code",
   "transcript_identifier_at_start": "8f256db6-6c94-447c-b6ba-3eac4f2dc836",
+  "checkpoint_transcript_start": 151,
+  "transcript_lines_at_start": 151,
   "token_usage": {
-    "input_tokens": 29,
-    "cache_creation_tokens": 59523,
-    "cache_read_tokens": 1356985,
-    "output_tokens": 1596,
-    "api_call_count": 23
+    "input_tokens": 15,
+    "cache_creation_tokens": 43108,
+    "cache_read_tokens": 1193744,
+    "output_tokens": 4839,
+    "api_call_count": 11
   },
   "initial_attribution": {
-    "calculated_at": "2026-02-22T01:54:49.965768Z",
+    "calculated_at": "2026-02-22T03:30:27.095751Z",
     "agent_lines": 0,
-    "human_added": 39,
-    "human_modified": 3,
+    "human_added": 1660,
+    "human_modified": 50,
     "human_removed": 0,
-    "total_committed": 41,
+    "total_committed": 1660,
     "agent_percentage": 0
   },
   "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/91165e55-47b3-4a40-8688-81ee6eb3ac61.jsonl"
