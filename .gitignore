@@ -55,6 +55,9 @@ yarn-error.log*
 tmp/
 temp/
 
+# Asset originals backup (pre-optimization)
+assets/game-packs/.originals/
+
 # Claude Flow / Claude Code
 .claude/
 .claude-flow/

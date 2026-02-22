@@ -1,0 +1,7 @@
+.git
+node_modules/.cache
+docs/
+scripts/
+*.md
+.env.schema
+assets/game-packs/.originals/
