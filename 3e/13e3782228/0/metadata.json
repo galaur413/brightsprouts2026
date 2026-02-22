@@ -1,0 +1,37 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "3e13e3782228",
+  "session_id": "784e042f-530b-4b27-b4cb-7e3b3124ca3c",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-22T18:18:48.71949Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "app.json",
+    "src/config/firebase.ts",
+    "src/services/auth/authService.ts",
+    "src/services/notifications/pushService.ts",
+    "src/stores/authStore.ts"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "b2f9cc8d-31dd-418b-92c2-b1fb8f33e068",
+  "checkpoint_transcript_start": 461,
+  "transcript_lines_at_start": 461,
+  "token_usage": {
+    "input_tokens": 29,
+    "cache_creation_tokens": 152882,
+    "cache_read_tokens": 3146208,
+    "output_tokens": 2840,
+    "api_call_count": 24
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-22T18:18:48.420929Z",
+    "agent_lines": 0,
+    "human_added": 677,
+    "human_modified": 82,
+    "human_removed": 0,
+    "total_committed": 678,
+    "agent_percentage": 0
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/784e042f-530b-4b27-b4cb-7e3b3124ca3c.jsonl"
+}
