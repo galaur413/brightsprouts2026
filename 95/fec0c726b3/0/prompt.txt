@@ -1,0 +1,581 @@
+Implement the following plan:
+
+# Phase 8: Native Migration + Cloud Sync + Subscriptions
+
+## Context
+Phases 0-7.5 and the full UI redesign are complete. The app runs on Firebase JS SDK (`firebase` v11.3.0) with email-only auth, fire-and-forget cloud sync, and `expo-av` for audio. Phase 8 switches to native Firebase SDK, adds social auth, RevenueCat subscriptions, push notifications, blocking cloud uploads, and migrates `expo-av` to `expo-audio`.
+
+**Pre-requisites the user still needs to set up externally:**
+- Download `GoogleService-Info.plist` (iOS) and `google-services.json` (Android) from Firebase Console
+- Enable Google and Apple sign-in providers in Firebase Console
+- Create a RevenueCat account, configure products in App Store Connect, and get API keys
+- These will be needed before testing Batches 4-6, but code can be written first
+
+## Batch Overview
+
+| Batch | What | Files Changed | Can Parallel? |
+|-------|------|---------------|---------------|
+| **1** | expo-av → expo-audio | 3 service files + app.json | Yes (independent) |
+| **2** | Firebase JS → Native SDK | ~10 files (config, services, stores) | Yes (with Batch 1) |
+| **3** | Blocking cloud upload | syncService + AddImageVoiceCueScreen | After Batch 2 |
+| **4** | Social auth (Google + Apple) | authService, authStore, SignUp/LogIn screens | After Batch 2 |
+| **5** | RevenueCat subscriptions | New service + StartTrialModal + userProfileStore | After Batch 2 |
+| **6** | Push notifications | New service + useFirestoreSync hook | After Batch 2 |
+| **7** | Cleanup + production build | package.json, app.json, eas.json | After all |
+
+---
+
+## Batch 1: expo-av → expo-audio Migration
+
+### 1.1 Install expo-audio
+- `npx expo install expo-audio`
+
+### 1.2 Rewrite `src/services/media/audioRecorder.ts`
+- Replace `import { Audio } from 'expo-av'` with `expo-audio` imports
+- Map APIs: `Audio.requestPermissionsAsync()` → `AudioModule.requestRecordingPermissionsAsync()`
+- Map: `Audio.setAudioModeAsync()` → `AudioModule.setAudioModeAsync()`
+- Map: `Audio.Recording.createAsync(options)` → imperative Recording API
+- Map: `Audio.RecordingOptionsPresets` → `RecordingPresets`
+- Keep same public API: `getRecordingPermission`, `startRecording`, `stopRecording`, `isRecording`
+- **Risk:** If expo-audio SDK 54 only exposes hook-based recording, restructure to use a ref-based pattern in AudioRecordButton.tsx with a thin service wrapper
+
+### 1.3 Rewrite `src/services/media/audioPlayer.ts`
+- Replace `Audio.Sound.createAsync()` with `expo-audio` player API
+- Map: `createAudioPlayer(source)` or equivalent imperative API
+- Keep same public API: `playSound`, `stopSound`, `isPlaying`, `cleanup`
+
+### 1.4 Update `src/screens/GamePlayScreen.tsx`
+- Replace `import { Audio } from 'expo-av'` with `import { AudioModule } from 'expo-audio'`
+- Replace `Audio.setAudioModeAsync({...})` → `AudioModule.setAudioModeAsync({...})`
+
+### 1.5 Update `app.json` plugins
+- Replace `["expo-av", {...}]` with `["expo-audio", { "microphonePermission": "..." }]`
+
+### 1.6 Remove expo-av
+- `npm uninstall expo-av` after verifying no remaining imports
+
+---
+
+## Batch 2: Firebase JS SDK → Native SDK
+
+### 2.1 Install native Firebase packages
+```
+npx expo install @react-native-firebase/app @react-native-firebase/auth \
+  @react-native-firebase/firestore @react-native-firebase/storage \
+  @react-native-firebase/messaging
+```
+- Remove `firebase` package after migration complete (Batch 7)
+
+### 2.2 Add native config files + update app.json
+- Place `GoogleService-Info.plist` and `google-services.json` in project root
+- Add to `app.json`:
+  - `"ios.googleServicesFile": "./GoogleService-Info.plist"`
+  - `"android.googleServicesFile": "./google-services.json"`
+  - `"plugins": ["@react-native-firebase/app", ...]`
+
+### 2.3 Rewrite `src/config/firebase.ts`
+- **Current:** Manual init from env vars, exports `auth`/`db`/`storage`/`isFirebaseConfigured`
+- **New:** Native SDK auto-inits from plist/json. No env vars needed.
+```ts
+import firebase from '@react-native-firebase/app';
+import auth from '@react-native-firebase/auth';
+import firestore from '@react-native-firebase/firestore';
+import storage from '@react-native-firebase/storage';
+
+export const isFirebaseConfigured = firebase.apps.length > 0;
+export { auth, firestore, storage };
+```
+- Delete `src/config/firebase-auth-rn.d.ts` (no longer needed)
+
+### 2.4 Rewrite `src/services/auth/authService.ts`
+- Import `auth` from `@react-native-firebase/auth`
+- API changes: `createUserWithEmailAndPassword(auth, e, p)` → `auth().createUserWithEmailAndPassword(e, p)`
+- Same pattern for signIn, signOut, resetPassword, onAuthStateChanged
+- Add new `deleteAccount()` function (move from ParentControlsScreen)
+
+### 2.5 Rewrite `src/services/firebase/firestoreService.ts` (296 lines)
+- Import `firestore` from `@react-native-firebase/firestore`
+- Key API changes:
+  - `doc(db, 'users', id)` → `firestore().collection('users').doc(id)`
+  - `getDoc(ref)` → `ref.get()`
+  - `setDoc(ref, data)` → `ref.set(data)`
+  - `snapshot.exists()` → `snapshot.exists` (property, not method!)
+  - `serverTimestamp()` → `firestore.FieldValue.serverTimestamp()`
+  - `onSnapshot(ref, cb)` → `ref.onSnapshot(cb)`
+- Helper functions (docToUserProfile, etc.) unchanged — they operate on plain data
+
+### 2.6 Rewrite `src/services/firebase/storageService.ts`
+- Import `storage` from `@react-native-firebase/storage`
+- Key improvement: `uploadBytes(ref, blob)` → `ref.putFile(localPath)` (no Blob conversion needed!)
+- Remove `uriToBlob()` helper entirely
+- Fix audio extension: `.m4a` → `.aac`
+- `getDownloadURL(ref)` → `ref.getDownloadURL()`
+- `deleteObject(ref)` → `ref.delete()`
+- `listAll(ref)` → `ref.listAll()`
+
+### 2.7 Update `src/services/firebase/syncService.ts`
+- Remove `import type { Unsubscribe } from 'firebase/firestore'`
+- Define locally: `type Unsubscribe = () => void`
+- Rest of file calls service functions — no other changes
+
+### 2.8 Update `src/stores/authStore.ts`
+- Remove `import type { FirebaseError } from 'firebase/app'`
+- Define local interface: `interface FirebaseError { code: string; message: string }`
+
+### 2.9 Update `src/screens/ParentControlsScreen.tsx`
+- Remove direct Firebase imports (`deleteUser`, `auth`)
+- Call new `authService.deleteAccount()` instead
+
+### 2.10 Verify hooks still work
+- `src/hooks/useAuth.ts` — imports `isFirebaseConfigured` (name unchanged, should work)
+- `src/hooks/useAuthGuard.ts` — same
+- `src/hooks/useFirestoreSync.ts` — calls syncService (no direct Firebase imports)
+
+---
+
+## Batch 3: Blocking Cloud Upload
+
+### 3.1 Add `saveGameWithUpload()` to `src/services/firebase/syncService.ts`
+- New function: blocking upload that **propagates errors** (no `.catch(() => {})`)
+- Uploads all tile images + audio → gets cloud https:// URLs → saves to Firestore
+- Ensures only cloud URLs in Firestore, never local file:// paths
+
+### 3.2 Update `src/screens/AddImageVoiceCueScreen.tsx`
+- Add `isUploading` state
+- FINISHED handler becomes blocking:
+  1. Show spinner overlay ("SAVING YOUR GAME...")
+  2. `await saveGameWithUpload(userId, game)`
+  3. Success → store with cloud URLs, navigate to MainScreen
+  4. Failure → `Alert.alert('Upload Failed', 'Check your connection and try again.')`
+- Add upload overlay UI (LoadingSpinner + text)
+
+---
+
+## Batch 4: Social Auth (Google + Apple)
+
+### 4.1 Install packages
+```
+npx expo install @react-native-google-signin/google-signin expo-apple-authentication
+```
+- Add plugins to `app.json`
+- Add `"ios.usesAppleSignIn": true`
+
+### 4.2 Add to `src/services/auth/authService.ts`
+- `signInWithGoogle()` — Google Sign-In → Firebase credential → signInWithCredential
+- `signInWithApple()` — Apple Auth → Firebase credential → signInWithCredential
+
+### 4.3 Add to `src/stores/authStore.ts`
+- New actions: `signInWithGoogle`, `signInWithApple`
+- Same pattern as `signIn`: loading → call service → create Firestore profile if new → set user
+
+### 4.4 Update SignUpScreen + LogInScreen
+- Add "or" divider below email form
+- Add "Continue with Google" button (white bg, Google icon)
+- Add "Sign in with Apple" button (black bg, Apple icon) — iOS only via `Platform.OS`
+- Both call store actions → navigate to Main on success
+
+---
+
+## Batch 5: RevenueCat Subscriptions
+
+### 5.1 Install package
+```
+npx expo install react-native-purchases
+```
+
+### 5.2 Create `src/services/subscription/revenueCatService.ts`
+- `initialize(userId?)` — configure with API key
+- `getOfferings()` — fetch available packages
+- `purchasePackage(pkg)` — execute purchase
+- `restorePurchases()` — restore previous purchases
+- `getCustomerInfo()` — check entitlement status
+- `isPremium(info)` — check "premium" entitlement
+- `loginUser(userId)` / `logoutUser()` — identity management
+
+### 5.3 Update `src/stores/userProfileStore.ts`
+- Add RevenueCat customer info listener
+- Map entitlements → `subscriptionStatus` ('free' | 'trial' | 'premium' | 'expired')
+
+### 5.4 Wire into `src/modals/StartTrialModal.tsx`
+- Replace stub `handleContinue` → `revenueCatService.purchasePackage(selectedPkg)`
+- Replace stub `handleRestore` → `revenueCatService.restorePurchases()`
+- Fetch real prices from offerings on mount (replace hardcoded $47.99/$4.99)
+- Add loading states for purchase/restore
+
+### 5.5 Initialize in `src/App.tsx`
+- Call `revenueCatService.initialize()` after fonts load
+- Login/logout user on auth state changes
+
+---
+
+## Batch 6: Push Notifications
+
+### 6.1 Create `src/services/notifications/pushService.ts`
+- `requestPermission()` — request notification permission
+- `registerToken(userId)` — get FCM token, write to Firestore user doc
+- `setupTokenRefresh(userId)` — listener for token refresh
+- `setupForegroundHandler()` — handle foreground notifications
+
+### 6.2 Add `fcmToken` field to UserProfile type
+
+### 6.3 Wire into `src/hooks/useFirestoreSync.ts` (or new hook)
+- Request permission + register token on auth
+- Set up token refresh + foreground handler
+- Clean up on sign-out
+
+### 6.4 Background handler in `src/App.tsx`
+- `messaging().setBackgroundMessageHandler()` at module scope
+
+---
+
+## Batch 7: Cleanup + Production Build
+
+### 7.1 Remove old packages
+- `npm uninstall firebase expo-av`
+- Delete `src/config/firebase-auth-rn.d.ts`
+
+### 7.2 Update environment config
+- Remove `EXPO_PUBLIC_FIREBASE_*` vars (native SDK reads from plist/json)
+- Add `EXPO_PUBLIC_REVENUECAT_API_KEY_IOS` / `_ANDROID` to `.env.schema`
+
+### 7.3 TypeScript + lint check
+- `npx tsc --noEmit` — zero errors
+- Verify all imports resolve
+
+### 7.4 Production build + TestFlight
+- `eas build --profile production --platform ios`
+- `eas submit --platform ios`
+
+---
+
+## Files Changed Summary
+
+| File | Batch | Action |
+|------|-------|--------|
+| `src/services/media/audioRecorder.ts` | 1 | Rewrite (expo-av → expo-audio) |
+| `src/services/media/audioPlayer.ts` | 1 | Rewrite (expo-av → expo-audio) |
+| `src/screens/GamePlayScreen.tsx` | 1 | Update import (1 line) |
+| `app.json` | 1,2,4 | Update plugins, add Firebase + social config |
+| `src/config/firebase.ts` | 2 | Rewrite (JS SDK → native) |
+| `src/config/firebase-auth-rn.d.ts` | 7 | Delete |
+| `src/services/auth/authService.ts` | 2,4 | Rewrite + add social auth |
+| `src/services/firebase/firestoreService.ts` | 2 | Rewrite (296 lines, API changes) |
+| `src/services/firebase/storageService.ts` | 2 | Rewrite (putFile, fix .aac) |
+| `src/services/firebase/syncService.ts` | 2,3 | Update type + add blocking upload |
+| `src/stores/authStore.ts` | 2,4 | Update type + add social actions |
+| `src/stores/userProfileStore.ts` | 5 | Add RevenueCat listener |
+| `src/screens/ParentControlsScreen.tsx` | 2 | Remove direct Firebase import |
+| `src/screens/AddImageVoiceCueScreen.tsx` | 3 | Add blocking upload UX |
+| `src/screens/SignUpScreen.tsx` | 4 | Add social auth buttons |
+| `src/screens/LogInScreen.tsx` | 4 | Add social auth buttons |
+| `src/modals/StartTrialModal.tsx` | 5 | Wire RevenueCat purchase flow |
+| `src/App.tsx` | 5,6 | Init RevenueCat + push background handler |
+| **New:** `src/services/subscription/revenueCatService.ts` | 5 | RevenueCat service |
+| **New:** `src/services/notifications/pushService.ts` | 6 | Push notification service |
+
+## Verification
+
+1. **After Batch 1:** Test audio recording + playback in dev client
+2. **After Batch 2:** Test all auth flows, Firestore CRUD, Storage uploads. Verify `isFirebaseConfigured=false` still works
+3. **After Batch 3:** Create a game → verify upload spinner → verify cloud URLs in Firestore
+4. **After Batch 4:** Test Google + Apple sign-in → verify Firestore profile created
+5. **After Batch 5:** Test purchase flow in sandbox → verify subscription status updates UI
+6. **After Batch 6:** Send test notification from Firebase Console → verify display
+7. **After Batch 7:** Full TestFlight build + end-to-end walkthrough
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me analyze the conversation chronologically:
+
+1. The user provided a detailed Phase 8 implementation plan for the BrightSprouts app, covering 7 batches of work:
+   - Batch 1: expo-av → expo-audio migration
+   - Batch 2: Firebase JS SDK → Native SDK migration
+   - Batch 3: Blocking cloud upload
+   - Batch 4: Social auth (Google + Apple)
+   - Batch 5: RevenueCat subscriptions
+   - Batch 6: Push notifications
+   - Batch 7: Cleanup + production build
+
+2. I read all relevant source files to understand the current codebase state before making changes.
+
+3. I created task tracking (Tasks #1-7) with proper dependencies.
+
+4. I installed packages: expo-audio, @react-native-firebase/app, auth, firestore, storage, messaging.
+
+5. I checked the expo-audio API by reading type definitions from node_modules to understand the new API surface.
+
+6. I implemented Batch 1 (expo-av → expo-audio):
+   - Rewrote audioRecorder.ts with new AudioModule.AudioRecorder imperative API
+   - Rewrote audioPlayer.ts with createAudioPlayer imperative API
+   - Updated GamePlayScreen.tsx import and setAudioModeAsync call
+   - Updated app.json plugins (expo-av → expo-audio)
+
+7. I implemented Batch 2 (Firebase JS → Native SDK):
+   - Rewrote firebase.ts config (auto-init from plist/json)
+   - Rewrote authService.ts with @react-native-firebase/auth
+   - Rewrote firestoreService.ts with @react-native-firebase/firestore (snapshot.exists property vs method, FieldValue.serverTimestamp, chained API)
+   - Rewrote storageService.ts with putFile instead of blob conversion, fixed .m4a → .aac
+   - Updated syncService.ts (removed JS SDK Unsubscribe import)
+   - Updated authStore.ts (local FirebaseError interface)
+   - Updated ParentControlsScreen.tsx (use authService.deleteAccount())
+
+8. I installed packages for Batches 4-5: @react-native-google-signin/google-signin, expo-apple-authentication, react-native-purchases
+
+9. I implemented Batch 3 (Blocking cloud upload):
+   - Added saveGameWithUpload() to syncService.ts
+   - Updated AddImageVoiceCueScreen with isUploading state, upload overlay, spinner on FINISHED button
+
+10. I implemented Batch 4 (Social auth):
+    - Added signInWithGoogle() and signInWithApple() to authService.ts
+    - Added signInWithGoogle and signInWithApple actions to authStore.ts
+    - Added social auth buttons + dividers to SignUpScreen.tsx and LogInScreen.tsx
+
+11. I implemented Batch 5 (RevenueCat):
+    - Created revenueCatService.ts with initialize, getOfferings, purchasePackage, restorePurchases, etc.
+
+12. I implemented Batch 6 (Push notifications):
+    - Created pushService.ts with requestPermission, registerToken, setupTokenRefresh, setupForegroundHandler, setupBackgroundHandler
+
+13. At the point of the summary request, I had NOT yet completed:
+    - Wiring RevenueCat into StartTrialModal (Batch 5)
+    - Updating userProfileStore with RevenueCat listener (Batch 5)
+    - Initializing RevenueCat in App.tsx (Batch 5)
+    - Wiring push notifications into useFirestoreSync or App.tsx (Batch 6)
+    - Adding fcmToken to UserProfile type (Batch 6)
+    - Adding usesAppleSignIn to app.json (Batch 4)
+    - Batch 7 cleanup (remove firebase, expo-av packages, delete d.ts, TypeScript check)
+
+Errors:
+- app.json Write failed because the file was modified by expo install (auto-added plugins). Fixed by reading the file again and using Edit instead.
+- Node.js v24 couldn't execute expo-audio module directly due to TypeScript stripping error. Fixed by reading .d.ts files directly instead.
+
+Summary:
+1. Primary Request and Intent:
+   The user asked to implement the full Phase 8 plan for the BrightSprouts toddler learning app. Phase 8 encompasses: migrating expo-av to expo-audio, migrating Firebase JS SDK to Native SDK (@react-native-firebase), adding blocking cloud uploads, implementing social auth (Google + Apple Sign-In), wiring RevenueCat subscriptions, adding push notifications, and final cleanup with production build. The plan was organized into 7 sequential batches with dependency chains (Batches 1-2 parallel, 3-6 depend on Batch 2, Batch 7 depends on all).
+
+2. Key Technical Concepts:
+   - React Native + Expo SDK 54 (React 19, RN 0.81, Reanimated v4)
+   - expo-audio imperative API: `AudioModule.AudioRecorder`, `createAudioPlayer`, `setAudioModeAsync`, `requestRecordingPermissionsAsync`
+   - @react-native-firebase v23.8.6: chained API (`firestore().collection().doc()`), `firestore.FieldValue.serverTimestamp()`, `snapshot.exists` (property not method), `storage().ref().putFile()` (no blob conversion needed)
+   - Firebase native SDK auto-initialization from GoogleService-Info.plist / google-services.json
+   - `isFirebaseConfigured` guard pattern (firebase.apps.length > 0)
+   - Google Sign-In via @react-native-google-signin/google-signin → Firebase credential
+   - Apple Sign-In via expo-apple-authentication → Firebase OAuthProvider credential
+   - RevenueCat (react-native-purchases) for IAP subscriptions
+   - FCM push notifications via @react-native-firebase/messaging
+   - Zustand state management with persist middleware
+   - `--legacy-peer-deps` required for npm install
+   - Do NOT include "Co-Authored-By: claude-flow" in commits
+
+3. Files and Code Sections:
+
+   - `src/services/media/audioRecorder.ts` — Full rewrite from expo-av to expo-audio
+     - Uses `AudioModule.AudioRecorder` imperatively (not hooks) since this is a service file
+     - Custom recording options with `.aac` extension, AAC encoder, 44100 sample rate, 1 channel
+     - Maintains same public API: `getRecordingPermission`, `startRecording`, `stopRecording`, `isRecording`
+     - Gets duration via `recorder.getStatus().durationMillis` before `recorder.stop()`
+     - URI from `recorder.uri` after stop
+     - Copies to permanent storage in documentDirectory
+     ```ts
+     import { AudioModule, requestRecordingPermissionsAsync, setAudioModeAsync, IOSOutputFormat, AudioQuality } from 'expo-audio';
+     let currentRecorder: InstanceType<typeof AudioModule.AudioRecorder> | null = null;
+     const recorder = new AudioModule.AudioRecorder(RECORDING_OPTIONS);
+     await recorder.prepareToRecordAsync();
+     recorder.record();
+     ```
+
+   - `src/services/media/audioPlayer.ts` — Full rewrite from expo-av to expo-audio
+     - Uses `createAudioPlayer` (imperative, non-hook API)
+     - Listens for `playbackStatusUpdate` event with `didJustFinish` to detect completion
+     - `player.remove()` instead of `sound.stopAsync() + sound.unloadAsync()`
+     ```ts
+     import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+     const player = createAudioPlayer(audioSource);
+     player.addListener('playbackStatusUpdate', (status) => {
+       if (status.didJustFinish) { playing = false; player.remove(); onFinish?.(); }
+     });
+     player.play();
+     ```
+
+   - `src/screens/GamePlayScreen.tsx` — Two edits
+     - Changed `import { Audio } from 'expo-av'` → `import { setAudioModeAsync } from 'expo-audio'`
+     - Changed `Audio.setAudioModeAsync({allowsRecordingIOS, playsInSilentModeIOS})` → `setAudioModeAsync({allowsRecording, playsInSilentMode})`
+
+   - `app.json` — Updated plugins and added Firebase config
+     - Replaced `expo-av` plugin with `expo-audio` plugin (with microphonePermission)
+     - Added `@react-native-firebase/app`, `@react-native-firebase/auth`, `@react-native-firebase/messaging`, `@react-native-google-signin/google-signin` plugins
+     - Added `ios.googleServicesFile: "./GoogleService-Info.plist"`
+     - Added `android.googleServicesFile: "./google-services.json"`
+     - NOTE: Still needs `ios.usesAppleSignIn: true` for Batch 4
+
+   - `src/config/firebase.ts` — Full rewrite for native SDK
+     - Auto-init from plist/json, no env vars
+     - `isFirebaseConfigured` based on `firebase.apps.length > 0` with try/catch
+     ```ts
+     import firebase from '@react-native-firebase/app';
+     let configured = false;
+     try { configured = firebase.apps.length > 0; } catch { configured = false; }
+     export const isFirebaseConfigured = configured;
+     ```
+
+   - `src/services/auth/authService.ts` — Full rewrite + social auth added
+     - Native SDK: `auth().createUserWithEmailAndPassword()`, `auth().signInWithEmailAndPassword()`, etc.
+     - Added `deleteAccount()` (moved from ParentControlsScreen)
+     - Added `signInWithGoogle()` using GoogleSignin → auth.GoogleAuthProvider.credential
+     - Added `signInWithApple()` using AppleAuthentication → auth.OAuthProvider('apple.com')
+     ```ts
+     export const signInWithGoogle = async (): Promise<User> => {
+       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+       const response = await GoogleSignin.signIn();
+       const idToken = response.data?.idToken;
+       const googleCredential = auth.GoogleAuthProvider.credential(idToken);
+       const credential = await auth().signInWithCredential(googleCredential);
+       return credential.user;
+     };
+     ```
+
+   - `src/services/firebase/firestoreService.ts` — Full rewrite (296 lines → similar)
+     - Chained API: `firestore().collection('users').doc(userId)` instead of `doc(db, 'users', userId)`
+     - `snapshot.exists` (property) instead of `snapshot.exists()` (method) — CRITICAL change
+     - `firestore.FieldValue.serverTimestamp()` instead of `serverTimestamp()`
+     - `ref.set()`, `ref.get()`, `ref.update()`, `ref.delete()`, `collectionRef.add()` instead of `setDoc`, `getDoc`, `updateDoc`, `deleteDoc`, `addDoc`
+     - Helper functions (docToUserProfile, customGameToDoc, etc.) use `Record<string, unknown>` instead of `DocumentData`
+
+   - `src/services/firebase/storageService.ts` — Full rewrite
+     - `storage().ref(path).putFile(uri)` instead of blob conversion via `uriToBlob` + `uploadBytes`
+     - Removed `uriToBlob()` helper entirely
+     - Fixed audio extension: `.m4a` → `.aac`
+     - `ref.getDownloadURL()` and `ref.delete()` via method chaining
+
+   - `src/services/firebase/syncService.ts` — Updated
+     - Removed `import type { Unsubscribe } from 'firebase/firestore'`
+     - Changed `Unsubscribe[]` to `(() => void)[]`
+     - Added `saveGameWithUpload()` — blocking upload that propagates errors (no `.catch(() => {})`)
+     - Returns `CustomGame` with cloud URLs so caller can update local state
+
+   - `src/stores/authStore.ts` — Updated
+     - Removed `import type { FirebaseError } from 'firebase/app'`
+     - Added local `interface FirebaseError { code: string; message: string }`
+     - Added `signInWithGoogle` and `signInWithApple` actions (same pattern as signUp: loading → call service → create Firestore profile → set user)
+
+   - `src/screens/ParentControlsScreen.tsx` — Updated
+     - Removed `import { deleteUser } from 'firebase/auth'` and `import { auth } from '../config/firebase'`
+     - Added `import * as authService from '../services/auth/authService'`
+     - Changed delete logic to `await authService.deleteAccount()`
+
+   - `src/screens/AddImageVoiceCueScreen.tsx` — Updated for blocking upload
+     - Added `isUploading` state, `LoadingSpinner` import, `isFirebaseConfigured` and `syncService` imports
+     - `handleSaveGame` now async: if authenticated + Firebase configured → `syncService.saveGameWithUpload()` with spinner overlay, else local-only save
+     - Added upload overlay UI (semi-transparent cream background + spinner + "SAVING YOUR GAME..." text)
+     - FINISHED button shows spinner during upload, disabled during upload
+
+   - `src/screens/SignUpScreen.tsx` — Updated for social auth
+     - Added `signInWithGoogle`, `signInWithApple` from authStore
+     - Added `handleGoogleSignIn()` and `handleAppleSignIn()` callbacks
+     - Added "or" divider, "Continue with Google" button (white), "Sign in with Apple" button (black, iOS only)
+
+   - `src/screens/LogInScreen.tsx` — Updated for social auth (same pattern as SignUpScreen)
+
+   - `src/services/subscription/revenueCatService.ts` — NEW file
+     - `initialize()`, `getOfferings()`, `purchasePackage()`, `restorePurchases()`, `getCustomerInfo()`, `isPremium()`, `loginUser()`, `logoutUser()`, `addCustomerInfoListener()`
+     - Uses `EXPO_PUBLIC_REVENUECAT_API_KEY_IOS` / `_ANDROID` env vars
+     - Platform-aware API key selection
+
+   - `src/services/notifications/pushService.ts` — NEW file
+     - `requestPermission()`, `registerToken()`, `setupTokenRefresh()`, `setupForegroundHandler()`, `setupBackgroundHandler()`
+     - Writes FCM token to Firestore user doc
+     - Background handler registered at module scope
+
+   - `src/types/user.ts` — Read (NOT yet modified)
+     - Still needs `fcmToken?: string` field added for Batch 6
+
+   - `src/hooks/useAuth.ts` — Read, no changes needed (imports `isFirebaseConfigured` which name is unchanged)
+   - `src/hooks/useAuthGuard.ts` — Read, no changes needed
+   - `src/hooks/useFirestoreSync.ts` — Read, not yet updated for push notifications
+
+4. Errors and fixes:
+   - **app.json Write conflict**: After `npx expo install`, the expo CLI auto-modified app.json (added `expo-audio` and Firebase config plugins as plain strings). When I tried to Write the entire file, it failed with "File has been modified since read." Fixed by re-reading app.json and using targeted Edit calls instead of full Write.
+   - **Node.js v24 TypeScript stripping error**: Tried to run `node -e "require('expo-audio')"` to check exports, but Node v24 can't strip TypeScript from node_modules. Fixed by reading the `.d.ts` type definition files directly from `node_modules/expo-audio/build/`.
+   - **expo-av plugin left in app.json**: The expo install auto-added `"expo-audio"` as a plain string plugin alongside the existing `"expo-av"` plugin with config. Fixed by editing to replace the expo-av entry with expo-audio (with microphonePermission config) and removing the duplicate plain entry.
+
+5. Problem Solving:
+   - Solved the expo-audio imperative API challenge: Since service files can't use React hooks, used `AudioModule.AudioRecorder` constructor and `createAudioPlayer()` factory function for imperative usage outside components.
+   - Solved the Firebase native SDK `isFirebaseConfigured` pattern: Wrapped `firebase.apps.length > 0` in try/catch so the app still works without GoogleService-Info.plist.
+   - Solved the `snapshot.exists` method→property change: Used `.exists` (property) consistently throughout firestoreService.ts.
+   - Solved Blob conversion removal: Native SDK's `putFile()` accepts local file paths directly, eliminating the `uriToBlob()` helper.
+
+6. All user messages:
+   - Message 1: "Implement the following plan: # Phase 8: Native Migration + Cloud Sync + Subscriptions" — Provided the complete 7-batch implementation plan with detailed file-by-file instructions, API mappings, and verification steps. Referenced a plan transcript file at `/Users/garrett/.REDACTED.jsonl`.
+
+7. Pending Tasks:
+   - **Batch 5 (partially done)**: Wire RevenueCat into StartTrialModal (replace stub handlers with real purchase/restore calls, fetch real prices from offerings), update userProfileStore with RevenueCat customer info listener, initialize RevenueCat in App.tsx
+   - **Batch 6 (partially done)**: Add `fcmToken?: string` to UserProfile type in `src/types/user.ts`, wire push notification setup into `useFirestoreSync.ts` or new hook, add background handler call in App.tsx
+   - **Batch 4 (minor remaining)**: Add `"ios.usesAppleSignIn": true` to app.json
+   - **Batch 7**: Uninstall `firebase` and `expo-av` packages, delete `src/config/firebase-auth-rn.d.ts`, add `EXPO_PUBLIC_REVENUECAT_API_KEY_IOS`/`_ANDROID` to `.env.schema`, run TypeScript check, production build
+
+8. Current Work:
+   I had just finished updating `LogInScreen.tsx` with social auth buttons (Google + Apple) for Batch 4, and was working through Batches 3-6 simultaneously. The last successful edits were:
+   - Added social auth divider + Google/Apple buttons to LogInScreen.tsx
+   - Added social auth divider + Google/Apple buttons to SignUpScreen.tsx
+   - Added social auth styles (dividerRow, socialButton, googleButton, appleButton) to both screens
+
+   Tasks #3 (blocking upload) and #4 (social auth) are nearly complete. Tasks #5 (RevenueCat wiring) and #6 (push notifications wiring) have their service files created but need to be wired into the existing screens/stores/hooks.
+
+9. Optional Next Step:
+   Continue wiring Batch 5 (RevenueCat) and Batch 6 (push notifications) into the app:
+   - Update `src/modals/StartTrialModal.tsx` to replace stub `handleContinue`/`handleRestore` with real RevenueCat calls and fetch offerings on mount
+   - Update `src/stores/userProfileStore.ts` to add RevenueCat customer info listener
+   - Update `src/App.tsx` to initialize RevenueCat and register push notification background handler
+   - Add `fcmToken?: string` to `src/types/user.ts`
+   - Update `src/hooks/useFirestoreSync.ts` to request push permission and register token
+   - Add `"ios.usesAppleSignIn": true` to app.json
+   - Then proceed to Batch 7 cleanup
+
+   This directly continues the user's request: "Implement the following plan: # Phase 8: Native Migration + Cloud Sync + Subscriptions" with the remaining unfinished batches.
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+Please continue the conversation from where we left off without asking the user any further questions. Continue with the last task that you were asked to work on.
+
+---
+
+where do I find 1. Place GoogleService-Info.plist (iOS) and google-services.json (Android) in project root on firebase console?
+
+---
+
+/Users/garrett/Downloads/GoogleService-Info.plist here is the iOS file needed for firebase, please move it to the right folder
+
+---
+
+/Users/garrett/Downloads/google-services.json here is the android file if you can move it to the correct area
+
+---
+
+what are the pros and cons of allowing facebook authentication?
+
+---
+
+ok, I skipped it, i have done the authentication
+
+---
+
+here is the api key can you move it and make sure it's secure "REDACTED"
+
+---
+
+ok go for it
+
+---
+
+test fligth
+
+---
+
+yes
