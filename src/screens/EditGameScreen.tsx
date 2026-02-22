@@ -282,7 +282,7 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
       <Modal
         visible={showTileEditor}
         onClose={handleCloseTileEditor}
-        title={`Tile ${selectedTileIndex !== null ? selectedTileIndex + 1 : ''}`}
+        title=""
       >
         {selectedTile && selectedTileIndex !== null && (
           <View style={styles.editorContent}>
@@ -311,7 +311,7 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
                   color={colors.textPrimary}
                   style={styles.editorLabel}
                 >
-                  Voice Recording (optional)
+                  Record Your Voice
                 </Typography>
                 <AudioRecordButton
                   audioUri={selectedTile.audioUri || null}
@@ -323,21 +323,6 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
                   }
                 />
 
-                <Typography
-                  variant="bodyBold"
-                  color={colors.textPrimary}
-                  style={styles.editorLabel}
-                >
-                  Label
-                </Typography>
-                <TextInput
-                  value={selectedTile.label}
-                  onChangeText={(text) =>
-                    updateTile(selectedTileIndex, { label: text })
-                  }
-                  placeholder="e.g., cat, mama, ball"
-                  accessibilityLabel="Tile label"
-                />
               </>
             )}
 
