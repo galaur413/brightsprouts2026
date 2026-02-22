@@ -1,18 +1,29 @@
 const { withPodfile } = require('expo/config-plugins');
 
+// These Firebase dependency pods need modular headers for Swift interop.
+// Global use_modular_headers! is NOT an option — it breaks gRPC-C++ (Firestore dep).
+// Per-pod :modular_headers => true targets only these pods.
+const PODS_NEEDING_MODULAR_HEADERS = [
+  'FirebaseAuthInterop',
+  'FirebaseAppCheckInterop',
+  'GoogleUtilities',
+  'RecaptchaInterop',
+  'FirebaseFirestoreInternal',
+];
+
 module.exports = function withModularHeaders(config) {
   return withPodfile(config, (podfileConfig) => {
     let contents = podfileConfig.modResults.contents;
     const changes = [];
 
-    // Remove any global use_modular_headers! (breaks gRPC-C++ used by Firestore)
+    // Remove any global use_modular_headers! (breaks gRPC-C++)
     if (contents.includes('use_modular_headers!')) {
       contents = contents.replace(/\nuse_modular_headers!\n?/g, '\n');
       changes.push('Removed global use_modular_headers!');
     }
 
-    // Remove any previously injected pre_install hook for Firebase pods
-    if (contents.includes('FirebaseAuthInterop')) {
+    // Remove any previously injected pre_install hook
+    if (/pre_install do.*FirebaseAuthInterop/s.test(contents)) {
       contents = contents.replace(
         /\npre_install do \|installer\|[\s\S]*?FirebaseAuthInterop[\s\S]*?^end\n?/m,
         '\n'
@@ -20,31 +31,38 @@ module.exports = function withModularHeaders(config) {
       changes.push('Removed legacy pre_install hook');
     }
 
-    // Add $RNFirebaseAsStaticFramework flag — the standard fix for
-    // @react-native-firebase with static linking (Expo default).
-    // This tells Firebase pods to build as static frameworks with
-    // correct modular header settings, without affecting gRPC-C++.
+    // Add $RNFirebaseAsStaticFramework if not present
     if (!contents.includes('$RNFirebaseAsStaticFramework')) {
-      const marker = "platform :ios, podfile_properties['ios.deploymentTarget']";
-      if (contents.includes(marker)) {
+      const platformMarker = "platform :ios, podfile_properties['ios.deploymentTarget']";
+      if (contents.includes(platformMarker)) {
         contents = contents.replace(
-          marker,
-          `$RNFirebaseAsStaticFramework = true\n${marker}`
+          platformMarker,
+          `$RNFirebaseAsStaticFramework = true\n${platformMarker}`
         );
         changes.push('Added $RNFirebaseAsStaticFramework = true');
-      } else {
-        console.warn('[withModularHeaders] WARNING: Could not find platform marker in Podfile. No changes applied.');
-        console.warn('[withModularHeaders] Podfile contents:\n' + contents);
       }
-    } else {
-      changes.push('$RNFirebaseAsStaticFramework already present');
     }
 
-    // Log what happened for EAS build debugging
-    console.log(`[withModularHeaders] ${changes.length ? changes.join(', ') : 'No changes needed'}`);
+    // Inject per-pod modular headers inside the target block
+    // Place them right after use_expo_modules! so they're inside the target scope
+    if (!contents.includes(':modular_headers => true')) {
+      const podLines = PODS_NEEDING_MODULAR_HEADERS
+        .map(pod => `  pod '${pod}', :modular_headers => true`)
+        .join('\n');
 
-    // Dump first 30 lines of the modified Podfile so pod install failures are diagnosable
-    const preview = contents.split('\n').slice(0, 30).join('\n');
+      const injection = `use_expo_modules!\n\n  # Per-pod modular headers for Firebase Swift interop (not global — gRPC-C++ compat)\n${podLines}`;
+
+      if (contents.includes('use_expo_modules!')) {
+        contents = contents.replace('use_expo_modules!', injection);
+        changes.push(`Added :modular_headers => true for ${PODS_NEEDING_MODULAR_HEADERS.length} pods`);
+      } else {
+        console.warn('[withModularHeaders] WARNING: Could not find use_expo_modules! in Podfile');
+      }
+    }
+
+    // Log for EAS build debugging
+    console.log(`[withModularHeaders] ${changes.length ? changes.join(', ') : 'No changes needed'}`);
+    const preview = contents.split('\n').slice(0, 40).join('\n');
     console.log(`[withModularHeaders] Podfile preview:\n${preview}\n...`);
 
     podfileConfig.modResults.contents = contents;
