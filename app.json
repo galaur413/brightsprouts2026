@@ -54,6 +54,7 @@
           "microphonePermission": "BrightSprouts needs microphone access so you can record voice cues for your games."
         }
       ],
+      "./plugins/withModularHeaders",
       "@react-native-firebase/app",
       "@react-native-firebase/auth",
       "@react-native-firebase/messaging",
