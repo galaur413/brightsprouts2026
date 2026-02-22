@@ -1,0 +1,230 @@
+Implement the following plan:
+
+# Build Fix + App Size Optimization Plan
+
+## URGENT: Fix gRPC Build Failure
+
+### Problem
+`use_modular_headers!` (added globally in `plugins/withModularHeaders.js`) breaks `gRPC-C++` which is a Firestore dependency. The gRPC-Core module map isn't compatible with global modular headers.
+
+### Fix
+Replace global `use_modular_headers!` with per-pod modular headers only for the 5 Firebase pods that need them.
+
+**File:** `plugins/withModularHeaders.js`
+
+Replace the current `use_modular_headers!` injection with a `pre_install` hook that sets `:modular_headers => true` on specific pods:
+- `FirebaseAuthInterop`
+- `FirebaseAppCheckInterop`
+- `GoogleUtilities`
+- `RecaptchaInterop`
+- `FirebaseFirestoreInternal`
+
+This targets only the pods that caused the original "Swift pods cannot be integrated as static libraries" error, without affecting gRPC-C++.
+
+### Verification
+- Commit + push
+- `eas build --profile production --platform ios` (interactive, so provisioning profile picks up Apple Sign-In)
+- Pod install passes (no modular headers error, no gRPC error)
+- Xcode build succeeds
+
+---
+
+## Context
+The EAS build archive is **235 MB**. For a toddler learning app, this is large — most apps in this category are 50-100 MB. The #1 culprit is **game pack tile images at 112 MB** (92% of all assets). Game pack icons add another 11 MB. The iOS App Store will show a download size closer to 150-180 MB after compilation.
+
+## Current Size Breakdown
+
+| Category | Size | Notes |
+|----------|------|-------|
+| Game pack tile images | **112 MB** | 72 JPG/PNG tiles, avg 1.5 MB each |
+| Game pack icons | **11 MB** | 8 icons, 1.4 MB each (way too big) |
+| Audio (multilingual) | 4.6 MB | 360 MP3 files, fine |
+| App/splash images | 4 MB | icon, splash, kids illustration |
+| Fonts | 440 KB | Fine |
+| **Total assets** | **~132 MB** | |
+
+---
+
+## DO NOW — Image Compression (saves ~100 MB)
+
+### Step 1: Install sharp (dev dependency)
+- `npm install --save-dev sharp`
+
+### Step 2: Create `scripts/optimize-assets.js`
+Script that processes all game pack images:
+
+**Icons** (`assets/game-packs/icons/*.png`, 8 files):
+- Resize to 256×256 (displayed at 88px, so 256px is 3x retina quality)
+- Keep as PNG (icons have transparency + colored circle backgrounds)
+- Compress with `sharp().png({ quality: 80 })`
+- Expected: 1.4 MB each → ~20 KB each = **~160 KB total**
+
+**Tiles** (`assets/game-packs/tiles/**/*.{jpg,png}`, 72 files):
+- Resize to 512×512 (displayed at max ~170px, so 512px is 3x retina quality)
+- Convert JPGs to WebP at quality 80 (best size/quality ratio)
+- Keep PNGs as PNG but compress (some tiles may have transparency)
+- Output same filename but `.webp` extension for JPGs
+- Expected: avg 1.5 MB each → ~100-200 KB each = **~10-15 MB total**
+
+### Step 3: Update tile `require()` paths in `gameStore.ts`
+- If extensions change from `.jpg` → `.webp`, update the `require()` calls
+- `expo-image` supports WebP natively — no config changes needed
+- Icons stay as `.png` — no path changes needed
+
+### Step 4: Back up originals
+- Copy originals to `assets/game-packs/.originals/` before overwriting
+- Add `assets/game-packs/.originals/` to `.gitignore`
+
+### Step 5: Add `.easignore`
+Create `.easignore` in project root to reduce upload archive:
+```
+.git
+node_modules/.cache
+docs/
+scripts/
+*.md
+.env.schema
+assets/game-packs/.originals/
+```
+
+### Step 6: Verify + commit
+- Run app locally → check all 8 game pack icons on MainScreen
+- Play each game pack → verify tile images render correctly
+- Check there's no visual quality loss at display size
+- Commit optimized assets + script
+
+### Files Modified
+| File | Action |
+|------|--------|
+| `scripts/optimize-assets.js` | NEW — optimization script |
+| `assets/game-packs/icons/*.png` | Resize + compress (8 files) |
+| `assets/game-packs/tiles/**/*.{jpg,png}` | Resize + convert to WebP (72 files) |
+| `src/stores/gameStore.ts` | Update tile require() paths if extensions change |
+| `.easignore` | NEW — exclude files from EAS archive |
+| `.gitignore` | Add `.originals/` backup dir |
+
+### Expected Results
+- **Before:** 235 MB archive, ~150-180 MB App Store download
+- **After:** ~120-140 MB archive, ~70-90 MB App Store download
+- **Image assets:** 123 MB → ~15-20 MB (88% reduction)
+
+---
+
+## HOLD OFF — Deferred Optimizations
+
+### Phase 9 (Subscriptions polish)
+- **On-demand audio per language** — Download audio for selected language only instead of bundling all 5. Saves ~3.5 MB. Low priority since total audio is only 4.6 MB. Add download-on-selection logic to language picker.
+
+### Phase 10 (Pre-launch polish)
+- **On-demand premium pack downloads** — Move premium pack assets (nature, sea-animals, farm-animals, vehicles) to Firebase Storage. Download tiles + audio when user unlocks via subscription. Saves ~50 MB from initial download. Requires: download manager, progress UI, offline cache, error handling. Significant architecture change — do after core app is stable.
+- **Splash/icon optimization** — Compress `icon.png` (1.5 MB) and `adaptive-icon.png` (1.5 MB). Minor savings (~2 MB), low priority.
+
+### Post-launch
+- **Asset CDN with expo-updates** — Serve updated assets via OTA updates instead of bundling. Allows adding new game packs without App Store review.
+- **App Store Connect asset reports** — Monitor actual download sizes per device class. iOS app thinning already strips unused @3x/@2x assets automatically.
+
+---
+
+## Verification
+1. Run `node scripts/optimize-assets.js`
+2. Launch app → MainScreen: 8 ball icons render clearly at correct size
+3. Play each of the 8 game packs → tiles render at full quality, no pixelation
+4. GamePlayScreen → correct/incorrect overlays still work on tiles
+5. Custom game tiles (user photos) → unaffected (not processed by script)
+6. EAS build → verify archive size < 140 MB in upload output
+7. TestFlight → verify download size in App Store Connect metadata
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+"Unknown error. See logs of the Install pods build phase for more information.
+"
+
+---
+
+do we have enough logging in place to understand future build errors?
+
+---
+
+ok should I try again?
+
+---
+
+🍏 iOS build failed:
+Unknown error. See logs of the Install pods build phase for more information.
+
+---
+
+<task-notification>
+<task-id>b39c81e</task-id>
+<output-file>/private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/b39c81e.output</output-file>
+<status>completed</status>
+<summary>Background command "Generate iOS native project to inspect Podfile" completed (exit code 0)</summary>
+</task-notification>
+Read the output file to retrieve the result: /private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/b39c81e.output
+
+---
+
+🍏 iOS build failed:
+The "Run fastlane" step failed because of an error in the Xcode build process. We automatically detected following errors in your Xcode build logs:
+- 'FirebaseAuth/FirebaseAuth-Swift.h' file not found (in target 'RNFBStorage' from project 'Pods')
+- 'FirebaseAuth/FirebaseAuth-Swift.h' file not found (in target 'RNFBStorage' from project 'Pods')
+- 'FirebaseAuth/FirebaseAuth-Swift.h' file not found (in target 'RNFBMessaging' from project 'Pods')
+- 'FirebaseAuth/FirebaseAuth-Swift.h' file not found (in target 'RNFBMessaging' from project 'Pods')
+Refer to "Xcode Logs" below for additional, more detailed logs.
+zsh: command not found: --platform
+
+---
+
+🍏 iOS build failed:
+The "Run fastlane" step failed because of an error in the Xcode build process. We automatically detected following errors in your Xcode build logs:
+- include of non-modular header inside framework module 'RNFBApp.RCTConvert_FIRApp': '/Users/expo/workingdir/build/ios/Pods/Headers/Public/React-Core/React/RCTConvert.h' [-Werror,-Wnon-modular-include-in-framework-module]
+- include of non-modular header inside framework module 'RNFBApp.RCTConvert_FIROptions': '/Users/expo/workingdir/build/ios/Pods/Headers/Public/React-Core/React/RCTConvert.h' [-Werror,-Wnon-modular-include-in-framework-module]
+- include of non-modular header inside framework module 'RNFBApp.RNFBAppModule': '/Users/expo/workingdir/build/ios/Pods/Headers/Public/React-Core/React/RCTBridgeModule.h' [-Werror,-Wnon-modular-include-in-framework-module]
+- include of non-modular header inside framework module 'RNFBApp.RNFBRCTEventEmitter': '/Users/expo/workingdir/build/ios/Pods/Headers/Public/React-Core/React/RCTEventEmitter.h' [-Werror,-Wnon-modular-include-in-framework-module]
+- include of non-modular header inside framework module 'RNFBApp.RNFBSharedUtils': '/Users/expo/workingdir/build/ios/Pods/Headers/Public/React-Core/React/RCTBridgeModule.h' [-Werror,-Wnon-modular-include-in-framework-module]
+- include of non-modular header inside framework module 'RNFBApp.RNFBUtilsModule': '/Users/expo/workingdir/build/ios/Pods/Headers/Public/React-Core/React/RCTBridgeModule.h' [-Werror,-Wnon-modular-include-in-framework-module]
+Refer to "Xcode Logs" below for additional, more detailed logs.
+garrett@Garretts-MacBook-Air brightsprouts %
+
+---
+
+is this going to fix it this time or are we going to continue to have issues?
+
+---
+
+can we simplify things to avoid these issues or we need to continue?
+
+---
+
+🍏 iOS build failed:
+The "Run fastlane" step failed because of an error in the Xcode build process. We automatically detected following errors in your Xcode build logs:
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- expected ')'
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- expected ')'
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- expected ')'
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- expected ')'
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- expected ')'
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- expected ')'
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+- too many errors emitted, stopping now [-ferror-limit=]
+- instead [-Wdeprecated-declarations]
+- instead", macosx(10.2,10.14), ios(2.0,12.0), watchos(2.0,5.0), tvos(9.0,12.0));
+- declaration of 'RCTPromiseRejectBlock' must be imported from module 'RNFBApp.RNFBAppModule' before it is required
+- type specifier missing, defaults to 'int'; ISO C99 and later do not support implicit int [-Wimplicit-int]
+Refer to "Xcode Logs" below for additional, more detailed logs.
