@@ -1,0 +1,43 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "06803dccf88a",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".env.schema",
+    "assets/images/background.png",
+    "src/components/ui/ColoredTitle.tsx",
+    "src/modals/ConfirmationModal.tsx",
+    "src/modals/FeedbackModal.tsx",
+    "src/modals/LanguageSelectionModal.tsx",
+    "src/modals/StartTrialModal.tsx",
+    "src/screens/AddImageVoiceCueScreen.tsx",
+    "src/screens/CreateGameScreen.tsx",
+    "src/screens/EditGameScreen.tsx",
+    "src/screens/EditMyGamesScreen.tsx",
+    "src/screens/GamePlayScreen.tsx",
+    "src/screens/LoadingScreen.tsx",
+    "src/screens/LogInScreen.tsx",
+    "src/screens/MainScreen.tsx",
+    "src/screens/ParentControlsScreen.tsx",
+    "src/screens/SignUpScreen.tsx",
+    "src/services/media/imagePicker.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/06/803dccf88a/0/metadata.json",
+      "transcript": "/06/803dccf88a/0/full.jsonl",
+      "context": "/06/803dccf88a/0/context.md",
+      "content_hash": "/06/803dccf88a/0/content_hash.txt",
+      "prompt": "/06/803dccf88a/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 273,
+    "cache_creation_tokens": 177928,
+    "cache_read_tokens": 2898621,
+    "output_tokens": 17110,
+    "api_call_count": 24
+  }
+}
