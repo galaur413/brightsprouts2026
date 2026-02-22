@@ -1,0 +1,246 @@
+Implement the following plan:
+
+# COPPA Compliance: Phase Integration + Documentation
+
+## Context
+
+BrightSprouts is a toddler learning app (ages 1-4) that allows parents to create custom games with photos and audio recordings. Under 16 CFR Part 312 (COPPA, updated April 2025), photos and audio files that may contain a child's image or voice are classified as "personal information" (§312.2(8)). The app is clearly "directed to children," triggering full COPPA obligations.
+
+**Key simplification**: The operator (BrightSprouts) never accesses, reviews, or uses user-uploaded content. Content is only accessible to the account holder who created it. Firebase acts as a service provider, not a third party. This means:
+- No "disclosure" under COPPA, so the simplest consent method applies
+- No content moderation needed
+- No third-party sharing provisions required
+
+**Goal**: Integrate COPPA-required code changes into Phases 8-10, and create the required legal documents (privacy policy, data retention policy, pre-submission checklist).
+
+---
+
+## Part 1: Code Changes by Phase
+
+### Phase 8 Additions (Native Migration + Cloud Sync)
+
+#### 8-C1: Firebase Storage Rules — File Type Validation
+**File**: `firebase/storage.rules` (line 8-10)
+
+Add content-type enforcement to the existing user media write rule:
+
+```diff
+  allow write: if request.auth != null
+    && request.auth.uid == userId
+-   && request.resource.size < 10 * 1024 * 1024;
++   && request.resource.size < 10 * 1024 * 1024
++   && (
++     request.resource.contentType.matches('image/(jpeg|png|webp)')
++     || request.resource.contentType.matches('audio/(aac|mp4|x-m4a)')
++   );
+```
+
+#### 8-C2: Email Verification on Signup (COPPA Verifiable Parental Consent)
+**Files**:
+- `src/services/auth/authService.ts` — add `sendEmailVerification` import + call after `updateProfile` (line 23)
+- `src/stores/authStore.ts` — add `emailVerified: boolean` to the AuthUser interface
+- `src/types/user.ts` — add `consentTimestamp` and `consentMethod` fields to UserProfile type
+- `src/services/firebase/firestoreService.ts` — add `consentTimestamp: serverTimestamp()` and `consentMethod: 'email_verification'` to `createUserProfile()`
+
+The email verification serves as COPPA verifiable parental consent under §312.5(b)(2)(viii) (email + confirmation, valid when no PI is disclosed to third parties).
+
+#### 8-C3: Privacy Manifest for iOS
+**File**: `app.json`
+
+Add `NSPrivacyCollectedDataTypes` (email, audio, photos — all linked, no tracking) and `NSPrivacyTracking: false` to the `expo.ios` section. Required for App Store submission.
+
+#### 8-C4: Legal Config Constants
+**New file**: `src/config/legal.ts`
+
+```typescript
+export const PRIVACY_POLICY_URL = 'https://brightsprouts.app/privacy';
+export const SUPPORT_EMAIL = 'privacy@brightsprouts.app';
+```
+
+---
+
+### Phase 9 Additions (Subscriptions + Parental Controls)
+
+#### 9-C1: Privacy Policy + Request My Data in ParentControlsScreen
+**File**: `src/screens/ParentControlsScreen.tsx`
+
+Add a "Privacy & Data" section (new `menuContainer` block between the existing Settings section and the Sign Out button):
+- **Privacy Policy** menu item — calls `Linking.openURL(PRIVACY_POLICY_URL)`
+- **Request My Data** menu item — fetches custom games from store, shows Alert with account summary (email, display name, game names + tile counts). Satisfies §312.6 parent review right.
+
+No new screen needed. `Linking` is already available from React Native.
+
+#### 9-C2: Privacy Notice on SignUpScreen
+**File**: `src/screens/SignUpScreen.tsx`
+
+Insert between the "Sign Up" `<Button>` (line 147-157) and the "Already have an account?" `<Pressable>` (line 159):
+
+```tsx
+<Typography variant="caption" color={colors.textSecondary} align="center">
+  By creating an account, you agree to our{' '}
+  <Typography variant="caption" color={colors.primary} onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}>
+    Privacy Policy
+  </Typography>
+  .
+</Typography>
+```
+
+Small `caption` text, visually unobtrusive, satisfies §312.5(a) direct notice to parent before collection.
+
+#### 9-C3: Enhanced Delete Account — Local Data Purge
+**File**: `src/screens/ParentControlsScreen.tsx` — `performDeleteAccount` function (line 140-170)
+
+After the existing Firestore/Storage/Auth deletion (steps 1-2), add:
+1. `AsyncStorage.multiRemove(['brightsprouts-games', 'brightsprouts-user-profile'])` — clears persisted Zustand stores
+2. `FileSystem.deleteAsync(documentDirectory + 'recordings/', { idempotent: true })` — clears local audio files
+3. `FileSystem.deleteAsync(documentDirectory + 'images/', { idempotent: true })` — clears local image files (for Phase 7.5 when image persistence is added)
+
+Both `@react-native-async-storage/async-storage` and `expo-file-system` are already installed.
+
+---
+
+### Phase 10 Additions (Polish + QA)
+
+#### 10-C1: Privacy Policy Link on MainScreen
+**File**: `src/screens/MainScreen.tsx`
+
+§312.4(d) requires a "prominent and clearly labeled link" on the home/landing screen. Add a small `Pressable` absolutely positioned at the bottom center of the screen:
+- Text: "Privacy Policy" in 12px `textLight` color (#B2BEC3)
+- Opens `PRIVACY_POLICY_URL` via `Linking.openURL`
+- Positioned below the physics canvas play area so toddlers won't accidentally tap it
+
+#### 10-C2: COPPA Pre-Submission Verification
+Run through the checklist in `docs/legal/coppa-checklist.md` before App Store submission.
+
+---
+
+## Part 2: Documents to Create
+
+All three documents go in `docs/legal/`.
+
+### 1. `docs/legal/privacy-policy.md`
+
+Draft privacy policy covering:
+- App is directed to children ages 1-4, COPPA compliant
+- **What we collect**: email, display name, photos (game tiles), voice recordings (game cues)
+- **What we DON'T collect**: analytics, ad identifiers, location, behavioral tracking
+- **We never access your content**: uploaded photos and recordings are only accessible to the account holder
+- **Service providers**: Firebase (Google LLC) for auth/storage/database, RevenueCat for subscriptions — both act as service providers under COPPA, contractually prohibited from using data independently
+- **Parental consent**: email verification method per §312.5(b)(2)(viii)
+- **Parent rights** (§312.6): review data via "Request My Data," delete via "Delete Account"
+- **Data retention** (§312.10): retained while account is active, deleted immediately on account deletion, inactive accounts deleted after 24 months with 30-day notice
+- **Security**: HTTPS/TLS, per-user Firebase security rules, file type validation, no third-party SDKs
+- **Contact**: privacy@brightsprouts.app
+
+This will also be hosted at `https://brightsprouts.app/privacy` for App Store listing.
+
+### 2. `docs/legal/data-retention-policy.md`
+
+Written policy required by §312.10 covering:
+- Retention period per data type (all retained during account lifetime, deleted immediately on request)
+- Inactive account policy (24-month inactivity → email notice → 30-day deletion)
+- Deletion procedure (Firestore docs → Storage files → Auth record → local AsyncStorage → local device files)
+- Data minimization statement (§312.7)
+- Security program summary (§312.8)
+
+### 3. `docs/legal/coppa-checklist.md`
+
+Pre-submission checklist:
+- [ ] Privacy policy hosted at stable public URL
+- [ ] Privacy policy URL matches across: app.json, App Store Connect, in-app links
+- [ ] SignUpScreen shows privacy notice + link before account creation
+- [ ] ParentControlsScreen has Privacy Policy and Request My Data
+- [ ] MainScreen has privacy policy link
+- [ ] Email verification enabled and working
+- [ ] Firestore user documents contain `consentTimestamp` and `consentMethod`
+- [ ] Delete Account clears: Firestore, Storage, Auth, AsyncStorage, local device files
+- [ ] Storage rules enforce file type validation
+- [ ] App Store privacy nutrition label accurate
+- [ ] No third-party analytics or advertising SDKs in `package.json`
+- [ ] Data retention policy document exists
+- [ ] COPPA-specialized attorney review completed
+
+---
+
+## Summary of All Files Changed
+
+| File | Phase | Change |
+|------|-------|--------|
+| `firebase/storage.rules` | 8 | Add content-type validation |
+| `src/services/auth/authService.ts` | 8 | Add `sendEmailVerification()` after signup |
+| `src/stores/authStore.ts` | 8 | Add `emailVerified` to AuthUser |
+| `src/types/user.ts` | 8 | Add `consentTimestamp`, `consentMethod` to UserProfile |
+| `src/services/firebase/firestoreService.ts` | 8 | Add consent fields to `createUserProfile()` |
+| `app.json` | 8 | Add iOS privacy manifests |
+| `src/config/legal.ts` | 8 | New file: privacy policy URL + support email |
+| `src/screens/ParentControlsScreen.tsx` | 9 | Privacy Policy link, Request My Data, enhanced Delete |
+| `src/screens/SignUpScreen.tsx` | 9 | Privacy notice + policy link before signup |
+| `src/screens/MainScreen.tsx` | 10 | Privacy policy link at bottom |
+| `docs/legal/privacy-policy.md` | Now | Draft privacy policy |
+| `docs/legal/data-retention-policy.md` | Now | Draft data retention policy |
+| `docs/legal/coppa-checklist.md` | Now | Pre-submission checklist |
+
+---
+
+## Verification
+
+- **Phase 8**: After deploying updated storage rules, verify that uploading a `.txt` file to `users/{uid}/` is rejected. Verify that signup sends a verification email (check Firebase console > Authentication).
+- **Phase 9**: Tap Privacy Policy in ParentControlsScreen — opens URL. Tap Request My Data — shows alert with game summary. Delete Account — confirm AsyncStorage keys are cleared and `Documents/recordings/` directory is removed.
+- **Phase 10**: Privacy Policy link visible at bottom of MainScreen. Run through full `coppa-checklist.md` before submission.
+- **Documents**: Have COPPA-specialized attorney review `privacy-policy.md` before hosting and submission.
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+<task-notification>
+<task-id>b7ebbb9</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/b7ebbb9.output</output-file>
+<status>completed</status>
+<summary>Background command "Install poppler for PDF rendering" completed (exit code 0)</summary>
+</task-notification>
+Read the output file to retrieve the result: /private/tmp/claude-501/-Users-garrett-Documents-claudeprojects-brightsprouts/tasks/b7ebbb9.output
+
+---
+
+[Request interrupted by user]
+
+---
+
+hold
+
+---
+
+stop
+
+---
+
+[Request interrupted by user]
+
+---
+
+stop
+
+---
+
+please stop making changes right now
+
+---
+
+stop
+
+---
+
+stop
+
+---
+
+can you undo the changes you made for now please
+
+---
+
+do we need to add any type of encryption or how can we make sure any outsiders can access user's games that they created and the images/audio files associated
