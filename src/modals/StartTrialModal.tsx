@@ -2,14 +2,14 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Switch } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
+import { ColoredTitle } from '../components/ui/ColoredTitle';
 import { Icon } from '../components/ui/Icon';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies, fontSizes } from '../theme/typography';
 import type { RootScreenProps } from '../navigation/types';
 import type { PlanId } from '../types/subscription';
 
-// Per-letter color maps for the title
-const LETTER_COLORS: Record<string, string[]> = {
+const UNLOCK_PREMIUM_COLORS: Record<string, string[]> = {
   UNLOCK: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
   PREMIUM: [
     '#8ECFC0',
@@ -28,31 +28,6 @@ const BENEFITS = [
   'GET THE LATEST LEARNING PACKS',
 ] as const;
 
-const ColoredTitle: React.FC<{ text: string }> = ({ text }) => {
-  const words = text.split(' ');
-  return (
-    <View style={styles.titleContainer}>
-      {words.map((word, wordIdx) => {
-        const wordColors = LETTER_COLORS[word] || [];
-        return (
-          <View key={wordIdx} style={styles.titleWordRow}>
-            {word.split('').map((char, charIdx) => (
-              <Text
-                key={charIdx}
-                style={[
-                  styles.titleChar,
-                  { color: wordColors[charIdx] || '#C5B8D9' },
-                ]}
-              >
-                {char}
-              </Text>
-            ))}
-          </View>
-        );
-      })}
-    </View>
-  );
-};
 
 export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   navigation,
@@ -101,7 +76,13 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
         </View>
 
         {/* Title */}
-        <ColoredTitle text="UNLOCK PREMIUM" />
+        <ColoredTitle
+          text="UNLOCK PREMIUM"
+          fontSize={38}
+          lineHeight={46}
+          letterColors={UNLOCK_PREMIUM_COLORS}
+          style={styles.titleContainer}
+        />
 
         {/* Subtitle */}
         <Text style={styles.subtitle}>
@@ -247,15 +228,6 @@ const styles = StyleSheet.create({
   titleContainer: {
     alignItems: 'center',
     marginBottom: spacing.md,
-  },
-  titleWordRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  titleChar: {
-    fontFamily: fontFamilies.title,
-    fontSize: 38,
-    lineHeight: 46,
   },
   // Subtitle
   subtitle: {

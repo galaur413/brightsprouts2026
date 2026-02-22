@@ -1,17 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, Pressable, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, TextInput as RNTextInput } from 'react-native';
 import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { Header } from '../components/layout/Header';
 import { Button } from '../components/ui/Button';
-import { TextInput } from '../components/ui/TextInput';
 import { Typography } from '../components/ui/Typography';
 import { Modal } from '../components/ui/Modal';
 import { Icon } from '../components/ui/Icon';
 import { AudioRecordButton } from '../components/game/AudioRecordButton';
 import { ImagePickerButton } from '../components/game/ImagePickerButton';
 import * as Haptics from 'expo-haptics';
-import { colors, spacing, borderRadius } from '../theme';
+import { colors, spacing } from '../theme';
+import { fontFamilies } from '../theme/typography';
 import { useGameStore } from '../stores/gameStore';
 import type { MainScreenProps } from '../navigation/types';
 import type { GameTile } from '../types';
@@ -67,6 +66,7 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
 
   const handleNameChange = useCallback(
     (value: string) => {
+      Haptics.selectionAsync().catch(() => {});
       setGameName(value);
       markChanged();
       if (value.trim().length === 0) {
@@ -81,6 +81,7 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
   );
 
   const handleTilePress = useCallback((index: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setSelectedTileIndex(index);
     setShowTileEditor(true);
   }, []);
@@ -126,6 +127,8 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
       return;
     }
 
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+
     const gameTiles: GameTile[] = editTiles.map((t) => ({
       index: t.index,
       imageUrl: t.imageUri,
@@ -154,6 +157,7 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
   ]);
 
   const handleBack = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (hasChanges) {
       Alert.alert(
         'Unsaved Changes',
@@ -176,8 +180,8 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
   if (!game) {
     return (
       <ScreenContainer testID="edit-game-screen">
-        <Header title="Edit Game" showBack onBack={() => navigation.goBack()} />
         <View style={styles.content}>
+          <Text style={styles.screenTitle}>EDIT GAME</Text>
           <Typography
             variant="body"
             color={colors.textSecondary}
@@ -192,24 +196,23 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
 
   return (
     <ScreenContainer scrollable testID="edit-game-screen">
-      <Header title="Edit Game" showBack onBack={handleBack} />
       <View style={styles.content}>
-        <TextInput
-          label="Game Name"
+        <Text style={styles.screenTitle}>EDIT GAME</Text>
+
+        {/* Game name input */}
+        <Text style={styles.inputLabel}>GAME NAME</Text>
+        <RNTextInput
           value={gameName}
           onChangeText={handleNameChange}
           placeholder="Game name"
-          error={nameError}
+          placeholderTextColor="#B0A898"
+          style={[styles.nameInput, nameError && styles.nameInputError]}
           accessibilityLabel="Game name input"
+          maxLength={50}
         />
+        {nameError && <Text style={styles.errorText}>{nameError}</Text>}
 
-        <Typography
-          variant="bodyBold"
-          color={colors.textPrimary}
-          style={styles.sectionLabel}
-        >
-          Tiles
-        </Typography>
+        <Text style={styles.sectionLabel}>TILES</Text>
         <View style={styles.tileGrid}>
           {editTiles.map((tile) => {
             const hasImage = !!tile.imageUri;
@@ -219,10 +222,7 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
             return (
               <Pressable
                 key={tile.index}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                  handleTilePress(tile.index);
-                }}
+                onPress={() => handleTilePress(tile.index)}
                 accessibilityLabel={`Tile ${tile.index + 1}`}
                 accessibilityRole="button"
                 style={({ pressed }) => [pressed && styles.tilePressed]}
@@ -241,7 +241,7 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
                     />
                   ) : (
                     <View style={styles.tilePlaceholder}>
-                      <Icon name="plus" size={24} color={colors.textLight} />
+                      <Icon name="plus" size={24} color="#C8C8C8" />
                     </View>
                   )}
                   {isTileComplete && (
@@ -259,24 +259,41 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
           })}
         </View>
 
-        <Button
+        {/* Buttons */}
+        <Pressable
           onPress={handleSave}
-          size="lg"
+          style={({ pressed }) => [
+            styles.saveButton,
+            pressed && styles.saveButtonPressed,
+          ]}
           accessibilityLabel="Save game changes"
-          style={styles.saveButton}
+          accessibilityRole="button"
         >
-          Save Changes
-        </Button>
+          <Text style={styles.saveButtonText}>SAVE CHANGES</Text>
+        </Pressable>
 
-        <Button
+        <Pressable
           onPress={handleBack}
-          variant="outline"
+          style={({ pressed }) => [
+            styles.cancelButton,
+            pressed && styles.cancelButtonPressed,
+          ]}
           accessibilityLabel="Cancel editing"
-          style={styles.cancelButton}
+          accessibilityRole="button"
         >
-          Cancel
-        </Button>
+          <Text style={styles.cancelButtonText}>CANCEL</Text>
+        </Pressable>
       </View>
+
+      {/* Back button */}
+      <Pressable
+        onPress={handleBack}
+        style={styles.backButtonAbsolute}
+        accessibilityLabel="Go back"
+        accessibilityRole="button"
+      >
+        <Icon name="back" size={28} color="#8ECFC0" />
+      </Pressable>
 
       {/* Tile editor modal */}
       <Modal
@@ -322,7 +339,6 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
                     updateTile(selectedTileIndex, { audioUri: '' })
                   }
                 />
-
               </>
             )}
 
@@ -356,11 +372,50 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: 80,
+  },
+  screenTitle: {
+    fontFamily: fontFamilies.title,
+    fontSize: 28,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.lg,
+  },
+  inputLabel: {
+    fontFamily: fontFamilies.title,
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginBottom: 6,
+    letterSpacing: 0.5,
+  },
+  nameInput: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: colors.textPrimary,
+    backgroundColor: '#F5F0E1',
+    borderRadius: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 14,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    marginBottom: spacing.sm,
+  },
+  nameInputError: {
+    borderColor: colors.error,
+  },
+  errorText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 12,
+    color: colors.error,
+    marginBottom: spacing.sm,
   },
   sectionLabel: {
+    fontFamily: fontFamilies.title,
+    fontSize: 14,
+    color: colors.textSecondary,
     marginTop: spacing.md,
     marginBottom: spacing.sm,
+    letterSpacing: 0.5,
   },
   tileGrid: {
     flexDirection: 'row',
@@ -372,16 +427,13 @@ const styles = StyleSheet.create({
   tile: {
     width: 84,
     height: 84,
-    borderRadius: borderRadius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderStyle: 'dashed',
+    borderRadius: 16,
+    backgroundColor: '#F5F0E1',
     overflow: 'hidden',
     position: 'relative',
   },
   tileComplete: {
-    borderStyle: 'solid',
+    borderWidth: 3,
     borderColor: colors.correctGreen,
   },
   tileImage: {
@@ -398,8 +450,8 @@ const styles = StyleSheet.create({
   },
   checkBadge: {
     position: 'absolute',
-    top: 2,
-    right: 2,
+    top: 4,
+    right: 4,
     width: 20,
     height: 20,
     borderRadius: 10,
@@ -408,11 +460,44 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   saveButton: {
-    marginTop: spacing.md,
+    backgroundColor: '#8ECFC0',
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  saveButtonPressed: {
+    opacity: 0.8,
+  },
+  saveButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 18,
+    color: '#FFFFFF',
+    letterSpacing: 0.5,
   },
   cancelButton: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.xxl,
+    backgroundColor: '#F5F0E1',
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: 100,
+  },
+  cancelButtonPressed: {
+    opacity: 0.8,
+  },
+  cancelButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 16,
+    color: '#8B7E5A',
+  },
+  backButtonAbsolute: {
+    position: 'absolute',
+    bottom: 30,
+    left: spacing.lg,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   editorContent: {
     paddingTop: spacing.sm,

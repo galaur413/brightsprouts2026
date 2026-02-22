@@ -12,6 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import * as Haptics from 'expo-haptics';
+import { ColoredTitle } from '../components/ui/ColoredTitle';
 import { colors, spacing } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import { useGameCreationStore } from '../stores/gameCreationStore';
@@ -23,44 +24,6 @@ import type { RootStackParamList } from '../navigation/types';
 
 const kidsIllustration = require('../../assets/images/kids_illustration.png');
 
-const LETTER_COLORS: Record<string, string[]> = {
-  BRIGHT: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
-  SPROUTS: [
-    '#8ECFC0',
-    '#A8D4E6',
-    '#9DD5ED',
-    '#F9E07F',
-    '#A8D8B9',
-    '#F5CDA7',
-    '#A8D8B9',
-  ],
-};
-
-const ColoredTitle: React.FC<{ text: string }> = ({ text }) => {
-  const words = text.split(' ');
-  return (
-    <View>
-      {words.map((word, wordIdx) => {
-        const wordColors = LETTER_COLORS[word] || [];
-        return (
-          <View key={wordIdx} style={styles.titleWordRow}>
-            {word.split('').map((char, charIdx) => (
-              <Text
-                key={charIdx}
-                style={[
-                  styles.titleChar,
-                  { color: wordColors[charIdx] || '#C5B8D9' },
-                ]}
-              >
-                {char}
-              </Text>
-            ))}
-          </View>
-        );
-      })}
-    </View>
-  );
-};
 
 const FREE_CUSTOM_GAME_LIMIT = 1;
 
@@ -158,7 +121,7 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
       {/* Title section */}
       <View style={styles.titleSection}>
         <View style={styles.titleRow}>
-          <ColoredTitle text="BRIGHT SPROUTS" />
+          <ColoredTitle text="BRIGHT SPROUTS" fontSize={36} lineHeight={42} />
           <Image
             source={kidsIllustration}
             style={styles.kidsImage}
@@ -235,14 +198,6 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  titleWordRow: {
-    flexDirection: 'row',
-  },
-  titleChar: {
-    fontFamily: fontFamilies.title,
-    fontSize: 36,
-    lineHeight: 42,
   },
   kidsImage: {
     width: 90,

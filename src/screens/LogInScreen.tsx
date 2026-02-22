@@ -1,12 +1,12 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, KeyboardAvoidingView, Platform, TextInput as RNTextInput } from 'react-native';
+import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { Header } from '../components/layout/Header';
-import { Button } from '../components/ui/Button';
-import { TextInput } from '../components/ui/TextInput';
-import { Typography } from '../components/ui/Typography';
+import { ColoredTitle } from '../components/ui/ColoredTitle';
+import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
+import { fontFamilies } from '../theme/typography';
 import { useAuthStore } from '../stores/authStore';
 import { validateEmail, validatePassword } from '../utils/validation';
 import { CommonActions } from '@react-navigation/native';
@@ -21,6 +21,8 @@ type LogInScreenProps = CompositeScreenProps<
   NativeStackScreenProps<AuthStackParamList, 'LogIn'>,
   NativeStackScreenProps<RootStackParamList>
 >;
+
+const kidsIllustration = require('../../assets/images/kids_illustration.png');
 
 export const LogInScreen: React.FC<LogInScreenProps> = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -73,6 +75,7 @@ export const LogInScreen: React.FC<LogInScreenProps> = ({ navigation }) => {
       return;
     }
 
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setIsResetting(true);
     try {
       await resetPassword(email.trim());
@@ -85,125 +88,129 @@ export const LogInScreen: React.FC<LogInScreenProps> = ({ navigation }) => {
   }, [email, resetPassword, clearError]);
 
   const handleGoToSignUp = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     navigation.navigate('SignUp');
   };
 
   return (
     <ScreenContainer testID="log-in-screen" scrollable>
-      <Header
-        title="Welcome Back"
-        showBack
-        onBack={() => navigation.goBack()}
-      />
       <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}
       >
         <View style={styles.content}>
-          <Typography variant="h2" align="center" style={styles.title}>
-            Welcome Back
-          </Typography>
-          <Typography
-            variant="body"
-            color={colors.textSecondary}
-            align="center"
-            style={styles.description}
-          >
-            Log in to continue learning
-          </Typography>
+          {/* Branded header */}
+          <View style={styles.titleSection}>
+            <View style={styles.titleRow}>
+              <ColoredTitle text="BRIGHT SPROUTS" fontSize={36} lineHeight={42} />
+              <Image
+                source={kidsIllustration}
+                style={styles.kidsImage}
+                contentFit="contain"
+              />
+            </View>
+          </View>
+
+          <Text style={styles.heading}>WELCOME BACK</Text>
+          <Text style={styles.subheading}>Log in to continue learning</Text>
 
           {error && (
             <View style={styles.errorBanner}>
-              <Typography variant="body" color={colors.error}>
-                {error}
-              </Typography>
+              <Text style={styles.errorText}>{error}</Text>
             </View>
           )}
 
           {resetEmailSent && (
             <View style={styles.successBanner}>
-              <Typography variant="body" color={colors.accent}>
+              <Text style={styles.successText}>
                 Password reset email sent. Check your inbox.
-              </Typography>
+              </Text>
             </View>
           )}
 
-          <TextInput
-            label="Email"
+          <Text style={styles.inputLabel}>EMAIL</Text>
+          <RNTextInput
             value={email}
             onChangeText={(text) => {
+              Haptics.selectionAsync().catch(() => {});
               setEmail(text);
               if (emailError) setEmailError(null);
             }}
-            error={emailError || undefined}
             placeholder="Enter your email"
+            placeholderTextColor="#B0A898"
             keyboardType="email-address"
             autoCapitalize="none"
+            style={[styles.input, emailError && styles.inputError]}
             accessibilityLabel="Email address"
             testID="log-in-email"
           />
+          {emailError && <Text style={styles.fieldError}>{emailError}</Text>}
 
-          <TextInput
-            label="Password"
+          <Text style={styles.inputLabel}>PASSWORD</Text>
+          <RNTextInput
             value={password}
             onChangeText={(text) => {
+              Haptics.selectionAsync().catch(() => {});
               setPassword(text);
               if (passwordError) setPasswordError(null);
             }}
-            error={passwordError || undefined}
             placeholder="Enter your password"
+            placeholderTextColor="#B0A898"
             secureTextEntry
             autoCapitalize="none"
+            style={[styles.input, passwordError && styles.inputError]}
             accessibilityLabel="Password"
             testID="log-in-password"
           />
+          {passwordError && <Text style={styles.fieldError}>{passwordError}</Text>}
 
           <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-              handleForgotPassword();
-            }}
+            onPress={handleForgotPassword}
             disabled={isResetting}
             accessibilityLabel="Forgot password"
             accessibilityRole="link"
             style={styles.forgotPasswordContainer}
           >
-            <Typography
-              variant="body"
-              color={isResetting ? colors.textLight : colors.primary}
+            <Text
+              style={[
+                styles.forgotPasswordText,
+                isResetting && styles.forgotPasswordTextDisabled,
+              ]}
             >
               {isResetting ? 'Sending...' : 'Forgot Password?'}
-            </Typography>
+            </Text>
           </Pressable>
-
-          <Button
-            onPress={handleLogIn}
-            size="lg"
-            loading={isLoading}
-            disabled={isLoading || isResetting}
-            accessibilityLabel="Log in"
-            style={styles.button}
-            testID="log-in-button"
-          >
-            Log In
-          </Button>
 
           <Pressable
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-              handleGoToSignUp();
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+              handleLogIn();
             }}
+            disabled={isLoading || isResetting}
+            style={({ pressed }) => [
+              styles.logInButton,
+              (isLoading || isResetting) && styles.logInButtonDisabled,
+              pressed && !(isLoading || isResetting) && styles.logInButtonPressed,
+            ]}
+            accessibilityLabel="Log in"
+            testID="log-in-button"
+          >
+            {isLoading ? (
+              <LoadingSpinner size="sm" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.logInButtonText}>LOG IN</Text>
+            )}
+          </Pressable>
+
+          <Pressable
+            onPress={handleGoToSignUp}
             accessibilityLabel="Go to sign up"
             accessibilityRole="link"
             style={styles.linkContainer}
           >
-            <Typography variant="body" color={colors.textSecondary}>
-              Don't have an account?{' '}
-            </Typography>
-            <Typography variant="bodyBold" color={colors.primary}>
-              Sign Up
-            </Typography>
+            <Text style={styles.linkText}>Don't have an account? </Text>
+            <Text style={styles.linkTextBold}>Sign Up</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -218,42 +225,131 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: spacing.lg,
-    justifyContent: 'center',
+    paddingTop: 60,
   },
-  title: {
-    marginBottom: spacing.sm,
+  titleSection: {
+    alignItems: 'center',
+    marginBottom: spacing.lg,
   },
-  description: {
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  kidsImage: {
+    width: 80,
+    height: 76,
+    marginLeft: spacing.sm,
+  },
+  heading: {
+    fontFamily: fontFamilies.title,
+    fontSize: 24,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.xs,
+  },
+  subheading: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: colors.textSecondary,
+    textAlign: 'center',
     marginBottom: spacing.xl,
   },
   errorBanner: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.error,
+    backgroundColor: '#FDE8EC',
     borderRadius: 12,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
+  errorText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: colors.error,
+  },
   successBanner: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.accent,
+    backgroundColor: '#E8F8F0',
     borderRadius: 12,
     padding: spacing.md,
     marginBottom: spacing.md,
+  },
+  successText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: '#06D6A0',
+  },
+  inputLabel: {
+    fontFamily: fontFamilies.title,
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginBottom: 6,
+    marginTop: spacing.sm,
+    letterSpacing: 0.5,
+  },
+  input: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: colors.textPrimary,
+    backgroundColor: '#F5F0E1',
+    borderRadius: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 14,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  inputError: {
+    borderColor: colors.error,
+  },
+  fieldError: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 12,
+    color: colors.error,
+    marginTop: 4,
   },
   forgotPasswordContainer: {
     alignSelf: 'flex-end',
     paddingVertical: spacing.xs,
     marginBottom: spacing.sm,
   },
-  button: {
-    marginBottom: spacing.lg,
+  forgotPasswordText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: '#8ECFC0',
+  },
+  forgotPasswordTextDisabled: {
+    color: colors.textLight,
+  },
+  logInButton: {
+    backgroundColor: '#8ECFC0',
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  logInButtonDisabled: {
+    opacity: 0.6,
+  },
+  logInButtonPressed: {
+    opacity: 0.8,
+  },
+  logInButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 18,
+    color: '#FFFFFF',
+    letterSpacing: 1,
   },
   linkContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: spacing.sm,
+  },
+  linkText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  linkTextBold: {
+    fontFamily: fontFamilies.title,
+    fontSize: 14,
+    color: '#8ECFC0',
   },
 });

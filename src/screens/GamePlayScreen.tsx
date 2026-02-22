@@ -8,6 +8,7 @@ import { Icon } from '../components/ui/Icon';
 import { GameGrid } from '../components/game/GameGrid';
 import { CelebrationOverlay } from '../components/game/CelebrationOverlay';
 import * as Haptics from 'expo-haptics';
+import { ColoredTitle } from '../components/ui/ColoredTitle';
 import { colors, spacing } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import { useGameStore } from '../stores/gameStore';
@@ -18,44 +19,6 @@ import type { MainScreenProps } from '../navigation/types';
 
 const kidsIllustration = require('../../assets/images/kids_illustration.png');
 
-const LETTER_COLORS: Record<string, string[]> = {
-  BRIGHT: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
-  SPROUTS: [
-    '#8ECFC0',
-    '#A8D4E6',
-    '#9DD5ED',
-    '#F9E07F',
-    '#A8D8B9',
-    '#F5CDA7',
-    '#A8D8B9',
-  ],
-};
-
-const ColoredTitle: React.FC<{ text: string }> = ({ text }) => {
-  const words = text.split(' ');
-  return (
-    <View>
-      {words.map((word, wordIdx) => {
-        const wordColors = LETTER_COLORS[word] || [];
-        return (
-          <View key={wordIdx} style={styles.titleWordRow}>
-            {word.split('').map((char, charIdx) => (
-              <Text
-                key={charIdx}
-                style={[
-                  styles.titleChar,
-                  { color: wordColors[charIdx] || '#C5B8D9' },
-                ]}
-              >
-                {char}
-              </Text>
-            ))}
-          </View>
-        );
-      })}
-    </View>
-  );
-};
 
 interface ShuffledTile {
   imageUri?: string | number;
@@ -372,14 +335,6 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  titleWordRow: {
-    flexDirection: 'row',
-  },
-  titleChar: {
-    fontFamily: fontFamilies.title,
-    fontSize: 52,
-    lineHeight: 60,
   },
   kidsImage: {
     width: 125,

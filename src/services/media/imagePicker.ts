@@ -1,5 +1,32 @@
 import * as ImagePicker from 'expo-image-picker';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+import * as FileSystem from 'expo-file-system';
 import { Alert, Platform } from 'react-native';
+
+const IMAGES_DIR = `${FileSystem.documentDirectory}images/`;
+
+const ensureImagesDir = async (): Promise<void> => {
+  const dirInfo = await FileSystem.getInfoAsync(IMAGES_DIR);
+  if (!dirInfo.exists) {
+    await FileSystem.makeDirectoryAsync(IMAGES_DIR, { intermediates: true });
+  }
+};
+
+const persistImage = async (tempUri: string): Promise<string> => {
+  // Resize to 500x500 and compress to JPEG 0.8
+  const manipulated = await manipulateAsync(
+    tempUri,
+    [{ resize: { width: 500, height: 500 } }],
+    { compress: 0.8, format: SaveFormat.JPEG },
+  );
+
+  // Copy to permanent Documents directory
+  await ensureImagesDir();
+  const filename = `image-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg`;
+  const permanentUri = IMAGES_DIR + filename;
+  await FileSystem.copyAsync({ from: manipulated.uri, to: permanentUri });
+  return permanentUri;
+};
 
 export const requestCameraPermission = async (): Promise<boolean> => {
   const result = await ImagePicker.requestCameraPermissionsAsync();
@@ -43,7 +70,13 @@ export const pickFromLibrary = async (): Promise<string | null> => {
     return null;
   }
 
-  return result.assets[0].uri;
+  // Persist to Documents directory so images survive app restarts
+  try {
+    return await persistImage(result.assets[0].uri);
+  } catch {
+    // Fall back to temp URI if persistence fails
+    return result.assets[0].uri;
+  }
 };
 
 export const takePhoto = async (): Promise<string | null> => {
@@ -60,5 +93,11 @@ export const takePhoto = async (): Promise<string | null> => {
     return null;
   }
 
-  return result.assets[0].uri;
+  // Persist to Documents directory so images survive app restarts
+  try {
+    return await persistImage(result.assets[0].uri);
+  } catch {
+    // Fall back to temp URI if persistence fails
+    return result.assets[0].uri;
+  }
 };

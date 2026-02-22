@@ -10,11 +10,13 @@ import { AudioRecordButton } from '../components/game/AudioRecordButton';
 import { ImagePickerButton } from '../components/game/ImagePickerButton';
 import * as Haptics from 'expo-haptics';
 import { imagePicker } from '../services/media';
+import { ColoredTitle } from '../components/ui/ColoredTitle';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import { useGameCreationStore, TileCount } from '../stores/gameCreationStore';
 import { useGameStore } from '../stores/gameStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
+import { useAuthStore } from '../stores/authStore';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -31,44 +33,6 @@ type AddImageVoiceCueScreenProps = CompositeScreenProps<
 
 const kidsIllustration = require('../../assets/images/kids_illustration.png');
 
-const LETTER_COLORS: Record<string, string[]> = {
-  BRIGHT: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
-  SPROUTS: [
-    '#8ECFC0',
-    '#A8D4E6',
-    '#9DD5ED',
-    '#F9E07F',
-    '#A8D8B9',
-    '#F5CDA7',
-    '#A8D8B9',
-  ],
-};
-
-const ColoredTitle: React.FC<{ text: string }> = ({ text }) => {
-  const words = text.split(' ');
-  return (
-    <View>
-      {words.map((word, wordIdx) => {
-        const wordColors = LETTER_COLORS[word] || [];
-        return (
-          <View key={wordIdx} style={styles.titleWordRow}>
-            {word.split('').map((char, charIdx) => (
-              <Text
-                key={charIdx}
-                style={[
-                  styles.titleChar,
-                  { color: wordColors[charIdx] || '#C5B8D9' },
-                ]}
-              >
-                {char}
-              </Text>
-            ))}
-          </View>
-        );
-      })}
-    </View>
-  );
-};
 
 export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   navigation,
@@ -85,12 +49,21 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   const addGame = useGameStore((s) => s.addGame);
   const subscriptionStatus = useUserProfileStore((s) => s.subscriptionStatus);
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const user = useAuthStore((s) => s.user);
   const isFree = subscriptionStatus === 'free';
 
   const [selectedTileIndex, setSelectedTileIndex] = useState<number | null>(
     null,
   );
   const [showTileEditor, setShowTileEditor] = useState(false);
+
+  // Auth safety net: if somehow reached without auth, navigate back
+  useEffect(() => {
+    if (!user) {
+      navigation.goBack();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Pre-request camera/library permissions on mount so taps are faster
   useEffect(() => {
@@ -245,7 +218,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
       {/* Title section */}
       <View style={styles.titleSection}>
         <View style={styles.titleRow}>
-          <ColoredTitle text="BRIGHT SPROUTS" />
+          <ColoredTitle text="BRIGHT SPROUTS" fontSize={36} lineHeight={42} />
           <Image
             source={kidsIllustration}
             style={styles.kidsImage}
@@ -468,14 +441,6 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  titleWordRow: {
-    flexDirection: 'row',
-  },
-  titleChar: {
-    fontFamily: fontFamilies.title,
-    fontSize: 36,
-    lineHeight: 42,
   },
   kidsImage: {
     width: 90,

@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { Header } from '../components/layout/Header';
-import { Button } from '../components/ui/Button';
-import { Typography } from '../components/ui/Typography';
 import { Icon } from '../components/ui/Icon';
-import { colors, spacing, borderRadius, touchTargets } from '../theme';
+import * as Haptics from 'expo-haptics';
+import { colors, spacing } from '../theme';
+import { fontFamilies } from '../theme/typography';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import type { RootScreenProps } from '../navigation/types';
 import type { SupportedLanguage } from '../types';
@@ -31,16 +30,18 @@ export const LanguageSelectionModal: React.FC<
   const isFreeTier = subscriptionStatus === 'free';
 
   const handleSave = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setLanguage(selectedLanguage);
     navigation.goBack();
   };
 
   const handleCancel = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     navigation.goBack();
   };
 
   const handleLanguagePress = (code: SupportedLanguage) => {
-    // Non-English languages are locked for free users
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (code !== 'en' && isFreeTier) {
       navigation.navigate('StartTrial', { feature: 'Multi-language support' });
       return;
@@ -50,12 +51,9 @@ export const LanguageSelectionModal: React.FC<
 
   return (
     <ScreenContainer testID="language-selection-modal">
-      <Header
-        title="Select Language"
-        showBack
-        onBack={handleCancel}
-      />
       <View style={styles.content}>
+        <Text style={styles.title}>SELECT LANGUAGE</Text>
+
         <View style={styles.languageList}>
           {LANGUAGES.map((language) => {
             const isLocked = language.code !== 'en' && isFreeTier;
@@ -73,26 +71,26 @@ export const LanguageSelectionModal: React.FC<
                 accessibilityState={{ selected: isSelected }}
                 style={({ pressed }) => [
                   styles.languageItem,
+                  isSelected && styles.languageItemSelected,
                   pressed && styles.languageItemPressed,
                 ]}
               >
-                <Typography
-                  variant="body"
-                  color={
-                    isSelected
-                      ? colors.primary
-                      : isLocked
-                        ? colors.textLight
-                        : colors.textPrimary
-                  }
+                <Text
+                  style={[
+                    styles.languageText,
+                    isSelected && styles.languageTextSelected,
+                    isLocked && styles.languageTextLocked,
+                  ]}
                 >
                   {language.name}
-                </Typography>
+                </Text>
                 <View style={styles.languageItemRight}>
                   {isLocked ? (
-                    <Icon name="lock" size={18} color={colors.textLight} />
+                    <Icon name="lock" size={16} color="#B0A898" />
                   ) : isSelected ? (
-                    <Icon name="check" size={20} color={colors.primary} />
+                    <View style={styles.checkCircle}>
+                      <Icon name="check" size={14} color="#FFFFFF" />
+                    </View>
                   ) : null}
                 </View>
               </Pressable>
@@ -101,23 +99,42 @@ export const LanguageSelectionModal: React.FC<
         </View>
 
         <View style={styles.buttonRow}>
-          <Button
+          <Pressable
             onPress={handleCancel}
-            variant="outline"
+            style={({ pressed }) => [
+              styles.button,
+              styles.cancelButton,
+              pressed && styles.buttonPressed,
+            ]}
             accessibilityLabel="Cancel language selection"
-            style={styles.button}
+            accessibilityRole="button"
           >
-            Cancel
-          </Button>
-          <Button
+            <Text style={styles.cancelButtonText}>CANCEL</Text>
+          </Pressable>
+          <Pressable
             onPress={handleSave}
+            style={({ pressed }) => [
+              styles.button,
+              styles.saveButton,
+              pressed && styles.buttonPressed,
+            ]}
             accessibilityLabel="Save language selection"
-            style={styles.button}
+            accessibilityRole="button"
           >
-            Save
-          </Button>
+            <Text style={styles.saveButtonText}>SAVE</Text>
+          </Pressable>
         </View>
       </View>
+
+      {/* Back button */}
+      <Pressable
+        onPress={handleCancel}
+        style={styles.backButton}
+        accessibilityLabel="Go back"
+        accessibilityRole="button"
+      >
+        <Icon name="back" size={28} color="#8ECFC0" />
+      </Pressable>
     </ScreenContainer>
   );
 };
@@ -126,36 +143,98 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: 80,
     justifyContent: 'space-between',
   },
+  title: {
+    fontFamily: fontFamilies.title,
+    fontSize: 28,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.xl,
+  },
   languageList: {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
-    overflow: 'hidden',
+    gap: spacing.sm,
   },
   languageItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    minHeight: touchTargets.comfortable,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderLight,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 16,
+    backgroundColor: '#F5F0E1',
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
-  languageItemRight: {
-    width: 24,
-    alignItems: 'center',
+  languageItemSelected: {
+    borderColor: '#8ECFC0',
+    backgroundColor: '#F0FAF7',
   },
   languageItemPressed: {
-    opacity: 0.7,
+    opacity: 0.8,
+  },
+  languageText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 18,
+    color: colors.textPrimary,
+  },
+  languageTextSelected: {
+    fontFamily: fontFamilies.title,
+    color: '#6BA89E',
+  },
+  languageTextLocked: {
+    color: '#B0A898',
+  },
+  languageItemRight: {
+    width: 28,
+    alignItems: 'center',
+  },
+  checkCircle: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#8ECFC0',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonRow: {
     flexDirection: 'row',
     gap: spacing.md,
-    paddingBottom: spacing.lg,
+    paddingBottom: spacing.xl,
   },
   button: {
     flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  cancelButton: {
+    backgroundColor: '#F5F0E1',
+  },
+  saveButton: {
+    backgroundColor: '#8ECFC0',
+  },
+  buttonPressed: {
+    opacity: 0.8,
+  },
+  cancelButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 16,
+    color: '#8B7E5A',
+  },
+  saveButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 16,
+    color: '#FFFFFF',
+  },
+  backButton: {
+    position: 'absolute',
+    bottom: 30,
+    left: spacing.lg,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

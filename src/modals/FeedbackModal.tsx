@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Pressable, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, TextInput as RNTextInput, Platform } from 'react-native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { Header } from '../components/layout/Header';
-import { Button } from '../components/ui/Button';
-import { Typography } from '../components/ui/Typography';
-import { TextInput } from '../components/ui/TextInput';
 import { Icon } from '../components/ui/Icon';
-import { colors, spacing, touchTargets } from '../theme';
+import * as Haptics from 'expo-haptics';
+import { colors, spacing } from '../theme';
+import { fontFamilies } from '../theme/typography';
 import { useAuthStore } from '../stores/authStore';
 import * as firestoreService from '../services/firebase/firestoreService';
 import type { RootScreenProps } from '../navigation/types';
@@ -20,13 +18,12 @@ export const FeedbackModal: React.FC<RootScreenProps<'Feedback'>> = ({
   const [rating, setRating] = useState(0);
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<
-    'idle' | 'success' | 'error'
-  >('idle');
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
   const handleSubmit = async () => {
     if (rating === 0 || !message.trim()) return;
 
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setIsSubmitting(true);
     setSubmitStatus('idle');
     try {
@@ -37,10 +34,8 @@ export const FeedbackModal: React.FC<RootScreenProps<'Feedback'>> = ({
         platform: Platform.OS === 'ios' ? 'ios' : 'android',
       });
       setSubmitStatus('success');
-      // Clear form
       setRating(0);
       setMessage('');
-      // Navigate back after brief delay
       setTimeout(() => {
         navigation.goBack();
       }, 1500);
@@ -51,31 +46,18 @@ export const FeedbackModal: React.FC<RootScreenProps<'Feedback'>> = ({
     }
   };
 
-  const handleCancel = () => {
+  const handleBack = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     navigation.goBack();
   };
 
   const canSubmit = rating > 0 && message.trim().length > 0 && !isSubmitting;
 
   return (
-    <ScreenContainer
-      scrollable
-      testID="feedback-modal"
-    >
-      <Header
-        title="Send Feedback"
-        showBack
-        onBack={handleCancel}
-      />
+    <ScreenContainer scrollable testID="feedback-modal">
       <View style={styles.content}>
-        <Typography
-          variant="body"
-          color={colors.textSecondary}
-          align="center"
-          style={styles.prompt}
-        >
-          How are you enjoying BrightSprouts?
-        </Typography>
+        <Text style={styles.title}>SEND FEEDBACK</Text>
+        <Text style={styles.prompt}>How are you enjoying BrightSprouts?</Text>
 
         <View
           style={styles.starContainer}
@@ -88,69 +70,88 @@ export const FeedbackModal: React.FC<RootScreenProps<'Feedback'>> = ({
             return (
               <Pressable
                 key={index}
-                onPress={() => setRating(starValue)}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                  setRating(starValue);
+                }}
                 accessibilityLabel={`Rate ${starValue} star${starValue !== 1 ? 's' : ''}`}
                 accessibilityRole="button"
                 style={styles.starButton}
               >
                 <Icon
                   name="star"
-                  size={36}
-                  color={isFilled ? colors.secondary : colors.borderLight}
+                  size={40}
+                  color={isFilled ? '#FFD166' : '#E8E0D0'}
                 />
               </Pressable>
             );
           })}
         </View>
 
-        <TextInput
-          label="Your message"
+        <Text style={styles.inputLabel}>YOUR MESSAGE</Text>
+        <RNTextInput
           value={message}
           onChangeText={setMessage}
           placeholder="Tell us what you think..."
+          placeholderTextColor="#B0A898"
           multiline
+          style={styles.textInput}
           accessibilityLabel="Feedback message"
         />
 
-        {submitStatus === 'success' ? (
-          <Typography
-            variant="body"
-            color={colors.accent}
-            align="center"
-            style={styles.statusText}
-          >
-            Thank you for your feedback!
-          </Typography>
-        ) : submitStatus === 'error' ? (
-          <Typography
-            variant="body"
-            color={colors.error}
-            align="center"
-            style={styles.statusText}
-          >
-            Failed to submit. Please try again.
-          </Typography>
-        ) : null}
+        {submitStatus === 'success' && (
+          <Text style={styles.successText}>Thank you for your feedback!</Text>
+        )}
+        {submitStatus === 'error' && (
+          <Text style={styles.errorText}>Failed to submit. Please try again.</Text>
+        )}
 
         <View style={styles.buttonRow}>
-          <Button
-            onPress={handleCancel}
-            variant="outline"
+          <Pressable
+            onPress={handleBack}
+            style={({ pressed }) => [
+              styles.button,
+              styles.cancelButton,
+              pressed && styles.buttonPressed,
+            ]}
             accessibilityLabel="Cancel feedback"
-            style={styles.button}
+            accessibilityRole="button"
           >
-            Cancel
-          </Button>
-          <Button
+            <Text style={styles.cancelButtonText}>CANCEL</Text>
+          </Pressable>
+          <Pressable
             onPress={handleSubmit}
-            accessibilityLabel="Submit feedback"
-            style={styles.button}
             disabled={!canSubmit}
+            style={({ pressed }) => [
+              styles.button,
+              styles.submitButton,
+              !canSubmit && styles.submitButtonDisabled,
+              pressed && canSubmit && styles.buttonPressed,
+            ]}
+            accessibilityLabel="Submit feedback"
+            accessibilityRole="button"
           >
-            {isSubmitting ? 'Submitting...' : 'Submit'}
-          </Button>
+            <Text
+              style={[
+                styles.submitButtonText,
+                !canSubmit && styles.submitButtonTextDisabled,
+              ]}
+            >
+              {isSubmitting ? 'SENDING...' : 'SUBMIT'}
+            </Text>
+          </Pressable>
         </View>
       </View>
+
+      {/* Back button */}
+      <Pressable
+        onPress={handleBack}
+        style={styles.backButton}
+        accessibilityLabel="Go back"
+        accessibilityRole="button"
+      >
+        <Icon name="back" size={28} color="#8ECFC0" />
+      </Pressable>
     </ScreenContainer>
   );
 };
@@ -159,32 +160,109 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
+    paddingTop: 80,
+  },
+  title: {
+    fontFamily: fontFamilies.title,
+    fontSize: 28,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
   },
   prompt: {
-    marginBottom: spacing.lg,
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: spacing.xl,
   },
   starContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
     marginBottom: spacing.xl,
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   starButton: {
-    width: touchTargets.minimum,
-    height: touchTargets.minimum,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statusText: {
-    marginTop: spacing.md,
+  inputLabel: {
+    fontFamily: fontFamilies.title,
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginBottom: spacing.sm,
+    letterSpacing: 0.5,
+  },
+  textInput: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: colors.textPrimary,
+    backgroundColor: '#F5F0E1',
+    borderRadius: 12,
+    padding: spacing.md,
+    minHeight: 100,
+    textAlignVertical: 'top',
+    marginBottom: spacing.md,
+  },
+  successText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: '#06D6A0',
+    textAlign: 'center',
+    marginBottom: spacing.md,
+  },
+  errorText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: colors.error,
+    textAlign: 'center',
+    marginBottom: spacing.md,
   },
   buttonRow: {
     flexDirection: 'row',
     gap: spacing.md,
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
   },
   button: {
     flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  cancelButton: {
+    backgroundColor: '#F5F0E1',
+  },
+  submitButton: {
+    backgroundColor: '#8ECFC0',
+  },
+  submitButtonDisabled: {
+    opacity: 0.5,
+  },
+  buttonPressed: {
+    opacity: 0.8,
+  },
+  cancelButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 16,
+    color: '#8B7E5A',
+  },
+  submitButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 16,
+    color: '#FFFFFF',
+  },
+  submitButtonTextDisabled: {
+    color: '#C5E8DF',
+  },
+  backButton: {
+    position: 'absolute',
+    bottom: 30,
+    left: spacing.lg,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

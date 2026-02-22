@@ -1,14 +1,11 @@
 import React, { useCallback } from 'react';
-import { View, StyleSheet, Pressable, Alert, FlatList } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, FlatList } from 'react-native';
 import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { Header } from '../components/layout/Header';
-import { Button } from '../components/ui/Button';
-import { Typography } from '../components/ui/Typography';
-import { Card } from '../components/ui/Card';
 import { Icon } from '../components/ui/Icon';
 import * as Haptics from 'expo-haptics';
-import { colors, spacing, borderRadius } from '../theme';
+import { colors, spacing } from '../theme';
+import { fontFamilies } from '../theme/typography';
 import { useGameStore } from '../stores/gameStore';
 import type { MainScreenProps } from '../navigation/types';
 import type { CustomGame } from '../types';
@@ -45,6 +42,7 @@ export const EditMyGamesScreen: React.FC<MainScreenProps<'EditMyGames'>> = ({
   );
 
   const handleCreateNew = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     navigation.navigate('CreateGame');
   }, [navigation]);
 
@@ -54,41 +52,45 @@ export const EditMyGamesScreen: React.FC<MainScreenProps<'EditMyGames'>> = ({
   };
 
   const renderGameItem = useCallback(
-    ({ item }: { item: CustomGame }) => (
-      <Pressable
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-          handleEditGame(item.id);
-        }}
-        accessibilityLabel={`Edit ${item.name}`}
-        accessibilityRole="button"
-        style={({ pressed }) => [pressed && styles.itemPressed]}
-      >
-        <Card variant="outlined" style={styles.gameCard}>
-          <View style={styles.gameCardContent}>
+    ({ item }: { item: CustomGame }) => {
+      const completedTiles = item.tiles.filter(
+        (t) => t.imageUrl && (t.audioUrl || t.label.trim()),
+      ).length;
+
+      return (
+        <Pressable
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            handleEditGame(item.id);
+          }}
+          accessibilityLabel={`Edit ${item.name}`}
+          accessibilityRole="button"
+          style={({ pressed }) => [pressed && styles.itemPressed]}
+        >
+          <View style={styles.gameCard}>
             <View style={styles.imageContainer}>
-              {item.coverImageUrl ? (
+              {item.coverImageUrl || item.tiles?.[0]?.imageUrl ? (
                 <Image
-                  source={{ uri: item.coverImageUrl }}
+                  source={{ uri: item.coverImageUrl || item.tiles[0]?.imageUrl }}
                   style={styles.coverImage}
                   contentFit="cover"
                 />
               ) : (
                 <View style={styles.imagePlaceholder}>
-                  <Icon name="camera" size={20} color={colors.textLight} />
+                  <Icon name="camera" size={20} color="#B0A898" />
                 </View>
               )}
             </View>
             <View style={styles.gameInfo}>
-              <Typography variant="bodyBold" numberOfLines={1}>
+              <Text style={styles.gameName} numberOfLines={1}>
                 {item.name}
-              </Typography>
-              <Typography variant="caption" color={colors.textSecondary}>
-                {item.tiles.length} tiles
-              </Typography>
-              <Typography variant="small" color={colors.textLight}>
+              </Text>
+              <Text style={styles.tileCount}>
+                {completedTiles}/{item.tiles.length} tiles
+              </Text>
+              <Text style={styles.createdDate}>
                 Created {formatDate(item.createdAt)}
-              </Typography>
+              </Text>
             </View>
             <Pressable
               onPress={() => {
@@ -98,68 +100,55 @@ export const EditMyGamesScreen: React.FC<MainScreenProps<'EditMyGames'>> = ({
               accessibilityLabel={`Delete ${item.name}`}
               accessibilityRole="button"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={styles.deleteButton}
+              style={styles.deleteIconButton}
             >
               <Icon name="trash" size={20} color={colors.error} />
             </Pressable>
           </View>
-        </Card>
-      </Pressable>
-    ),
+        </Pressable>
+      );
+    },
     [handleEditGame, handleDeleteGame],
   );
 
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
-      <Icon name="star" size={48} color={colors.borderLight} />
-      <Typography
-        variant="h3"
-        color={colors.textSecondary}
-        align="center"
-        style={styles.emptyTitle}
-      >
-        No Games Yet
-      </Typography>
-      <Typography
-        variant="body"
-        color={colors.textLight}
-        align="center"
-        style={styles.emptyDescription}
-      >
+      <Icon name="star" size={48} color="#E8E0D0" />
+      <Text style={styles.emptyTitle}>No Games Yet</Text>
+      <Text style={styles.emptyDescription}>
         Create your first custom game with photos and voice recordings!
-      </Typography>
-      <Button
+      </Text>
+      <Pressable
         onPress={handleCreateNew}
+        style={({ pressed }) => [
+          styles.createButton,
+          pressed && styles.createButtonPressed,
+        ]}
         accessibilityLabel="Create your first game"
-        style={styles.emptyButton}
+        accessibilityRole="button"
       >
-        Create First Game
-      </Button>
+        <Text style={styles.createButtonText}>CREATE FIRST GAME</Text>
+      </Pressable>
     </View>
   );
 
   return (
     <ScreenContainer testID="edit-my-games-screen">
-      <Header
-        title="My Games"
-        showBack
-        onBack={() => navigation.goBack()}
-        rightAction={
-          customGames.length > 0 ? (
+      <View style={styles.content}>
+        <View style={styles.headerRow}>
+          <Text style={styles.screenTitle}>MY GAMES</Text>
+          {customGames.length > 0 && (
             <Pressable
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                handleCreateNew();
-              }}
+              onPress={handleCreateNew}
               accessibilityLabel="Create new game"
               accessibilityRole="button"
+              style={styles.addButton}
             >
-              <Icon name="plus" size={24} color={colors.primary} />
+              <Icon name="plus" size={24} color="#8ECFC0" />
             </Pressable>
-          ) : undefined
-        }
-      />
-      <View style={styles.content}>
+          )}
+        </View>
+
         <FlatList
           data={customGames}
           keyExtractor={(item) => item.id}
@@ -173,6 +162,19 @@ export const EditMyGamesScreen: React.FC<MainScreenProps<'EditMyGames'>> = ({
           showsVerticalScrollIndicator={false}
         />
       </View>
+
+      {/* Back button */}
+      <Pressable
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          navigation.goBack();
+        }}
+        style={styles.backButtonAbsolute}
+        accessibilityLabel="Go back"
+        accessibilityRole="button"
+      >
+        <Icon name="back" size={28} color="#8ECFC0" />
+      </Pressable>
     </ScreenContainer>
   );
 };
@@ -181,37 +183,55 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: spacing.lg,
+    paddingTop: 80,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.lg,
+  },
+  screenTitle: {
+    fontFamily: fontFamilies.title,
+    fontSize: 28,
+    color: colors.textPrimary,
+  },
+  addButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   listContent: {
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xxl,
+    paddingBottom: 100,
   },
   emptyListContent: {
     flex: 1,
     justifyContent: 'center',
   },
   gameCard: {
-    marginBottom: spacing.md,
-  },
-  gameCardContent: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#F5F0E1',
+    borderRadius: 16,
+    padding: spacing.md,
+    marginBottom: spacing.md,
   },
   imageContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: borderRadius.sm,
+    width: 60,
+    height: 60,
+    borderRadius: 12,
     overflow: 'hidden',
   },
   coverImage: {
-    width: 56,
-    height: 56,
+    width: 60,
+    height: 60,
   },
   imagePlaceholder: {
-    width: 56,
-    height: 56,
-    backgroundColor: colors.borderLight,
-    borderRadius: borderRadius.sm,
+    width: 60,
+    height: 60,
+    backgroundColor: '#E8E0D0',
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -219,7 +239,24 @@ const styles = StyleSheet.create({
     marginLeft: spacing.md,
     flex: 1,
   },
-  deleteButton: {
+  gameName: {
+    fontFamily: fontFamilies.title,
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  tileCount: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  createdDate: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 12,
+    color: '#B0A898',
+    marginTop: 2,
+  },
+  deleteIconButton: {
     padding: spacing.sm,
   },
   itemPressed: {
@@ -230,13 +267,43 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   emptyTitle: {
+    fontFamily: fontFamilies.title,
+    fontSize: 20,
+    color: colors.textSecondary,
+    textAlign: 'center',
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
   emptyDescription: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: '#B0A898',
+    textAlign: 'center',
     marginBottom: spacing.lg,
   },
-  emptyButton: {
-    alignSelf: 'stretch',
+  createButton: {
+    backgroundColor: '#8ECFC0',
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+  },
+  createButtonPressed: {
+    opacity: 0.8,
+  },
+  createButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 16,
+    color: '#FFFFFF',
+    letterSpacing: 0.5,
+  },
+  backButtonAbsolute: {
+    position: 'absolute',
+    bottom: 30,
+    left: spacing.lg,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

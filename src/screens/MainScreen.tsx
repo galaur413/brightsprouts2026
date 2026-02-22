@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { PhysicsCanvas } from '../components/main-screen/PhysicsCanvas';
 import { Icon } from '../components/ui/Icon';
+import { ColoredTitle } from '../components/ui/ColoredTitle';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import * as Haptics from 'expo-haptics';
@@ -35,39 +36,6 @@ const PACK_ICON_MAP: Record<string, number> = {
   'vehicles': require('../../assets/game-packs/icons/car_icon.png'),
 };
 
-// Per-letter pastel colors matching the design
-// B=pink R=yellow I=blue G=green H=purple T=teal
-// S=teal P=blue R=sky blue O=yellow U=green T=peach S=green
-const LETTER_COLORS: Record<string, string[]> = {
-  BRIGHT: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
-  SPROUTS: ['#8ECFC0', '#A8D4E6', '#9DD5ED', '#F9E07F', '#A8D8B9', '#F5CDA7', '#A8D8B9'],
-};
-
-const ColoredTitle: React.FC<{ text: string }> = ({ text }) => {
-  const words = text.split(' ');
-  return (
-    <View>
-      {words.map((word, wordIdx) => {
-        const wordColors = LETTER_COLORS[word] || [];
-        return (
-          <View key={wordIdx} style={styles.titleWordRow}>
-            {word.split('').map((char, charIdx) => (
-              <Text
-                key={charIdx}
-                style={[
-                  styles.titleChar,
-                  { color: wordColors[charIdx] || '#C5B8D9' },
-                ]}
-              >
-                {char}
-              </Text>
-            ))}
-          </View>
-        );
-      })}
-    </View>
-  );
-};
 
 export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
   const subscriptionStatus = useUserProfileStore(
@@ -192,14 +160,6 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  titleWordRow: {
-    flexDirection: 'row',
-  },
-  titleChar: {
-    fontFamily: fontFamilies.title,
-    fontSize: 52,
-    lineHeight: 60,
   },
   kidsImage: {
     width: 125,

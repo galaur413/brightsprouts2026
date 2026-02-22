@@ -1,12 +1,12 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, KeyboardAvoidingView, Platform, TextInput as RNTextInput } from 'react-native';
+import { Image } from 'expo-image';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { Header } from '../components/layout/Header';
-import { Button } from '../components/ui/Button';
-import { TextInput } from '../components/ui/TextInput';
-import { Typography } from '../components/ui/Typography';
+import { ColoredTitle } from '../components/ui/ColoredTitle';
+import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
+import { fontFamilies } from '../theme/typography';
 import { useAuthStore } from '../stores/authStore';
 import {
   validateEmail,
@@ -25,6 +25,8 @@ type SignUpScreenProps = CompositeScreenProps<
   NativeStackScreenProps<AuthStackParamList, 'SignUp'>,
   NativeStackScreenProps<RootStackParamList>
 >;
+
+const kidsIllustration = require('../../assets/images/kids_illustration.png');
 
 export const SignUpScreen: React.FC<SignUpScreenProps> = ({ navigation }) => {
   const [displayName, setDisplayName] = useState('');
@@ -67,110 +69,122 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ navigation }) => {
   }, [email, password, displayName, signUp, clearError, validateForm, navigation]);
 
   const handleGoToLogIn = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     navigation.navigate('LogIn');
   };
 
   return (
     <ScreenContainer testID="sign-up-screen" scrollable>
-      <Header title="Create Account" />
       <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}
       >
         <View style={styles.content}>
-          <Typography variant="h2" align="center" style={styles.title}>
-            Join BrightSprouts
-          </Typography>
-          <Typography
-            variant="body"
-            color={colors.textSecondary}
-            align="center"
-            style={styles.description}
-          >
-            Create your account to get started
-          </Typography>
+          {/* Branded header */}
+          <View style={styles.titleSection}>
+            <View style={styles.titleRow}>
+              <ColoredTitle text="BRIGHT SPROUTS" fontSize={36} lineHeight={42} />
+              <Image
+                source={kidsIllustration}
+                style={styles.kidsImage}
+                contentFit="contain"
+              />
+            </View>
+          </View>
+
+          <Text style={styles.heading}>CREATE ACCOUNT</Text>
+          <Text style={styles.subheading}>Join BrightSprouts to get started</Text>
 
           {error && (
             <View style={styles.errorBanner}>
-              <Typography variant="body" color={colors.error}>
-                {error}
-              </Typography>
+              <Text style={styles.errorText}>{error}</Text>
             </View>
           )}
 
-          <TextInput
-            label="Display Name"
+          <Text style={styles.inputLabel}>DISPLAY NAME</Text>
+          <RNTextInput
             value={displayName}
             onChangeText={(text) => {
+              Haptics.selectionAsync().catch(() => {});
               setDisplayName(text);
               if (displayNameError) setDisplayNameError(null);
             }}
-            error={displayNameError || undefined}
             placeholder="Enter your name"
+            placeholderTextColor="#B0A898"
             autoCapitalize="words"
+            style={[styles.input, displayNameError && styles.inputError]}
             accessibilityLabel="Display name"
             testID="sign-up-display-name"
           />
+          {displayNameError && <Text style={styles.fieldError}>{displayNameError}</Text>}
 
-          <TextInput
-            label="Email"
+          <Text style={styles.inputLabel}>EMAIL</Text>
+          <RNTextInput
             value={email}
             onChangeText={(text) => {
+              Haptics.selectionAsync().catch(() => {});
               setEmail(text);
               if (emailError) setEmailError(null);
             }}
-            error={emailError || undefined}
             placeholder="Enter your email"
+            placeholderTextColor="#B0A898"
             keyboardType="email-address"
             autoCapitalize="none"
+            style={[styles.input, emailError && styles.inputError]}
             accessibilityLabel="Email address"
             testID="sign-up-email"
           />
+          {emailError && <Text style={styles.fieldError}>{emailError}</Text>}
 
-          <TextInput
-            label="Password"
+          <Text style={styles.inputLabel}>PASSWORD</Text>
+          <RNTextInput
             value={password}
             onChangeText={(text) => {
+              Haptics.selectionAsync().catch(() => {});
               setPassword(text);
               if (passwordError) setPasswordError(null);
             }}
-            error={passwordError || undefined}
             placeholder="Enter your password"
+            placeholderTextColor="#B0A898"
             secureTextEntry
             autoCapitalize="none"
-            helperText="Must be at least 8 characters"
+            style={[styles.input, passwordError && styles.inputError]}
             accessibilityLabel="Password"
             testID="sign-up-password"
           />
-
-          <Button
-            onPress={handleSignUp}
-            size="lg"
-            loading={isLoading}
-            disabled={isLoading}
-            accessibilityLabel="Sign up"
-            style={styles.button}
-            testID="sign-up-button"
-          >
-            Sign Up
-          </Button>
+          {passwordError && <Text style={styles.fieldError}>{passwordError}</Text>}
+          <Text style={styles.helperText}>Must be at least 8 characters</Text>
 
           <Pressable
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-              handleGoToLogIn();
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+              handleSignUp();
             }}
+            disabled={isLoading}
+            style={({ pressed }) => [
+              styles.signUpButton,
+              isLoading && styles.signUpButtonDisabled,
+              pressed && !isLoading && styles.signUpButtonPressed,
+            ]}
+            accessibilityLabel="Sign up"
+            testID="sign-up-button"
+          >
+            {isLoading ? (
+              <LoadingSpinner size="sm" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.signUpButtonText}>SIGN UP</Text>
+            )}
+          </Pressable>
+
+          <Pressable
+            onPress={handleGoToLogIn}
             accessibilityLabel="Go to log in"
             accessibilityRole="link"
             style={styles.linkContainer}
           >
-            <Typography variant="body" color={colors.textSecondary}>
-              Already have an account?{' '}
-            </Typography>
-            <Typography variant="bodyBold" color={colors.primary}>
-              Log In
-            </Typography>
+            <Text style={styles.linkText}>Already have an account? </Text>
+            <Text style={styles.linkTextBold}>Log In</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -185,30 +199,114 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: spacing.lg,
-    justifyContent: 'center',
+    paddingTop: 60,
   },
-  title: {
-    marginBottom: spacing.sm,
+  titleSection: {
+    alignItems: 'center',
+    marginBottom: spacing.lg,
   },
-  description: {
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  kidsImage: {
+    width: 80,
+    height: 76,
+    marginLeft: spacing.sm,
+  },
+  heading: {
+    fontFamily: fontFamilies.title,
+    fontSize: 24,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.xs,
+  },
+  subheading: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: colors.textSecondary,
+    textAlign: 'center',
     marginBottom: spacing.xl,
   },
   errorBanner: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.error,
+    backgroundColor: '#FDE8EC',
     borderRadius: 12,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
-  button: {
+  errorText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: colors.error,
+  },
+  inputLabel: {
+    fontFamily: fontFamilies.title,
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginBottom: 6,
     marginTop: spacing.sm,
-    marginBottom: spacing.lg,
+    letterSpacing: 0.5,
+  },
+  input: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: colors.textPrimary,
+    backgroundColor: '#F5F0E1',
+    borderRadius: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 14,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  inputError: {
+    borderColor: colors.error,
+  },
+  fieldError: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 12,
+    color: colors.error,
+    marginTop: 4,
+  },
+  helperText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 4,
+  },
+  signUpButton: {
+    backgroundColor: '#8ECFC0',
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  signUpButtonDisabled: {
+    opacity: 0.6,
+  },
+  signUpButtonPressed: {
+    opacity: 0.8,
+  },
+  signUpButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 18,
+    color: '#FFFFFF',
+    letterSpacing: 1,
   },
   linkContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: spacing.sm,
+  },
+  linkText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  linkTextBold: {
+    fontFamily: fontFamilies.title,
+    fontSize: 14,
+    color: '#8ECFC0',
   },
 });
