@@ -1,0 +1,68 @@
+Implement the following plan:
+
+# Plan: EditGameScreen — 3 Small Modal Fixes
+
+## Context
+
+The tile editor modal in EditGameScreen has a few elements that are unnecessary or misleading. The overall screen layout stays as-is — only the modal content changes.
+
+## File to Modify
+
+**`src/screens/EditGameScreen.tsx`** — 3 targeted edits in the tile editor modal
+
+## Changes
+
+### 1. Remove "Tile {n}" modal title
+Change `title={...}` to `title=""` on the `<Modal>` component (currently line ~283).
+
+### 2. Change "Voice Recording (optional)" to "Record Your Voice"
+The label currently says `Voice Recording (optional)` (line ~313). Change to `Record Your Voice` — audio is required, not optional.
+
+### 3. Hide the "Label" section
+Remove (or comment out) the "Label" `<Typography>` heading and the `<TextInput>` for tile label (lines ~325-340). We may bring this back later so keep the `label` field in `EditableTile` — just hide it from the UI.
+
+## Verification
+
+1. Open Edit Game, tap a tile with an image — modal has no title, says "Record Your Voice", no label field
+2. TypeScript compiles without new errors
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+push updates
+
+---
+
+right now if a user has already created 1 game, and they go to create another game they get the upsell screen. should we give them some sort of message or alert briefly on screen before we give them the upgrade image that says something along the lines of "Upgrade to unlock being able to create more then 1 game"?
+
+---
+
+let me test this change, we may revert
+
+---
+
+how do i test
+
+---
+
+the
+
+---
+
+The "Playing" state should show until the audio file has completed played (there is a time range associated with each custom audio file that the user has recorded)
+
+---
+
+we previously talked about adding an alert if someone's volume is low, correct?
+
+---
+
+no, we can wait on that change
+
+---
+
+lets push all of our most recent changes to a new testflight build for iOS
