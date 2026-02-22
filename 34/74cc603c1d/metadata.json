@@ -1,0 +1,36 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "3474cc603c1d",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 0,
+  "files_touched": [
+    "app.json",
+    "docs/execution/audio-recording-persistence-fix.md",
+    "docs/execution/implementation-plan.md",
+    "src/components/game/AudioRecordButton.tsx",
+    "src/components/main-screen/Ball.tsx",
+    "src/screens/AddImageVoiceCueScreen.tsx",
+    "src/screens/AgeVerificationScreen.tsx",
+    "src/screens/CreateGameScreen.tsx",
+    "src/screens/EditGameScreen.tsx",
+    "src/screens/MainScreen.tsx",
+    "src/services/media/audioRecorder.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/34/74cc603c1d/0/metadata.json",
+      "transcript": "/34/74cc603c1d/0/full.jsonl",
+      "context": "/34/74cc603c1d/0/context.md",
+      "content_hash": "/34/74cc603c1d/0/content_hash.txt",
+      "prompt": "/34/74cc603c1d/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 17,
+    "cache_creation_tokens": 19649,
+    "cache_read_tokens": 1011359,
+    "output_tokens": 1771,
+    "api_call_count": 9
+  }
+}
