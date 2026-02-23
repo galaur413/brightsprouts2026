@@ -1,0 +1,45 @@
+Implement the following plan:
+
+# Fix Edit-Game Audio Recording — Last expo-audio Import
+
+## Context
+
+The previous commit fixed recording in the create-game flow by migrating `audioPlayer.ts` from expo-audio to expo-av and unifying the Pressable in `AudioRecordButton`. The edit-game flow uses the same `AudioRecordButton`, so those fixes apply there too.
+
+However, **`GamePlayScreen.tsx` still imports `setAudioModeAsync` from `expo-audio`** (line 4) and calls it on mount (lines 110-113). When a user plays a game then navigates to edit it, this expo-audio call corrupts the iOS audio session — making the expo-av recorder fail in EditGameScreen.
+
+This is the **last remaining `expo-audio` import** in the entire codebase.
+
+## Change (1 file)
+
+### `src/screens/GamePlayScreen.tsx`
+
+- **Line 4**: `import { setAudioModeAsync } from 'expo-audio'` → `import { Audio } from 'expo-av'`
+- **Lines 110-113**: `setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true })` → `Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true })`
+
+Same pattern as the audioPlayer.ts migration — expo-av property names use the `IOS` suffix.
+
+## What NOT to change
+
+- `AudioRecordButton.tsx` — already fixed
+- `audioPlayer.ts` — already migrated to expo-av
+- `audioRecorder.ts` — already uses expo-av
+- `app.json` — expo-audio plugin stays (mic permission config)
+
+## Verification
+
+1. `npx tsc --noEmit` — zero errors
+2. On device:
+   - Play a game → audio prompts work
+   - Navigate to edit that game → tap mic → **recording works** (no error haptic)
+   - Re-record after playback works
+   - Create-game recording still works (regression check)
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+commit and push this
