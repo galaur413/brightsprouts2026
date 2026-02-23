@@ -1,0 +1,36 @@
+Implement the following plan:
+
+# Fix: CreateGameScreen NEXT button does nothing
+
+## Context
+After implementing anonymous-first onboarding, free users are unauthenticated (`user` is null). An auth gate in AddImageVoiceCueScreen immediately pops the screen when `user` is null, making it look like the NEXT button does nothing.
+
+## Root Cause
+`src/screens/AddImageVoiceCueScreen.tsx` lines 64-70:
+```typescript
+useEffect(() => {
+  if (!user) {
+    navigation.goBack();
+  }
+}, []);
+```
+This was added during Phase 10 polish but now conflicts with anonymous-first onboarding.
+
+## Fix
+
+### `src/screens/AddImageVoiceCueScreen.tsx`
+- **Delete lines 64-70** — the auth gate `useEffect` that checks `!user` and calls `navigation.goBack()`
+- No other changes needed — the save handler (lines 192-210) already correctly guards cloud upload behind `if (user && isFirebaseConfigured)` and falls back to local-only save otherwise
+
+## Verification
+1. `npx tsc --noEmit` — zero errors
+2. Test in app as unauthenticated user: MainScreen → Create Game → enter name → tap NEXT → AddImageVoiceCueScreen should render
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+commit and push this
