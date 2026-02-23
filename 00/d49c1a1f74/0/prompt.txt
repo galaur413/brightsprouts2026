@@ -1,0 +1,79 @@
+Implement the following plan:
+
+# Fix Two Audio Recording Bugs
+
+## Context
+
+The expo-av revert fixed the original flash-and-reset issue (recording now starts successfully), but testing revealed two remaining bugs:
+
+1. **Finger-up doesn't stop recording** — only the 3-second auto-timer stops it
+2. **Re-record is broken** — after playing back and tapping re-record, the mic button only haptic-shakes (error catch) and does nothing
+
+## Root Cause Analysis
+
+### Bug 1: Three-Pressable design kills finger-up detection
+
+The current code renders **separate Pressable components** for idle vs recording states. When `idle` → `recording`, the idle Pressable unmounts. The user's finger is still touching the screen, but the NEW recording Pressable never received a `onPressIn` event — so its `onPressOut` will never fire. The only way to stop is the 3s timer or a fresh tap.
+
+**Fix**: Return to a single Pressable for idle+recording. Use `onPressIn` to start and `onPressOut` to stop. Add back `pendingStopRef` to handle the edge case where the finger lifts during the `createAsync` await. This is now safe because expo-av's `createAsync` is a single atomic call (not the 3-step expo-audio process that was throwing).
+
+### Bug 2: expo-audio player corrupts audio session for expo-av recorder
+
+`audioPlayer.ts` uses **expo-audio**'s `setAudioModeAsync({ allowsRecording: false })` before playback. `audioRecorder.ts` uses **expo-av**'s `Audio.setAudioModeAsync({ allowsRecordingIOS: true })` before recording. These are **two different APIs** configuring the **same iOS audio session**. After playback sets expo-audio's mode, the session is in a state where expo-av's `Audio.Recording.createAsync()` throws.
+
+**Fix**: Migrate `audioPlayer.ts` from expo-audio to expo-av too. Both player and recorder will then use the same `Audio` API from expo-av, eliminating the audio session conflict.
+
+## Changes (2 files)
+
+### 1. `src/services/media/audioPlayer.ts` — migrate to expo-av
+
+Replace expo-audio player with expo-av's `Audio.Sound.createAsync()`:
+
+- `createAudioPlayer(source)` → `Audio.Sound.createAsync(source)`
+- `setAudioModeAsync` (expo-audio) → `Audio.setAudioModeAsync` (expo-av)
+- `player.play()` → `sound.playAsync()`
+- `player.remove()` → `sound.unloadAsync()`
+- Finish detection: `sound.setOnPlaybackStatusUpdate(status => { if (status.isLoaded && status.didJustFinish) ... })`
+- Property names: `allowsRecording` → `allowsRecordingIOS`, `playsInSilentMode` → `playsInSilentModeIOS`
+
+### 2. `src/components/game/AudioRecordButton.tsx` — single Pressable + pendingStopRef
+
+Return to a single Pressable that handles both idle and recording:
+
+- **Single Pressable** with `onPressIn={startRecording}` and `onPressOut={stopRecording}`
+- **Add back `pendingStopRef`**: If `onPressOut` fires before `createAsync` resolves, set `pendingStopRef = true`. When `createAsync` resolves, check it and call `stopRecording()` immediately.
+- **Keep separate Pressable** for `has-recording` state (play/re-record)
+- Icon/color changes driven by `recordState` (same as before: mic→stop icon, primary→error color)
+
+## What NOT to change
+
+- `src/services/media/audioRecorder.ts` — working correctly, no changes needed
+- `app.json` — expo-audio plugin stays (mic permission config still valid)
+- No parent component changes
+
+## Verification
+
+1. `npx tsc --noEmit` — zero errors
+2. Test on device:
+   - Hold mic → red pulse + timer → **lift finger → stops immediately** → play button
+   - Hold mic 3+ seconds → auto-stops → play button
+   - Tap play → hear recording → finishes → play icon returns
+   - **Tap re-record → tap mic → recording works again** (no error haptic)
+   - Repeat re-record cycle 3+ times to confirm stability
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+push the fixes
+
+---
+
+the fix worked for the create game flow, there are still issues in the separate flow when you go to edit a game, can you make the fixes there?
+
+---
+
+[Request interrupted by user for tool use]
