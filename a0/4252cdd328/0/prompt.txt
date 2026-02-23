@@ -1,0 +1,74 @@
+Implement the following plan:
+
+# Fix: Audio recording button resets to idle
+
+## Context
+The hold-to-record button immediately resets. The last working version (commit `ebe7454`) used `expo-av` where `Audio.Recording.createAsync()` atomically creates and starts recording. The Phase 8 migration to `expo-audio` split this into `prepareToRecordAsync()` + `record()` — creating a timing window where `stopRecording` can fire before the recorder is ready.
+
+Two attempted fixes addressed symptoms but not the root cause:
+- `9195ac9`: Added `recorderReadyPromise` — helped timing but didn't fix the Pressable unmount
+- `a64dff4`: Fixed Pressable unmount but removed `recorderReadyPromise`
+
+## Simplest reliable fix
+
+**Move the optimistic UI update to AFTER the recorder is ready.** Permission is pre-warmed on mount so startup is fast. No promise coordination needed, no race conditions possible.
+
+### `src/components/game/AudioRecordButton.tsx` — `startRecording` function
+
+Move `isRecordingRef.current = true` and `setRecordState('recording')` to AFTER `await audioRecorder.startRecording()` succeeds:
+
+```tsx
+const startRecording = useCallback(async () => {
+  if (isRecordingRef.current) return;
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  try {
+    await audioRecorder.startRecording();
+    // Only update UI after recorder is actually ready
+    isRecordingRef.current = true;
+    setRecordState('recording');
+    maxTimerRef.current = setTimeout(() => {
+      stopRecording();
+    }, MAX_RECORD_SECONDS * 1000);
+  } catch {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    isRecordingRef.current = false;
+    setRecordState('idle');
+  }
+}, [stopRecording]);
+```
+
+No changes to `audioRecorder.ts` — it's already clean after `a64dff4`.
+
+The single Pressable from `a64dff4` is kept — it's still better than three conditional ones.
+
+## Why this is safe
+- Permission is pre-warmed on mount (`useEffect` calls `getRecordingPermission`)
+- The only real async wait is `prepareToRecordAsync()` — typically <50ms after first use
+- `stopRecording` (via `onPressOut`) checks `isRecordingRef.current` which is `false` until the recorder is ready, so it no-ops
+- No race condition possible: state only changes after recorder is actually running
+
+## Files to modify
+1. `src/components/game/AudioRecordButton.tsx` — move state update after await in `startRecording`
+
+## Verification
+1. `npx tsc --noEmit` — zero errors
+2. Hold mic button → recording UI appears → release → playback button
+3. Quick tap → short recording captured
+4. Hold 3+ seconds → auto-stops
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+commit and push this, and then am I ready to do a new build? is there anything wrong in my build creation process?
+
+---
+
+ok, I am testing again but now when I tap on the microphone I get a haptic response but it doesn't start recording. Do you need a reminder of what the user experience should be? this is still incorrect and a bug
+
+---
+
+[Request interrupted by user for tool use]
