@@ -30,6 +30,8 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const maxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isRecordingRef = useRef(false);
+  const recorderReadyRef = useRef(false);
+  const pendingStopRef = useRef(false);
 
   useEffect(() => {
     setRecordState(audioUri ? 'has-recording' : 'idle');
@@ -77,7 +79,13 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
 
   const stopRecording = useCallback(async () => {
     if (!isRecordingRef.current) return;
+    if (!recorderReadyRef.current) {
+      // Recorder not ready yet — tell startRecording to stop after await
+      pendingStopRef.current = true;
+      return;
+    }
     isRecordingRef.current = false;
+    recorderReadyRef.current = false;
     if (maxTimerRef.current) {
       clearTimeout(maxTimerRef.current);
       maxTimerRef.current = null;
@@ -96,18 +104,28 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
 
   const startRecording = useCallback(async () => {
     if (isRecordingRef.current) return;
+    pendingStopRef.current = false;
+    recorderReadyRef.current = false;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    // Optimistic UI — show recording state immediately
+    isRecordingRef.current = true;
+    setRecordState('recording');
     try {
       await audioRecorder.startRecording();
-      // Only update UI after recorder is actually ready
-      isRecordingRef.current = true;
-      setRecordState('recording');
+      recorderReadyRef.current = true;
+      // If finger lifted during await, stop immediately
+      if (pendingStopRef.current) {
+        pendingStopRef.current = false;
+        stopRecording();
+        return;
+      }
       maxTimerRef.current = setTimeout(() => {
         stopRecording();
       }, MAX_RECORD_SECONDS * 1000);
     } catch {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       isRecordingRef.current = false;
+      recorderReadyRef.current = false;
       setRecordState('idle');
     }
   }, [stopRecording]);
