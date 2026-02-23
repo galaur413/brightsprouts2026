@@ -30,8 +30,6 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const maxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isRecordingRef = useRef(false);
-  const recorderReadyRef = useRef(false);
-  const pendingStopRef = useRef(false);
 
   useEffect(() => {
     setRecordState(audioUri ? 'has-recording' : 'idle');
@@ -79,13 +77,7 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
 
   const stopRecording = useCallback(async () => {
     if (!isRecordingRef.current) return;
-    if (!recorderReadyRef.current) {
-      // Recorder not ready yet — tell startRecording to stop after await
-      pendingStopRef.current = true;
-      return;
-    }
     isRecordingRef.current = false;
-    recorderReadyRef.current = false;
     if (maxTimerRef.current) {
       clearTimeout(maxTimerRef.current);
       maxTimerRef.current = null;
@@ -104,28 +96,18 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
 
   const startRecording = useCallback(async () => {
     if (isRecordingRef.current) return;
-    pendingStopRef.current = false;
-    recorderReadyRef.current = false;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    // Optimistic UI — show recording state immediately
     isRecordingRef.current = true;
     setRecordState('recording');
     try {
       await audioRecorder.startRecording();
-      recorderReadyRef.current = true;
-      // If finger lifted during await, stop immediately
-      if (pendingStopRef.current) {
-        pendingStopRef.current = false;
-        stopRecording();
-        return;
-      }
+      // Auto-stop after max duration
       maxTimerRef.current = setTimeout(() => {
         stopRecording();
       }, MAX_RECORD_SECONDS * 1000);
     } catch {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       isRecordingRef.current = false;
-      recorderReadyRef.current = false;
       setRecordState('idle');
     }
   }, [stopRecording]);
@@ -162,98 +144,115 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
     return `0:${s.toString().padStart(2, '0')}`;
   };
 
-  const getButtonColor = (): string => {
-    if (recordState === 'recording') return colors.error;
-    if (recordState === 'has-recording') return isPlayingBack ? '#6BA89E' : colors.accent;
-    return colors.primary;
-  };
+  // Three-Pressable design: idle and recording are separate Pressables.
+  // When idle → recording, the idle Pressable unmounts — killing the gesture.
+  // onPressOut never fires during the async startup. The 3s max timer handles stopping.
+  if (recordState === 'idle') {
+    return (
+      <View style={styles.container}>
+        <View style={styles.buttonArea}>
+          <View style={[styles.buttonOuter, { backgroundColor: colors.primary }]}>
+            <Pressable
+              onPressIn={startRecording}
+              style={styles.button}
+              accessibilityLabel="Hold to record"
+              accessibilityRole="button"
+            >
+              <Icon name="mic" size={30} color={colors.textOnPrimary} />
+            </Pressable>
+          </View>
+          <View style={styles.rightInfo}>
+            <Typography variant="caption" color={colors.textLight}>
+              Hold to record{'\n'}(max {MAX_RECORD_SECONDS}s)
+            </Typography>
+          </View>
+        </View>
+      </View>
+    );
+  }
 
-  const getIconName = (): 'mic' | 'stop' | 'play' => {
-    if (recordState === 'recording') return 'stop';
-    if (recordState === 'has-recording') return isPlayingBack ? 'stop' : 'play';
-    return 'mic';
-  };
+  if (recordState === 'recording') {
+    return (
+      <View style={styles.container}>
+        <View style={styles.buttonArea}>
+          <Animated.View
+            style={[
+              styles.buttonOuter,
+              {
+                backgroundColor: colors.error,
+                transform: [{ scale: pulseAnim }],
+              },
+            ]}
+          >
+            <Pressable
+              onPressIn={stopRecording}
+              style={styles.button}
+              accessibilityLabel="Tap to stop recording"
+              accessibilityRole="button"
+            >
+              <Icon name="stop" size={28} color={colors.textOnPrimary} />
+            </Pressable>
+          </Animated.View>
+          <View style={styles.rightInfo}>
+            <Typography variant="bodyBold" color={colors.error}>
+              {formatDuration(recordingDuration)}
+            </Typography>
+          </View>
+        </View>
+      </View>
+    );
+  }
 
+  // has-recording
   return (
     <View style={styles.container}>
       <View style={styles.buttonArea}>
-        <Animated.View
+        <View
           style={[
             styles.buttonOuter,
-            {
-              backgroundColor: getButtonColor(),
-              transform: [{ scale: pulseAnim }],
-            },
+            { backgroundColor: isPlayingBack ? '#6BA89E' : colors.accent },
           ]}
         >
           <Pressable
-            onPressIn={recordState === 'idle' ? startRecording : undefined}
-            onPressOut={recordState === 'recording' || recordState === 'idle' ? stopRecording : undefined}
-            onPress={recordState === 'has-recording' ? handlePlayback : undefined}
+            onPress={handlePlayback}
             style={styles.button}
-            accessibilityLabel={
-              recordState === 'recording'
-                ? 'Release to stop recording'
-                : recordState === 'has-recording'
-                  ? isPlayingBack ? 'Stop playback' : 'Play recording'
-                  : 'Hold to record'
-            }
+            accessibilityLabel={isPlayingBack ? 'Stop playback' : 'Play recording'}
             accessibilityRole="button"
           >
             <Icon
-              name={getIconName()}
-              size={recordState === 'idle' ? 30 : 28}
+              name={isPlayingBack ? 'stop' : 'play'}
+              size={28}
               color={colors.textOnPrimary}
             />
           </Pressable>
-        </Animated.View>
-
-        {/* Right-side info — always positioned right of button */}
+        </View>
         <View style={styles.rightInfo}>
-          {recordState === 'idle' && (
-            <Typography
-              variant="caption"
-              color={colors.textLight}
-            >
-              Hold to record{'\n'}(max {MAX_RECORD_SECONDS}s)
-            </Typography>
-          )}
-          {recordState === 'recording' && (
-            <Typography
-              variant="bodyBold"
-              color={colors.error}
-            >
-              {formatDuration(recordingDuration)}
-            </Typography>
-          )}
-          {recordState === 'has-recording' && (
-            <View style={styles.hasRecordingInfo}>
-              {isPlayingBack && (
-                <Typography
-                  variant="caption"
-                  color="#6BA89E"
-                  style={styles.playingLabel}
-                >
-                  PLAYING...
-                </Typography>
-              )}
-              <Pressable
-                onPress={handleReRecord}
-                style={styles.reRecordButton}
-                accessibilityLabel="Re-record audio"
-                accessibilityRole="button"
+          <View style={styles.hasRecordingInfo}>
+            {isPlayingBack && (
+              <Typography
+                variant="caption"
+                color="#6BA89E"
+                style={styles.playingLabel}
               >
-                <Icon name="mic" size={16} color={colors.textSecondary} />
-                <Typography
-                  variant="caption"
-                  color={colors.textSecondary}
-                  style={styles.reRecordText}
-                >
-                  Re-record
-                </Typography>
-              </Pressable>
-            </View>
-          )}
+                PLAYING...
+              </Typography>
+            )}
+            <Pressable
+              onPress={handleReRecord}
+              style={styles.reRecordButton}
+              accessibilityLabel="Re-record audio"
+              accessibilityRole="button"
+            >
+              <Icon name="mic" size={16} color={colors.textSecondary} />
+              <Typography
+                variant="caption"
+                color={colors.textSecondary}
+                style={styles.reRecordText}
+              >
+                Re-record
+              </Typography>
+            </Pressable>
+          </View>
         </View>
       </View>
     </View>
