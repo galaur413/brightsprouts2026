@@ -6,7 +6,7 @@
   "checkpoints_count": 1,
   "files_touched": [
     "src/config/firebase-auth-rn.d.ts",
-    "src/screens/AddImageVoiceCueScreen.tsx"
+    "src/services/media/audioRecorder.ts"
   ],
   "sessions": [
     {
@@ -25,10 +25,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 45,
-    "cache_creation_tokens": 28976,
-    "cache_read_tokens": 1082163,
-    "output_tokens": 1430,
-    "api_call_count": 18
+    "input_tokens": 94,
+    "cache_creation_tokens": 27271,
+    "cache_read_tokens": 1368634,
+    "output_tokens": 3082,
+    "api_call_count": 22
   }
 }

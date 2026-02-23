@@ -34,3 +34,34 @@ If this plan can be broken down into multiple independent tasks, consider using 
 ---
 
 commit and push this
+
+---
+
+do I run this again to test? eas build --profile preview --platform ios
+
+---
+
+npx expo start
+
+---
+
+I did npx expo start on my other terminal and the QR code says no usable data found
+
+---
+
+Starting project at /Users/garrett/Documents/claudeprojects/brightsprouts
+Starting Metro Bundler
+CommandError: TypeError: Cannot read properties of undefined (reading 'body')
+Check the Ngrok status page for outages: https://status.ngrok.com/
+
+---
+
+should I just do another eas build locally
+
+---
+
+ok, I am testing the build and the microphone button to record audio is not working. I tap it and it flashes without recording anything
+
+---
+
+yes, how do I test. Can I use the same build or do I need to do a new one?
