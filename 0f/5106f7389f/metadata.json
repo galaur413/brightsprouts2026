@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "0f5106f7389f",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/config/firebase-auth-rn.d.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0f/5106f7389f/0/metadata.json",
+      "transcript": "/0f/5106f7389f/0/full.jsonl",
+      "context": "/0f/5106f7389f/0/context.md",
+      "content_hash": "/0f/5106f7389f/0/content_hash.txt",
+      "prompt": "/0f/5106f7389f/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 100,
+    "cache_creation_tokens": 87487,
+    "cache_read_tokens": 2179074,
+    "output_tokens": 4118,
+    "api_call_count": 37
+  }
+}
