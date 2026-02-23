@@ -17,8 +17,6 @@ interface RecordingResult {
 
 let currentRecorder: InstanceType<typeof AudioModule.AudioRecorder> | null = null;
 let autoStopTimer: ReturnType<typeof setTimeout> | null = null;
-let recorderReadyPromise: Promise<void> | null = null;
-
 const MAX_DURATION_MS = 10000;
 
 const RECORDING_OPTIONS: RecordingOptions = {
@@ -52,55 +50,41 @@ export const getRecordingPermission = async (): Promise<boolean> => {
 };
 
 export const startRecording = async (): Promise<void> => {
-  // Create a promise that stopRecording can await to ensure recorder is ready
-  let resolveReady: () => void;
-  recorderReadyPromise = new Promise<void>((resolve) => {
-    resolveReady = resolve;
+  const hasPermission = await getRecordingPermission();
+  if (!hasPermission) {
+    throw new Error('Microphone permission not granted');
+  }
+
+  // Stop any existing recording
+  if (currentRecorder) {
+    try {
+      await currentRecorder.stop();
+    } catch {
+      // Ignore errors from stopping a stale recording
+    }
+    currentRecorder = null;
+  }
+
+  await setAudioModeAsync({
+    allowsRecording: true,
+    playsInSilentMode: true,
   });
 
-  try {
-    const hasPermission = await getRecordingPermission();
-    if (!hasPermission) {
-      throw new Error('Microphone permission not granted');
-    }
+  const recorder = new AudioModule.AudioRecorder(RECORDING_OPTIONS);
+  await recorder.prepareToRecordAsync();
+  recorder.record();
+  currentRecorder = recorder;
 
-    // Stop any existing recording
+  // Auto-stop after max duration
+  autoStopTimer = setTimeout(async () => {
     if (currentRecorder) {
       try {
-        await currentRecorder.stop();
+        await stopRecording();
       } catch {
-        // Ignore errors from stopping a stale recording
+        // Ignore auto-stop errors
       }
-      currentRecorder = null;
     }
-
-    await setAudioModeAsync({
-      allowsRecording: true,
-      playsInSilentMode: true,
-    });
-
-    const recorder = new AudioModule.AudioRecorder(RECORDING_OPTIONS);
-    await recorder.prepareToRecordAsync();
-    recorder.record();
-    currentRecorder = recorder;
-
-    resolveReady!();
-
-    // Auto-stop after max duration
-    autoStopTimer = setTimeout(async () => {
-      if (currentRecorder) {
-        try {
-          await stopRecording();
-        } catch {
-          // Ignore auto-stop errors
-        }
-      }
-    }, MAX_DURATION_MS);
-  } catch (err) {
-    recorderReadyPromise = null;
-    resolveReady!();
-    throw err;
-  }
+  }, MAX_DURATION_MS);
 };
 
 const ensureRecordingsDir = async (): Promise<void> => {
@@ -119,12 +103,6 @@ const copyToPermanentStorage = async (tempUri: string): Promise<string> => {
 };
 
 export const stopRecording = async (): Promise<RecordingResult> => {
-  // Wait for startRecording to finish preparing the recorder
-  if (recorderReadyPromise) {
-    await recorderReadyPromise;
-    recorderReadyPromise = null;
-  }
-
   if (autoStopTimer) {
     clearTimeout(autoStopTimer);
     autoStopTimer = null;

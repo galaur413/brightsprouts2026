@@ -170,47 +170,26 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
             },
           ]}
         >
-          {recordState === 'idle' ? (
-            <Pressable
-              onPressIn={startRecording}
-              onPressOut={stopRecording}
-              style={styles.button}
-              accessibilityLabel="Hold to record"
-              accessibilityRole="button"
-            >
-              <Icon
-                name="mic"
-                size={30}
-                color={colors.textOnPrimary}
-              />
-            </Pressable>
-          ) : recordState === 'recording' ? (
-            <Pressable
-              onPressOut={stopRecording}
-              style={styles.button}
-              accessibilityLabel="Release to stop recording"
-              accessibilityRole="button"
-            >
-              <Icon
-                name="stop"
-                size={28}
-                color={colors.textOnPrimary}
-              />
-            </Pressable>
-          ) : (
-            <Pressable
-              onPress={handlePlayback}
-              style={styles.button}
-              accessibilityLabel={isPlayingBack ? 'Stop playback' : 'Play recording'}
-              accessibilityRole="button"
-            >
-              <Icon
-                name={getIconName()}
-                size={28}
-                color={colors.textOnPrimary}
-              />
-            </Pressable>
-          )}
+          <Pressable
+            onPressIn={recordState === 'idle' ? startRecording : undefined}
+            onPressOut={recordState === 'recording' || recordState === 'idle' ? stopRecording : undefined}
+            onPress={recordState === 'has-recording' ? handlePlayback : undefined}
+            style={styles.button}
+            accessibilityLabel={
+              recordState === 'recording'
+                ? 'Release to stop recording'
+                : recordState === 'has-recording'
+                  ? isPlayingBack ? 'Stop playback' : 'Play recording'
+                  : 'Hold to record'
+            }
+            accessibilityRole="button"
+          >
+            <Icon
+              name={getIconName()}
+              size={recordState === 'idle' ? 30 : 28}
+              color={colors.textOnPrimary}
+            />
+          </Pressable>
         </Animated.View>
 
         {/* Right-side info — always positioned right of button */}
