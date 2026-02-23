@@ -247,8 +247,11 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
               pressed && styles.menuItemPressed,
             ]}
           >
-            <Text style={styles.menuItemText}>Edit My Games</Text>
-            <Icon name="back" size={18} color="#B0A898" />
+            <View style={styles.menuItemLeft}>
+              <Icon name="gear" size={20} color="#8ECFC0" />
+              <Text style={styles.menuItemText}>Edit My Games</Text>
+            </View>
+            <Icon name="forward" size={18} color="#B0A898" />
           </Pressable>
 
           <Pressable
@@ -260,10 +263,13 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
               pressed && styles.menuItemPressed,
             ]}
           >
-            <Text style={styles.menuItemText}>Change Language</Text>
+            <View style={styles.menuItemLeft}>
+              <Icon name="globe" size={20} color="#8ECFC0" />
+              <Text style={styles.menuItemText}>Change Language</Text>
+            </View>
             <View style={styles.menuItemRight}>
               <Text style={styles.menuItemValue}>{languageLabel}</Text>
-              <Icon name="back" size={18} color="#B0A898" />
+              <Icon name="forward" size={18} color="#B0A898" />
             </View>
           </Pressable>
 
@@ -277,8 +283,11 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
               pressed && styles.menuItemPressed,
             ]}
           >
-            <Text style={styles.menuItemText}>Send Feedback</Text>
-            <Icon name="back" size={18} color="#B0A898" />
+            <View style={styles.menuItemLeft}>
+              <Icon name="message" size={20} color="#8ECFC0" />
+              <Text style={styles.menuItemText}>Send Feedback</Text>
+            </View>
+            <Icon name="forward" size={18} color="#B0A898" />
           </Pressable>
         </View>
 
@@ -449,6 +458,11 @@ const styles = StyleSheet.create({
   },
   menuItemLast: {
     borderBottomWidth: 0,
+  },
+  menuItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   menuItemRight: {
     flexDirection: 'row',
