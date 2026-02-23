@@ -97,17 +97,15 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
   const startRecording = useCallback(async () => {
     if (isRecordingRef.current) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    // Show recording UI immediately for responsiveness
-    isRecordingRef.current = true;
-    setRecordState('recording');
     try {
       await audioRecorder.startRecording();
-      // Auto-stop after max duration
+      // Only update UI after recorder is actually ready
+      isRecordingRef.current = true;
+      setRecordState('recording');
       maxTimerRef.current = setTimeout(() => {
         stopRecording();
       }, MAX_RECORD_SECONDS * 1000);
     } catch {
-      // Permission denied or recording error — revert UI
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       isRecordingRef.current = false;
       setRecordState('idle');
