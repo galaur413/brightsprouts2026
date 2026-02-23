@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Alert, ActionSheetIOS } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, Platform } from 'react-native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
@@ -195,17 +195,30 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
             </View>
           </View>
           {subscriptionStatus === 'free' && (
-            <Pressable
-              onPress={handleUpgrade}
-              style={({ pressed }) => [
-                styles.upgradeButton,
-                pressed && styles.upgradeButtonPressed,
-              ]}
-              accessibilityLabel="Upgrade to premium"
-              accessibilityRole="button"
-            >
-              <Text style={styles.upgradeButtonText}>UPGRADE TO PREMIUM</Text>
-            </Pressable>
+            <>
+              <Pressable
+                onPress={handleUpgrade}
+                style={({ pressed }) => [
+                  styles.upgradeButton,
+                  pressed && styles.upgradeButtonPressed,
+                ]}
+                accessibilityLabel="Upgrade to premium"
+                accessibilityRole="button"
+              >
+                <Text style={styles.upgradeButtonText}>UPGRADE TO PREMIUM</Text>
+              </Pressable>
+              {!isAuthenticated && (
+                <Pressable
+                  onPress={() => handleSignIn(Platform.OS === 'ios' ? 'apple' : 'google')}
+                  disabled={isProcessing}
+                  accessibilityLabel="Already have an account? Sign in"
+                  accessibilityRole="link"
+                  style={styles.alreadyAccountContainer}
+                >
+                  <Text style={styles.alreadyAccountText}>ALREADY HAVE AN ACCOUNT?</Text>
+                </Pressable>
+              )}
+            </>
           )}
           {subscriptionStatus === 'premium' && (
             <Pressable
@@ -304,41 +317,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
                 <Text style={styles.deleteText}>Delete Account</Text>
               </Pressable>
             </>
-          ) : (
-            <View style={styles.signInContainer}>
-              {/* Apple Sign In */}
-              <Pressable
-                onPress={() => handleSignIn('apple')}
-                style={({ pressed }) => [
-                  styles.appleButton,
-                  pressed && styles.buttonPressed,
-                ]}
-                accessibilityLabel="Sign in with Apple"
-                accessibilityRole="button"
-              >
-                <View style={styles.providerButtonContent}>
-                  <Text style={styles.appleLogo}>{'\uF8FF'}</Text>
-                  <Text style={styles.appleButtonText}>SIGN IN WITH APPLE</Text>
-                </View>
-              </Pressable>
-
-              {/* Google Sign In */}
-              <Pressable
-                onPress={() => handleSignIn('google')}
-                style={({ pressed }) => [
-                  styles.googleButton,
-                  pressed && styles.buttonPressed,
-                ]}
-                accessibilityLabel="Sign in with Google"
-                accessibilityRole="button"
-              >
-                <View style={styles.providerButtonContent}>
-                  <Text style={styles.googleG}>G</Text>
-                  <Text style={styles.googleButtonText}>SIGN IN WITH GOOGLE</Text>
-                </View>
-              </Pressable>
-            </View>
-          )}
+          ) : null}
         </View>
       </View>
 
@@ -426,6 +405,16 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     letterSpacing: 0.5,
   },
+  alreadyAccountContainer: {
+    alignItems: 'center',
+    paddingTop: spacing.md,
+  },
+  alreadyAccountText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: '#8ECFC0',
+    textDecorationLine: 'underline',
+  },
   manageLink: {
     paddingVertical: 4,
   },
@@ -502,53 +491,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: 14,
     color: colors.textLight,
-  },
-  // Sign-in buttons (not authenticated)
-  signInContainer: {
-    width: '100%',
-    gap: spacing.sm,
-  },
-  providerButtonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  appleButton: {
-    backgroundColor: '#000000',
-    borderRadius: 16,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-  },
-  appleLogo: {
-    fontSize: 20,
-    color: '#FFFFFF',
-  },
-  appleButtonText: {
-    fontFamily: fontFamilies.title,
-    fontSize: 16,
-    color: '#FFFFFF',
-  },
-  googleButton: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: '#E0D8C8',
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-  },
-  googleG: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#4285F4',
-  },
-  googleButtonText: {
-    fontFamily: fontFamilies.title,
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  buttonPressed: {
-    opacity: 0.8,
   },
   backButton: {
     position: 'absolute',
