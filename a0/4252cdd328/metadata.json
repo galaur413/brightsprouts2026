@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "a04252cdd328",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 0,
+  "files_touched": [
+    "src/components/game/AudioRecordButton.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/a0/4252cdd328/0/metadata.json",
+      "transcript": "/a0/4252cdd328/0/full.jsonl",
+      "context": "/a0/4252cdd328/0/context.md",
+      "content_hash": "/a0/4252cdd328/0/content_hash.txt",
+      "prompt": "/a0/4252cdd328/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 15,
+    "cache_creation_tokens": 15057,
+    "cache_read_tokens": 318429,
+    "output_tokens": 6518,
+    "api_call_count": 6
+  }
+}
