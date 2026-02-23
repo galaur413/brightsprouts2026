@@ -1,0 +1,168 @@
+Implement the following plan:
+
+# Fix: Audio recording — optimistic UI + safe early-release handling
+
+## Context
+Commit `018aa05` moved UI state after `await audioRecorder.startRecording()`. This broke the UX: no visual feedback on press because the await takes ~150-500ms. The user presses the mic and nothing happens.
+
+**Goal**: Press down → **immediately** see recording UI (red, pulse, timer) → recorder starts in background → release at any time → recording saved.
+
+## Root cause
+`onPressOut` can fire while `startRecording` is still awaiting. Need to handle both:
+1. Show UI **instantly** on press (optimistic)
+2. Handle early finger-lift during the async startup window
+
+## Fix: Optimistic UI + `pendingStopRef` for early release
+
+Restore optimistic `setRecordState('recording')` on press, but add a `pendingStopRef` so that if `stopRecording` fires before the recorder is ready, `startRecording` catches it after the await and immediately stops.
+
+### `src/components/game/AudioRecordButton.tsx`
+
+**1. Add ref (~line 32, next to `isRecordingRef`):**
+```tsx
+const pendingStopRef = useRef(false);
+```
+
+**2. `stopRecording` — set flag on early call instead of no-oping:**
+```tsx
+const stopRecording = useCallback(async () => {
+  if (!isRecordingRef.current) {
+    pendingStopRef.current = true;
+    return;
+  }
+  isRecordingRef.current = false;
+  // ... rest unchanged (clear timer, haptic, await audioRecorder.stopRecording, etc.)
+}, [onRecordingComplete]);
+```
+
+**3. `startRecording` — optimistic UI + check `pendingStopRef` after await:**
+```tsx
+const startRecording = useCallback(async () => {
+  if (isRecordingRef.current) return;
+  pendingStopRef.current = false;
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  // Optimistic UI — show recording state immediately
+  isRecordingRef.current = true;
+  setRecordState('recording');
+  try {
+    await audioRecorder.startRecording();
+    // If finger lifted during await, stop immediately
+    if (pendingStopRef.current) {
+      pendingStopRef.current = false;
+      stopRecording();
+      return;
+    }
+    maxTimerRef.current = setTimeout(() => {
+      stopRecording();
+    }, MAX_RECORD_SECONDS * 1000);
+  } catch {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    isRecordingRef.current = false;
+    setRecordState('idle');
+  }
+}, [stopRecording]);
+```
+
+No changes to `audioRecorder.ts` or the Pressable JSX.
+
+## UX flow for each scenario
+
+| Scenario | What the user sees |
+|----------|-------------------|
+| **Hold & release** | Press → instant red pulse + timer → release → playback button |
+| **Quick tap** | Press → instant red flash → auto-stops → playback button (short recording) |
+| **Hold 3+ seconds** | Press → red pulse + timer counting → auto-stops at 3s → playback button |
+
+## Technical flow
+
+| Scenario | Internal sequence |
+|----------|------------------|
+| **Normal** | `startRecording`: sets `isRecordingRef=true`, shows UI, awaits recorder. `onPressOut`: `isRecordingRef=true` → stops normally. |
+| **Quick tap (lift during await)** | `startRecording`: sets `isRecordingRef=true`, shows UI, begins await. `onPressOut`: `isRecordingRef=true` but recorder not started yet → `audioRecorder.stopRecording()` throws "No recording" → catch resets to idle. **Wait** — that won't work because `stopRecording` calls `audioRecorder.stopRecording()` before the recorder is ready. **Correction**: `stopRecording` must check `pendingStopRef` differently. Since `isRecordingRef` is now set optimistically, we need a second ref to track whether the recorder itself is ready. |
+
+**Revised approach — two refs:**
+- `isRecordingRef`: set optimistically on press (controls UI)
+- `recorderReadyRef`: set only after `await audioRecorder.startRecording()` succeeds (controls whether we can call `audioRecorder.stopRecording()`)
+
+**2. `stopRecording` — check `recorderReadyRef`:**
+```tsx
+const stopRecording = useCallback(async () => {
+  if (!isRecordingRef.current) return;
+  if (!recorderReadyRef.current) {
+    // Recorder not ready yet — tell startRecording to stop after await
+    pendingStopRef.current = true;
+    return;
+  }
+  isRecordingRef.current = false;
+  recorderReadyRef.current = false;
+  if (maxTimerRef.current) {
+    clearTimeout(maxTimerRef.current);
+    maxTimerRef.current = null;
+  }
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  try {
+    const result = await audioRecorder.stopRecording();
+    setRecordState('has-recording');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    onRecordingComplete(result.uri);
+  } catch {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    setRecordState('idle');
+  }
+}, [onRecordingComplete]);
+```
+
+**3. `startRecording` — optimistic UI + set `recorderReadyRef` after await:**
+```tsx
+const startRecording = useCallback(async () => {
+  if (isRecordingRef.current) return;
+  pendingStopRef.current = false;
+  recorderReadyRef.current = false;
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  isRecordingRef.current = true;
+  setRecordState('recording');
+  try {
+    await audioRecorder.startRecording();
+    recorderReadyRef.current = true;
+    if (pendingStopRef.current) {
+      pendingStopRef.current = false;
+      stopRecording();
+      return;
+    }
+    maxTimerRef.current = setTimeout(() => {
+      stopRecording();
+    }, MAX_RECORD_SECONDS * 1000);
+  } catch {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    isRecordingRef.current = false;
+    recorderReadyRef.current = false;
+    setRecordState('idle');
+  }
+}, [stopRecording]);
+```
+
+## Refs summary
+
+| Ref | Set `true` | Set `false` | Purpose |
+|-----|-----------|------------|---------|
+| `isRecordingRef` | Immediately on press | On stop or error | Guards against double-start, controls UI flow |
+| `recorderReadyRef` | After `await startRecording()` | On stop or error | Guards `audioRecorder.stopRecording()` from being called before recorder exists |
+| `pendingStopRef` | By `stopRecording` when recorder not ready | By `startRecording` on entry + after handling | Bridges the gap between early `onPressOut` and async recorder startup |
+
+## Files to modify
+1. `src/components/game/AudioRecordButton.tsx` — add `pendingStopRef` + `recorderReadyRef`, update `startRecording` and `stopRecording`
+
+## Verification
+1. `npx tsc --noEmit` — zero errors
+2. Hold mic button → **instant** red pulse recording UI → release → playback button
+3. Quick tap → brief red flash → playback button (short recording saved)
+4. Hold 3+ seconds → auto-stops at max duration
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+commit and push this
