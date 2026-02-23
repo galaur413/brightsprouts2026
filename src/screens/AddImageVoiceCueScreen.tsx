@@ -61,14 +61,6 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   const [showTileEditor, setShowTileEditor] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
-  // Auth safety net: if somehow reached without auth, navigate back
-  useEffect(() => {
-    if (!user) {
-      navigation.goBack();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Pre-request camera/library permissions on mount so taps are faster
   useEffect(() => {
     imagePicker.requestCameraPermission().catch(() => {});
