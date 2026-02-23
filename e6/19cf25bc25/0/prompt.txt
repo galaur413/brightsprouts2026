@@ -1,0 +1,75 @@
+Implement the following plan:
+
+# Fix: CreateGameScreen NEXT button does nothing
+
+## Context
+After implementing anonymous-first onboarding, free users are unauthenticated (`user` is null). An auth gate in AddImageVoiceCueScreen immediately pops the screen when `user` is null, making it look like the NEXT button does nothing.
+
+## Root Cause
+`src/screens/AddImageVoiceCueScreen.tsx` lines 64-70:
+```typescript
+useEffect(() => {
+  if (!user) {
+    navigation.goBack();
+  }
+}, []);
+```
+This was added during Phase 10 polish but now conflicts with anonymous-first onboarding.
+
+## Fix
+
+### `src/screens/AddImageVoiceCueScreen.tsx`
+- **Delete lines 64-70** — the auth gate `useEffect` that checks `!user` and calls `navigation.goBack()`
+- No other changes needed — the save handler (lines 192-210) already correctly guards cloud upload behind `if (user && isFirebaseConfigured)` and falls back to local-only save otherwise
+
+## Verification
+1. `npx tsc --noEmit` — zero errors
+2. Test in app as unauthenticated user: MainScreen → Create Game → enter name → tap NEXT → AddImageVoiceCueScreen should render
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+commit and push this
+
+---
+
+do I run this again to test? eas build --profile preview --platform ios
+
+---
+
+npx expo start
+
+---
+
+I did npx expo start on my other terminal and the QR code says no usable data found
+
+---
+
+Starting project at /Users/garrett/Documents/claudeprojects/brightsprouts
+Starting Metro Bundler
+CommandError: TypeError: Cannot read properties of undefined (reading 'body')
+Check the Ngrok status page for outages: https://status.ngrok.com/
+
+---
+
+should I just do another eas build locally
+
+---
+
+ok, I am testing the build and the microphone button to record audio is not working. I tap it and it flashes without recording anything
+
+---
+
+yes, how do I test. Can I use the same build or do I need to do a new one?
+
+---
+
+the microphone is still not working, i tap and hold it down, the 0:00 shows for less then a second and goes back to the original state without recording anything. Can you please investigate what is going on, this used to work
+
+---
+
+[Request interrupted by user for tool use]
