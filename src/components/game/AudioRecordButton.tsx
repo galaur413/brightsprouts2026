@@ -30,6 +30,7 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const maxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isRecordingRef = useRef(false);
+  const pendingStopRef = useRef(false);
 
   useEffect(() => {
     setRecordState(audioUri ? 'has-recording' : 'idle');
@@ -98,9 +99,16 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
     if (isRecordingRef.current) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     isRecordingRef.current = true;
+    pendingStopRef.current = false;
     setRecordState('recording');
     try {
       await audioRecorder.startRecording();
+      // If finger lifted during createAsync, stop immediately
+      if (pendingStopRef.current) {
+        pendingStopRef.current = false;
+        stopRecording();
+        return;
+      }
       // Auto-stop after max duration
       maxTimerRef.current = setTimeout(() => {
         stopRecording();
@@ -108,9 +116,20 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
     } catch {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       isRecordingRef.current = false;
+      pendingStopRef.current = false;
       setRecordState('idle');
     }
   }, [stopRecording]);
+
+  const handlePressOut = useCallback(() => {
+    if (recordState !== 'recording' && !isRecordingRef.current) return;
+    // If startRecording's await hasn't resolved yet, flag for deferred stop
+    if (isRecordingRef.current && !maxTimerRef.current) {
+      pendingStopRef.current = true;
+      return;
+    }
+    stopRecording();
+  }, [recordState, stopRecording]);
 
   const handlePlayback = useCallback(async () => {
     if (!audioUri) return;
@@ -144,34 +163,9 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
     return `0:${s.toString().padStart(2, '0')}`;
   };
 
-  // Three-Pressable design: idle and recording are separate Pressables.
-  // When idle → recording, the idle Pressable unmounts — killing the gesture.
-  // onPressOut never fires during the async startup. The 3s max timer handles stopping.
-  if (recordState === 'idle') {
-    return (
-      <View style={styles.container}>
-        <View style={styles.buttonArea}>
-          <View style={[styles.buttonOuter, { backgroundColor: colors.primary }]}>
-            <Pressable
-              onPressIn={startRecording}
-              style={styles.button}
-              accessibilityLabel="Hold to record"
-              accessibilityRole="button"
-            >
-              <Icon name="mic" size={30} color={colors.textOnPrimary} />
-            </Pressable>
-          </View>
-          <View style={styles.rightInfo}>
-            <Typography variant="caption" color={colors.textLight}>
-              Hold to record{'\n'}(max {MAX_RECORD_SECONDS}s)
-            </Typography>
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  if (recordState === 'recording') {
+  // Single Pressable for idle + recording states so finger-up always fires onPressOut
+  if (recordState !== 'has-recording') {
+    const isRecording = recordState === 'recording';
     return (
       <View style={styles.container}>
         <View style={styles.buttonArea}>
@@ -179,24 +173,35 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
             style={[
               styles.buttonOuter,
               {
-                backgroundColor: colors.error,
-                transform: [{ scale: pulseAnim }],
+                backgroundColor: isRecording ? colors.error : colors.primary,
+                transform: [{ scale: isRecording ? pulseAnim : 1 }],
               },
             ]}
           >
             <Pressable
-              onPressIn={stopRecording}
+              onPressIn={isRecording ? undefined : startRecording}
+              onPressOut={handlePressOut}
               style={styles.button}
-              accessibilityLabel="Tap to stop recording"
+              accessibilityLabel={isRecording ? 'Release to stop recording' : 'Hold to record'}
               accessibilityRole="button"
             >
-              <Icon name="stop" size={28} color={colors.textOnPrimary} />
+              <Icon
+                name={isRecording ? 'stop' : 'mic'}
+                size={isRecording ? 28 : 30}
+                color={colors.textOnPrimary}
+              />
             </Pressable>
           </Animated.View>
           <View style={styles.rightInfo}>
-            <Typography variant="bodyBold" color={colors.error}>
-              {formatDuration(recordingDuration)}
-            </Typography>
+            {isRecording ? (
+              <Typography variant="bodyBold" color={colors.error}>
+                {formatDuration(recordingDuration)}
+              </Typography>
+            ) : (
+              <Typography variant="caption" color={colors.textLight}>
+                Hold to record{'\n'}(max {MAX_RECORD_SECONDS}s)
+              </Typography>
+            )}
           </View>
         </View>
       </View>

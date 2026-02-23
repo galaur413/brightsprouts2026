@@ -1,7 +1,7 @@
-import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
-import type { AudioPlayer } from 'expo-audio';
+import { Audio } from 'expo-av';
+import type { AVPlaybackStatus } from 'expo-av';
 
-let currentPlayer: AudioPlayer | null = null;
+let currentSound: Audio.Sound | null = null;
 let playing = false;
 
 export const playSound = async (
@@ -11,38 +11,38 @@ export const playSound = async (
   // Stop and remove any currently playing sound
   await stopSound();
 
-  await setAudioModeAsync({
-    allowsRecording: false,
-    playsInSilentMode: true,
+  await Audio.setAudioModeAsync({
+    allowsRecordingIOS: false,
+    playsInSilentModeIOS: true,
   });
 
   const audioSource = typeof source === 'number' ? source : { uri: source };
-  const player = createAudioPlayer(audioSource);
+  const { sound } = await Audio.Sound.createAsync(audioSource);
 
-  player.addListener('playbackStatusUpdate', (status) => {
-    if (status.didJustFinish) {
+  sound.setOnPlaybackStatusUpdate((status: AVPlaybackStatus) => {
+    if (status.isLoaded && status.didJustFinish) {
       playing = false;
-      player.remove();
-      if (currentPlayer === player) {
-        currentPlayer = null;
+      sound.unloadAsync().catch(() => {});
+      if (currentSound === sound) {
+        currentSound = null;
       }
       onFinish?.();
     }
   });
 
-  currentPlayer = player;
+  currentSound = sound;
   playing = true;
-  player.play();
+  await sound.playAsync();
 };
 
 export const stopSound = async (): Promise<void> => {
-  if (currentPlayer) {
+  if (currentSound) {
     try {
-      currentPlayer.remove();
+      await currentSound.unloadAsync();
     } catch {
-      // Ignore errors when removing
+      // Ignore errors when unloading
     }
-    currentPlayer = null;
+    currentSound = null;
     playing = false;
   }
 };
