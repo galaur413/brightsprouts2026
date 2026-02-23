@@ -1,0 +1,33 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "00d49c1a1f74",
+  "session_id": "544b2fb3-8ca1-4836-9c30-0c0454e98277",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-23T19:54:26.861197Z",
+  "branch": "master",
+  "checkpoints_count": 0,
+  "files_touched": [
+    "src/components/game/AudioRecordButton.tsx",
+    "src/services/media/audioPlayer.ts"
+  ],
+  "agent": "Claude Code",
+  "checkpoint_transcript_start": 68,
+  "transcript_lines_at_start": 68,
+  "token_usage": {
+    "input_tokens": 15,
+    "cache_creation_tokens": 7204,
+    "cache_read_tokens": 338674,
+    "output_tokens": 58,
+    "api_call_count": 6
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-23T19:54:26.702547Z",
+    "agent_lines": 0,
+    "human_added": 4,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 4,
+    "agent_percentage": 0
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/544b2fb3-8ca1-4836-9c30-0c0454e98277.jsonl"
+}
