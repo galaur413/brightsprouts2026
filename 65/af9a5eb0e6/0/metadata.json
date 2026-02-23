@@ -1,0 +1,33 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "65af9a5eb0e6",
+  "session_id": "8d8e6219-a0e2-4410-8386-54d70de59d02",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-23T06:34:57.540477Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".env.schema",
+    "assets/images/background.png",
+    "src/App.tsx",
+    "src/hooks/useAuthGuard.ts"
+  ],
+  "agent": "Claude Code",
+  "token_usage": {
+    "input_tokens": 45,
+    "cache_creation_tokens": 120631,
+    "cache_read_tokens": 1920201,
+    "output_tokens": 967,
+    "api_call_count": 33
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-23T06:34:57.068506Z",
+    "agent_lines": 29,
+    "human_added": 392,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 421,
+    "agent_percentage": 6.88836104513064
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/8d8e6219-a0e2-4410-8386-54d70de59d02.jsonl"
+}

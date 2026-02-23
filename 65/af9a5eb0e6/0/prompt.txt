@@ -1,0 +1,56 @@
+Implement the following plan:
+
+# Fix Missing Login Experience — Implementation
+
+## Context
+App skips auth on TestFlight because `isFirebaseConfigured` was false (no env vars in EAS build). User has completed Step 1 (EAS Secrets). Remaining: code changes.
+
+## Step 1: EAS Secrets — DONE (user completed)
+
+## Step 2: Add GoogleSignin.configure() in App.tsx
+**File:** `src/App.tsx`
+- Import `GoogleSignin` from `@react-native-google-signin/google-signin`
+- Call `GoogleSignin.configure({ webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '' })` in the existing initialization useEffect
+
+## Step 3: Fix useAuthGuard.ts — remove Firebase bypass
+**File:** `src/hooks/useAuthGuard.ts`
+- Change line 14 from `if (!isFirebaseConfigured || isAuthenticated)` to `if (isAuthenticated)`
+- Remove the `isFirebaseConfigured` import (no longer needed)
+- This ensures unauthenticated users always see the Auth screen
+
+## Step 4: Track Google service files in git
+- `git add GoogleService-Info.plist google-services.json`
+- These contain non-secret project identifiers, safe to commit per Firebase docs
+
+## Step 5: Commit + push
+
+## Verification
+- EAS build + TestFlight: app shows SignUp screen instead of MainScreen
+- Email sign-up/login works
+- Google/Apple sign-in buttons are functional
+- Returning users (already authed) go straight to Main
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+Do I need to update EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?
+
+---
+
+I have almost reached my max of expo builds, how do I work around that?
+
+---
+
+I have a new idea to reduce some barriers for people starting their experience with BrightSprouts. I would like to move account creation until after or during they upgrade their plan. That way we remove one step from onboarding, their one custom game gets saved to their device and we remove complexity until they start paying for a plan. What are your thoughts on this? Push me and ask me questions.
+
+---
+
+1. For one, I lke it to be a sign-up + payment in a signle screen 2. no game progression 3. yes migrate device only data to firebase 4. yes 5. I don't know what age gate we have right now other then accessing the parent only screens which should remain 6. yes
+
+---
+
+[Request interrupted by user for tool use]

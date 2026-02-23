@@ -1,0 +1,29 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "65af9a5eb0e6",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".env.schema",
+    "assets/images/background.png",
+    "src/App.tsx",
+    "src/hooks/useAuthGuard.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/65/af9a5eb0e6/0/metadata.json",
+      "transcript": "/65/af9a5eb0e6/0/full.jsonl",
+      "context": "/65/af9a5eb0e6/0/context.md",
+      "content_hash": "/65/af9a5eb0e6/0/content_hash.txt",
+      "prompt": "/65/af9a5eb0e6/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 45,
+    "cache_creation_tokens": 120631,
+    "cache_read_tokens": 1920201,
+    "output_tokens": 967,
+    "api_call_count": 33
+  }
+}
