@@ -1,0 +1,58 @@
+Implement the following plan:
+
+# Fix: Audio recording button immediately resets to idle
+
+## Context
+The hold-to-record microphone button shows "0:00" for a split second then resets to idle without recording. This broke when commit `ebe7454` ("Improve recording UX: instant feedback") changed `startRecording` to update UI **before** awaiting `audioRecorder.startRecording()`. The optimistic `setRecordState('recording')` causes a re-render that **unmounts the idle Pressable** and **mounts a new recording Pressable** — the unmounting Pressable fires `onPressOut` → `stopRecording()` before the recorder is ready.
+
+## Root Cause
+Two issues working together:
+
+1. **Conditional Pressable rendering** (`AudioRecordButton.tsx:173-199`) — idle/recording/has-recording each render a **different Pressable element**. When state changes during an active press, the pressed Pressable unmounts and fires `onPressOut`.
+
+2. **Optimistic UI update** (`AudioRecordButton.tsx:101-102`) — `setRecordState('recording')` fires before `await audioRecorder.startRecording()`, triggering the re-render mid-press.
+
+## Fix
+
+### `src/components/game/AudioRecordButton.tsx`
+Replace the three conditional Pressables with a **single Pressable** that stays mounted across all states. Change only the icon and press handlers based on state:
+
+```tsx
+<Pressable
+  onPressIn={recordState === 'idle' ? startRecording : undefined}
+  onPressOut={recordState === 'recording' || recordState === 'idle' ? stopRecording : undefined}
+  onPress={recordState === 'has-recording' ? handlePlayback : undefined}
+  style={styles.button}
+  accessibilityLabel={...}
+  accessibilityRole="button"
+>
+  <Icon name={getIconName()} size={recordState === 'idle' ? 30 : 28} color={colors.textOnPrimary} />
+</Pressable>
+```
+
+This keeps the Pressable mounted during state transitions, so `onPressOut` fires correctly from the same element when the user lifts their finger.
+
+### `src/services/media/audioRecorder.ts`
+Revert the `recorderReadyPromise` mechanism added in commit `9195ac9` — it's no longer needed since the single-Pressable approach eliminates the race condition. Keep the code simple:
+- Remove `recorderReadyPromise` variable
+- Remove the promise creation in `startRecording`
+- Remove the await in `stopRecording`
+
+## Files to modify
+1. `src/components/game/AudioRecordButton.tsx` — single Pressable instead of three conditional ones
+2. `src/services/media/audioRecorder.ts` — revert recorderReadyPromise (simplify back)
+
+## Verification
+1. `npx tsc --noEmit` — zero errors
+2. Test in app: tap and hold mic button → should show recording UI, timer counting → release → should show playback button with re-record option
+3. Test quick tap: brief press should still produce a short recording
+4. Test auto-stop: hold for 3+ seconds, should auto-stop at MAX_RECORD_SECONDS
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+push this change so i can test
