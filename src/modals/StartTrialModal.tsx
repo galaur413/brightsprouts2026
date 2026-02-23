@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, Switch, Alert, ActionSheetIOS } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Switch, Alert, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { ColoredTitle } from '../components/ui/ColoredTitle';
@@ -168,51 +168,6 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     }
   };
 
-  // Sign-in only (no purchase) — "Already have an account?"
-  const handleSignInOnly = async (provider: 'apple' | 'google') => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const localGames = [...useGameStore.getState().customGames];
-
-    setActiveProvider(provider);
-    setIsPurchasing(true);
-    try {
-      if (provider === 'apple') {
-        await storeSignInWithApple();
-      } else {
-        await storeSignInWithGoogle();
-      }
-
-      const userId = useAuthStore.getState().user?.uid;
-      if (userId && localGames.length > 0) {
-        await migrateDeviceGames(userId, localGames);
-      }
-
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      navigation.goBack();
-    } catch (e: unknown) {
-      if (e instanceof Error) {
-        Alert.alert('Sign In Failed', e.message);
-      }
-    } finally {
-      setActiveProvider(null);
-      setIsPurchasing(false);
-    }
-  };
-
-  const handleAlreadyHaveAccount = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        options: ['Sign in with Apple', 'Sign in with Google', 'Cancel'],
-        cancelButtonIndex: 2,
-      },
-      (buttonIndex) => {
-        if (buttonIndex === 0) handleSignInOnly('apple');
-        if (buttonIndex === 1) handleSignInOnly('google');
-      },
-    );
-  };
-
   const isBusy = isPurchasing || isRestoring;
 
   return (
@@ -357,49 +312,49 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
           </Pressable>
         ) : (
           <View style={styles.authButtonsContainer}>
-            {/* Apple Sign In */}
-            <Pressable
-              onPress={() => handleContinueWithProvider('apple')}
-              disabled={isBusy}
-              style={({ pressed }) => [
-                styles.appleButton,
-                isBusy && styles.continueButtonDisabled,
-                pressed && !isBusy && styles.continueButtonPressed,
-              ]}
-              accessibilityLabel="Continue with Apple"
-              accessibilityRole="button"
-            >
-              {activeProvider === 'apple' ? (
-                <LoadingSpinner size="sm" color="#FFFFFF" />
-              ) : (
-                <View style={styles.providerButtonContent}>
-                  <Text style={styles.appleLogo}>{'\uF8FF'}</Text>
-                  <Text style={styles.appleButtonText}>CONTINUE WITH APPLE</Text>
-                </View>
-              )}
-            </Pressable>
-
-            {/* Google Sign In */}
-            <Pressable
-              onPress={() => handleContinueWithProvider('google')}
-              disabled={isBusy}
-              style={({ pressed }) => [
-                styles.googleButton,
-                isBusy && styles.continueButtonDisabled,
-                pressed && !isBusy && styles.continueButtonPressed,
-              ]}
-              accessibilityLabel="Continue with Google"
-              accessibilityRole="button"
-            >
-              {activeProvider === 'google' ? (
-                <LoadingSpinner size="sm" color="#000000" />
-              ) : (
-                <View style={styles.providerButtonContent}>
-                  <Text style={styles.googleG}>G</Text>
-                  <Text style={styles.googleButtonText}>CONTINUE WITH GOOGLE</Text>
-                </View>
-              )}
-            </Pressable>
+            {Platform.OS === 'ios' ? (
+              <Pressable
+                onPress={() => handleContinueWithProvider('apple')}
+                disabled={isBusy}
+                style={({ pressed }) => [
+                  styles.appleButton,
+                  isBusy && styles.continueButtonDisabled,
+                  pressed && !isBusy && styles.continueButtonPressed,
+                ]}
+                accessibilityLabel="Continue with Apple"
+                accessibilityRole="button"
+              >
+                {activeProvider === 'apple' ? (
+                  <LoadingSpinner size="sm" color="#FFFFFF" />
+                ) : (
+                  <View style={styles.providerButtonContent}>
+                    <Text style={styles.appleLogo}>{'\uF8FF'}</Text>
+                    <Text style={styles.appleButtonText}>CONTINUE WITH APPLE</Text>
+                  </View>
+                )}
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={() => handleContinueWithProvider('google')}
+                disabled={isBusy}
+                style={({ pressed }) => [
+                  styles.googleButton,
+                  isBusy && styles.continueButtonDisabled,
+                  pressed && !isBusy && styles.continueButtonPressed,
+                ]}
+                accessibilityLabel="Continue with Google"
+                accessibilityRole="button"
+              >
+                {activeProvider === 'google' ? (
+                  <LoadingSpinner size="sm" color="#000000" />
+                ) : (
+                  <View style={styles.providerButtonContent}>
+                    <Text style={styles.googleG}>G</Text>
+                    <Text style={styles.googleButtonText}>CONTINUE WITH GOOGLE</Text>
+                  </View>
+                )}
+              </Pressable>
+            )}
           </View>
         )}
 
@@ -416,20 +371,6 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
           </Text>
         </Pressable>
 
-        {/* Already have an account? (only when not authenticated) */}
-        {!isAuthenticated && (
-          <Pressable
-            onPress={handleAlreadyHaveAccount}
-            disabled={isBusy}
-            accessibilityLabel="Already have an account? Sign in"
-            accessibilityRole="link"
-            style={styles.alreadyAccountContainer}
-          >
-            <Text style={styles.alreadyAccountText}>
-              ALREADY HAVE AN ACCOUNT?
-            </Text>
-          </Pressable>
-        )}
       </View>
     </ScreenContainer>
   );
@@ -652,17 +593,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: fontSizes.sm,
     color: colors.textSecondary,
-    textDecorationLine: 'underline',
-  },
-  // Already have account
-  alreadyAccountContainer: {
-    alignItems: 'center',
-    paddingVertical: spacing.sm,
-  },
-  alreadyAccountText: {
-    fontFamily: fontFamilies.regular,
-    fontSize: fontSizes.sm,
-    color: '#8ECFC0',
     textDecorationLine: 'underline',
   },
 });
