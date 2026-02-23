@@ -3,7 +3,7 @@
   "checkpoint_id": "0f5106f7389f",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 1,
+  "checkpoints_count": 0,
   "files_touched": [
     "src/config/firebase-auth-rn.d.ts"
   ],
@@ -17,10 +17,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 100,
-    "cache_creation_tokens": 87487,
-    "cache_read_tokens": 2179074,
-    "output_tokens": 4118,
-    "api_call_count": 37
+    "input_tokens": 16,
+    "cache_creation_tokens": 15629,
+    "cache_read_tokens": 663691,
+    "output_tokens": 1279,
+    "api_call_count": 7
   }
 }
