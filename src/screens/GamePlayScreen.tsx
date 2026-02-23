@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
-import { setAudioModeAsync } from 'expo-audio';
+import { Audio } from 'expo-av';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Typography } from '../components/ui/Typography';
 import { Icon } from '../components/ui/Icon';
@@ -107,9 +107,9 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
   useEffect(() => {
     mountedRef.current = true;
     // Reset audio mode to playback (recording screen may have left it in record mode)
-    setAudioModeAsync({
-      allowsRecording: false,
-      playsInSilentMode: true,
+    Audio.setAudioModeAsync({
+      allowsRecordingIOS: false,
+      playsInSilentModeIOS: true,
     }).catch(() => {});
     initializeGame();
     return () => {
