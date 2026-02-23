@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, ActionSheetIOS } from 'react-native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
@@ -8,8 +8,10 @@ import { colors, spacing } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import { useAuthStore } from '../stores/authStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
+import { useGameStore } from '../stores/gameStore';
 import * as syncService from '../services/firebase/syncService';
 import * as authService from '../services/auth/authService';
+import { migrateDeviceGames } from '../utils/migrateDeviceGames';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type {
@@ -28,6 +30,9 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const signOut = useAuthStore((s) => s.signOut);
   const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const storeSignInWithApple = useAuthStore((s) => s.signInWithApple);
+  const storeSignInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
   const subscriptionStatus = useUserProfileStore(
     (s) => s.subscriptionStatus,
   );
@@ -60,13 +65,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
       setIsProcessing(true);
       await signOut();
       resetProfile();
-      const parent = navigation.getParent();
-      if (parent) {
-        parent.reset({
-          index: 0,
-          routes: [{ name: 'Auth', params: { screen: 'SignUp' } }],
-        });
-      }
+      navigation.popToTop();
     } catch {
       Alert.alert('Error', 'Failed to sign out. Please try again.');
     } finally {
@@ -109,13 +108,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
       await syncService.deleteAllUserData(user.uid);
       await authService.deleteAccount();
       resetProfile();
-      const parent = navigation.getParent();
-      if (parent) {
-        parent.reset({
-          index: 0,
-          routes: [{ name: 'Auth', params: { screen: 'SignUp' } }],
-        });
-      }
+      navigation.popToTop();
     } catch {
       Alert.alert(
         'Error',
@@ -125,6 +118,33 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
       setIsProcessing(false);
     }
   }, [user, resetProfile, navigation]);
+
+  const handleSignIn = async (provider: 'apple' | 'google') => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    const localGames = [...useGameStore.getState().customGames];
+
+    setIsProcessing(true);
+    try {
+      if (provider === 'apple') {
+        await storeSignInWithApple();
+      } else {
+        await storeSignInWithGoogle();
+      }
+
+      const userId = useAuthStore.getState().user?.uid;
+      if (userId && localGames.length > 0) {
+        await migrateDeviceGames(userId, localGames);
+      }
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (e: unknown) {
+      if (e instanceof Error) {
+        Alert.alert('Sign In Failed', e.message);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   const languageLabel =
     selectedLanguage === 'en'
@@ -163,8 +183,10 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
 
         {/* Subscription status card */}
         <View style={styles.subscriptionCard}>
-          {displayName ? (
+          {isAuthenticated && displayName ? (
             <Text style={styles.displayName}>{displayName}</Text>
+          ) : !isAuthenticated ? (
+            <Text style={styles.guestLabel}>Guest</Text>
           ) : null}
           <View style={styles.planRow}>
             <Text style={styles.planLabel}>Plan</Text>
@@ -251,7 +273,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
         <View style={styles.accountSection}>
           {isProcessing ? (
             <LoadingSpinner size="sm" color={colors.textLight} />
-          ) : (
+          ) : isAuthenticated ? (
             <>
               <Pressable
                 onPress={() => {
@@ -282,6 +304,40 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
                 <Text style={styles.deleteText}>Delete Account</Text>
               </Pressable>
             </>
+          ) : (
+            <View style={styles.signInContainer}>
+              {/* Apple Sign In */}
+              <Pressable
+                onPress={() => handleSignIn('apple')}
+                style={({ pressed }) => [
+                  styles.appleButton,
+                  pressed && styles.buttonPressed,
+                ]}
+                accessibilityLabel="Sign in with Apple"
+                accessibilityRole="button"
+              >
+                <View style={styles.providerButtonContent}>
+                  <Text style={styles.appleLogo}>{'\uF8FF'}</Text>
+                  <Text style={styles.appleButtonText}>SIGN IN WITH APPLE</Text>
+                </View>
+              </Pressable>
+
+              {/* Google Sign In */}
+              <Pressable
+                onPress={() => handleSignIn('google')}
+                style={({ pressed }) => [
+                  styles.googleButton,
+                  pressed && styles.buttonPressed,
+                ]}
+                accessibilityLabel="Sign in with Google"
+                accessibilityRole="button"
+              >
+                <View style={styles.providerButtonContent}>
+                  <Text style={styles.googleG}>G</Text>
+                  <Text style={styles.googleButtonText}>SIGN IN WITH GOOGLE</Text>
+                </View>
+              </Pressable>
+            </View>
           )}
         </View>
       </View>
@@ -326,6 +382,12 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.title,
     fontSize: 20,
     color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  guestLabel: {
+    fontFamily: fontFamilies.title,
+    fontSize: 20,
+    color: colors.textSecondary,
     marginBottom: spacing.sm,
   },
   planRow: {
@@ -440,6 +502,53 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: 14,
     color: colors.textLight,
+  },
+  // Sign-in buttons (not authenticated)
+  signInContainer: {
+    width: '100%',
+    gap: spacing.sm,
+  },
+  providerButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  appleButton: {
+    backgroundColor: '#000000',
+    borderRadius: 16,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  appleLogo: {
+    fontSize: 20,
+    color: '#FFFFFF',
+  },
+  appleButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 16,
+    color: '#FFFFFF',
+  },
+  googleButton: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#E0D8C8',
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  googleG: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#4285F4',
+  },
+  googleButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  buttonPressed: {
+    opacity: 0.8,
   },
   backButton: {
     position: 'absolute',

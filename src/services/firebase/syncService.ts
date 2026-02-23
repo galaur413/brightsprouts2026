@@ -176,7 +176,9 @@ export const subscribeToChanges = (
     userId,
     (games) => {
       const store = useGameStore.getState();
-      store.syncFromFirestore(games);
+      if (games.length > 0 || store.customGames.length === 0) {
+        store.syncFromFirestore(games);
+      }
     },
   );
   unsubscribers.push(unsubGames);

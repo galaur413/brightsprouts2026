@@ -4,9 +4,7 @@ import { Image } from 'expo-image';
 import { ColoredTitle } from '../components/ui/ColoredTitle';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { colors, spacing } from '../theme';
-import { useAuth } from '../hooks/useAuth';
 import { useAuthGuard } from '../hooks/useAuthGuard';
-import { useFirestoreSync } from '../hooks/useFirestoreSync';
 import type { RootScreenProps } from '../navigation/types';
 
 const kidsIllustration = require('../../assets/images/kids_illustration.png');
@@ -14,9 +12,7 @@ const kidsIllustration = require('../../assets/images/kids_illustration.png');
 export const LoadingScreen: React.FC<RootScreenProps<'Loading'>> = ({
   navigation,
 }) => {
-  useAuth();
   useAuthGuard(navigation);
-  useFirestoreSync();
 
   return (
     <View style={styles.container} accessibilityLabel="Loading screen">

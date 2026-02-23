@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, Switch, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Switch, Alert, ActionSheetIOS } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { ColoredTitle } from '../components/ui/ColoredTitle';
@@ -9,6 +9,9 @@ import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies, fontSizes } from '../theme/typography';
 import * as revenueCatService from '../services/subscription/revenueCatService';
 import { useUserProfileStore } from '../stores/userProfileStore';
+import { useAuthStore } from '../stores/authStore';
+import { useGameStore } from '../stores/gameStore';
+import { migrateDeviceGames } from '../utils/migrateDeviceGames';
 import type { RootScreenProps } from '../navigation/types';
 import type { PlanId } from '../types/subscription';
 import type { PurchasesPackage } from 'react-native-purchases';
@@ -42,6 +45,11 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   const [monthlyPackage, setMonthlyPackage] = useState<PurchasesPackage | null>(null);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
+  const [activeProvider, setActiveProvider] = useState<'apple' | 'google' | null>(null);
+
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const storeSignInWithApple = useAuthStore((s) => s.signInWithApple);
+  const storeSignInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
 
   useEffect(() => {
     const fetchOfferings = async () => {
@@ -69,6 +77,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     setTrialEnabled(value);
   };
 
+  // Purchase-only handler (already authenticated)
   const handleContinue = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const pkg = selectedPlan === 'annual' ? annualPackage : monthlyPackage;
@@ -113,6 +122,98 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
       setIsRestoring(false);
     }
   };
+
+  // Auth + purchase combined (not yet authenticated)
+  const handleContinueWithProvider = async (provider: 'apple' | 'google') => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const localGames = [...useGameStore.getState().customGames];
+
+    setActiveProvider(provider);
+    setIsPurchasing(true);
+    try {
+      if (provider === 'apple') {
+        await storeSignInWithApple();
+      } else {
+        await storeSignInWithGoogle();
+      }
+
+      const userId = useAuthStore.getState().user?.uid;
+      if (userId && localGames.length > 0) {
+        await migrateDeviceGames(userId, localGames);
+      }
+
+      // Proceed with purchase
+      const pkg = selectedPlan === 'annual' ? annualPackage : monthlyPackage;
+      if (!pkg) {
+        Alert.alert('Not Available', 'Subscription packages are loading. Please try again.');
+        return;
+      }
+
+      const info = await revenueCatService.purchasePackage(pkg);
+      if (revenueCatService.isPremium(info)) {
+        useUserProfileStore.getState().setSubscriptionStatus('premium');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        navigation.goBack();
+      }
+    } catch (e: unknown) {
+      const isCancelled =
+        e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: boolean }).userCancelled;
+      if (!isCancelled) {
+        const msg = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
+        Alert.alert('Error', msg);
+      }
+    } finally {
+      setActiveProvider(null);
+      setIsPurchasing(false);
+    }
+  };
+
+  // Sign-in only (no purchase) — "Already have an account?"
+  const handleSignInOnly = async (provider: 'apple' | 'google') => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const localGames = [...useGameStore.getState().customGames];
+
+    setActiveProvider(provider);
+    setIsPurchasing(true);
+    try {
+      if (provider === 'apple') {
+        await storeSignInWithApple();
+      } else {
+        await storeSignInWithGoogle();
+      }
+
+      const userId = useAuthStore.getState().user?.uid;
+      if (userId && localGames.length > 0) {
+        await migrateDeviceGames(userId, localGames);
+      }
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      navigation.goBack();
+    } catch (e: unknown) {
+      if (e instanceof Error) {
+        Alert.alert('Sign In Failed', e.message);
+      }
+    } finally {
+      setActiveProvider(null);
+      setIsPurchasing(false);
+    }
+  };
+
+  const handleAlreadyHaveAccount = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        options: ['Sign in with Apple', 'Sign in with Google', 'Cancel'],
+        cancelButtonIndex: 2,
+      },
+      (buttonIndex) => {
+        if (buttonIndex === 0) handleSignInOnly('apple');
+        if (buttonIndex === 1) handleSignInOnly('google');
+      },
+    );
+  };
+
+  const isBusy = isPurchasing || isRestoring;
 
   return (
     <ScreenContainer testID="unlock-premium-modal" scrollable>
@@ -235,29 +336,77 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
           NO CHARGES YET. CANCEL ANYTIME.
         </Text>
 
-        {/* Continue button */}
-        <Pressable
-          onPress={handleContinue}
-          disabled={isPurchasing || isRestoring}
-          style={({ pressed }) => [
-            styles.continueButton,
-            (isPurchasing || isRestoring) && styles.continueButtonDisabled,
-            pressed && !(isPurchasing || isRestoring) && styles.continueButtonPressed,
-          ]}
-          accessibilityLabel="Continue"
-          accessibilityRole="button"
-        >
-          {isPurchasing ? (
-            <LoadingSpinner size="sm" color="#FFFFFF" />
-          ) : (
-            <Text style={styles.continueText}>CONTINUE</Text>
-          )}
-        </Pressable>
+        {/* Auth-aware action buttons */}
+        {isAuthenticated ? (
+          <Pressable
+            onPress={handleContinue}
+            disabled={isBusy}
+            style={({ pressed }) => [
+              styles.continueButton,
+              isBusy && styles.continueButtonDisabled,
+              pressed && !isBusy && styles.continueButtonPressed,
+            ]}
+            accessibilityLabel="Continue"
+            accessibilityRole="button"
+          >
+            {isPurchasing ? (
+              <LoadingSpinner size="sm" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.continueText}>CONTINUE</Text>
+            )}
+          </Pressable>
+        ) : (
+          <View style={styles.authButtonsContainer}>
+            {/* Apple Sign In */}
+            <Pressable
+              onPress={() => handleContinueWithProvider('apple')}
+              disabled={isBusy}
+              style={({ pressed }) => [
+                styles.appleButton,
+                isBusy && styles.continueButtonDisabled,
+                pressed && !isBusy && styles.continueButtonPressed,
+              ]}
+              accessibilityLabel="Continue with Apple"
+              accessibilityRole="button"
+            >
+              {activeProvider === 'apple' ? (
+                <LoadingSpinner size="sm" color="#FFFFFF" />
+              ) : (
+                <View style={styles.providerButtonContent}>
+                  <Text style={styles.appleLogo}>{'\uF8FF'}</Text>
+                  <Text style={styles.appleButtonText}>CONTINUE WITH APPLE</Text>
+                </View>
+              )}
+            </Pressable>
+
+            {/* Google Sign In */}
+            <Pressable
+              onPress={() => handleContinueWithProvider('google')}
+              disabled={isBusy}
+              style={({ pressed }) => [
+                styles.googleButton,
+                isBusy && styles.continueButtonDisabled,
+                pressed && !isBusy && styles.continueButtonPressed,
+              ]}
+              accessibilityLabel="Continue with Google"
+              accessibilityRole="button"
+            >
+              {activeProvider === 'google' ? (
+                <LoadingSpinner size="sm" color="#000000" />
+              ) : (
+                <View style={styles.providerButtonContent}>
+                  <Text style={styles.googleG}>G</Text>
+                  <Text style={styles.googleButtonText}>CONTINUE WITH GOOGLE</Text>
+                </View>
+              )}
+            </Pressable>
+          </View>
+        )}
 
         {/* Restore purchase */}
         <Pressable
           onPress={handleRestore}
-          disabled={isPurchasing || isRestoring}
+          disabled={isBusy}
           accessibilityLabel="Restore purchase"
           accessibilityRole="link"
           style={styles.restoreContainer}
@@ -266,6 +415,21 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
             {isRestoring ? 'RESTORING...' : 'RESTORE PURCHASE'}
           </Text>
         </Pressable>
+
+        {/* Already have an account? (only when not authenticated) */}
+        {!isAuthenticated && (
+          <Pressable
+            onPress={handleAlreadyHaveAccount}
+            disabled={isBusy}
+            accessibilityLabel="Already have an account? Sign in"
+            accessibilityRole="link"
+            style={styles.alreadyAccountContainer}
+          >
+            <Text style={styles.alreadyAccountText}>
+              ALREADY HAVE AN ACCOUNT?
+            </Text>
+          </Pressable>
+        )}
       </View>
     </ScreenContainer>
   );
@@ -416,7 +580,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: spacing.lg,
   },
-  // Continue button
+  // Continue button (authenticated)
   continueButton: {
     backgroundColor: '#8ECFC0',
     borderRadius: borderRadius.xl,
@@ -435,6 +599,50 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.xl,
     color: '#FFFFFF',
   },
+  // Auth buttons (not authenticated)
+  authButtonsContainer: {
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  providerButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  appleButton: {
+    backgroundColor: '#000000',
+    borderRadius: borderRadius.xl,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  appleLogo: {
+    fontSize: 20,
+    color: '#FFFFFF',
+  },
+  appleButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: fontSizes.lg,
+    color: '#FFFFFF',
+  },
+  googleButton: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: borderRadius.xl,
+    borderWidth: 1.5,
+    borderColor: '#E0D8C8',
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  googleG: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#4285F4',
+  },
+  googleButtonText: {
+    fontFamily: fontFamilies.title,
+    fontSize: fontSizes.lg,
+    color: colors.textPrimary,
+  },
   // Restore
   restoreContainer: {
     alignItems: 'center',
@@ -444,6 +652,17 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: fontSizes.sm,
     color: colors.textSecondary,
+    textDecorationLine: 'underline',
+  },
+  // Already have account
+  alreadyAccountContainer: {
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+  },
+  alreadyAccountText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: fontSizes.sm,
+    color: '#8ECFC0',
     textDecorationLine: 'underline',
   },
 });

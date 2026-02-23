@@ -11,6 +11,8 @@ import * as revenueCatService from './services/subscription/revenueCatService';
 import * as pushService from './services/notifications/pushService';
 import { useAuthStore } from './stores/authStore';
 import { useUserProfileStore } from './stores/userProfileStore';
+import { useAuth } from './hooks/useAuth';
+import { useFirestoreSync } from './hooks/useFirestoreSync';
 
 const MIN_SPLASH_MS = 2000;
 
@@ -26,6 +28,9 @@ export default function App() {
     'SuperbusyActivity-Text': require('../assets/fonts/Superbusy Activity Text.ttf'),
   });
   const [minTimePassed, setMinTimePassed] = useState(false);
+
+  useAuth();
+  useFirestoreSync();
 
   useEffect(() => {
     const timer = setTimeout(() => setMinTimePassed(true), MIN_SPLASH_MS);
