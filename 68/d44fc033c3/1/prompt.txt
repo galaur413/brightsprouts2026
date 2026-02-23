@@ -1,0 +1,71 @@
+Implement the following plan:
+
+# Fix Audio Recording: Revert to expo-av (proven working)
+
+## Context
+
+Audio recording has been broken for 4+ fix attempts. The symptom: press mic → flashes to 0:00 → immediately resets to idle (while still holding). Every "fix" has added complexity (refs, guards, timing workarounds) but none solved the actual problem.
+
+**Root cause**: The Phase 8 migration replaced `expo-av` (working) with `expo-audio` for recording. The expo-audio recorder API uses a 3-step init (`new AudioRecorder` → `prepareToRecordAsync` → `record()`) that is **throwing** during the await. The catch block in AudioRecordButton silently swallows the error and resets to idle — producing the "flash and reset" symptom.
+
+The original code at commit `ebe7454` worked reliably with expo-av's single-call `Audio.Recording.createAsync()`.
+
+**Strategy**: Revert the recorder service back to expo-av. Keep the persistent storage enhancement and the playback improvements added since.
+
+## Changes (3 files)
+
+### 1. `package.json` — re-add expo-av
+
+Add `expo-av` (use `npx expo install expo-av` to get the SDK 54-compatible version). expo-audio stays for the player (playback works fine).
+
+### 2. `src/services/media/audioRecorder.ts` — revert to expo-av API
+
+Replace the expo-audio recorder with the proven expo-av pattern:
+
+```ts
+import { Audio } from 'expo-av';
+```
+
+Key differences from current code:
+- **One call to start**: `Audio.Recording.createAsync(options)` — creates, prepares, and starts in a single awaited call (vs current 3-step process that's throwing)
+- **One call to stop**: `recording.stopAndUnloadAsync()` (vs `recorder.stop()`)
+- **URI retrieval**: `recording.getURI()` (vs `recorder.uri` property)
+- **Duration**: `recording.getStatusAsync()` after stop (vs `recorder.getStatus()` before stop)
+
+**Keep from current version**: `copyToPermanentStorage()`, `ensureRecordingsDir()`, `RECORDINGS_DIR` constant, and the copy-to-Documents pattern for persistence across app restarts.
+
+### 3. `src/components/game/AudioRecordButton.tsx` — simplify back to working design
+
+**Remove**: `recorderReadyRef`, `pendingStopRef` — these were workarounds for expo-audio's multi-step init. Not needed with expo-av's atomic `createAsync`.
+
+**Restore three-Pressable design** from `ebe7454`: when state changes from `idle` → `recording`, the idle Pressable unmounts and the recording Pressable mounts. This **kills the touch gesture by design** — `onPressOut` never fires during the async startup window. The 3-second max timer handles stopping. This is the design that worked in every TestFlight build before the migration.
+
+**Keep from current version**: playback `onFinish` callback, "PLAYING..." label, re-record button styling, permission pre-warm.
+
+Ref summary after fix: just `isRecordingRef` (one ref, not three).
+
+## What NOT to change
+
+- `src/services/media/audioPlayer.ts` — stays on expo-audio (playback works)
+- `app.json` — expo-audio plugin stays (mic permission config)
+- No changes to `AddImageVoiceCueScreen.tsx` or any parent component
+
+## Verification
+
+1. `npx expo install expo-av` — installs compatible version
+2. `npx tsc --noEmit` — zero errors
+3. Test on device:
+   - Hold mic → instant red pulse + timer counts → release → playback button appears
+   - Hold mic for 3+ seconds → auto-stops → playback button
+   - Tap play → hear recording → "PLAYING..." label → returns to play icon
+   - Tap re-record → returns to mic (idle)
+4. New EAS build + TestFlight submission
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+commit and push this, and remind me how to test
