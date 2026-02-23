@@ -1,0 +1,31 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "0f5106f7389f",
+  "session_id": "35fdbd6d-b943-4480-877c-f4c0111fad6a",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-23T06:39:15.632382Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/config/firebase-auth-rn.d.ts"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "ce2e4975-16a1-4602-92b8-7dfad944ab34",
+  "token_usage": {
+    "input_tokens": 100,
+    "cache_creation_tokens": 87487,
+    "cache_read_tokens": 2179074,
+    "output_tokens": 4118,
+    "api_call_count": 37
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-23T06:39:15.45266Z",
+    "agent_lines": 7,
+    "human_added": 417,
+    "human_modified": 11,
+    "human_removed": 0,
+    "total_committed": 435,
+    "agent_percentage": 1.6091954022988506
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/35fdbd6d-b943-4480-877c-f4c0111fad6a.jsonl"
+}
