@@ -23,9 +23,21 @@ export const useAuth = () => {
       return;
     }
 
+    let resolved = false;
+    const resolve = () => {
+      if (!resolved) {
+        resolved = true;
+        setLoading(false);
+      }
+    };
+
+    // Fallback: if onAuthStateChanged never fires, unblock after 5s
+    const timeout = setTimeout(resolve, 5000);
+
     // Dynamic import to avoid triggering Firebase init when unconfigured
     import('../services/auth/authService').then(({ onAuthStateChanged }) => {
       const unsubscribe = onAuthStateChanged((firebaseUser) => {
+        clearTimeout(timeout);
         if (firebaseUser) {
           setUser({
             uid: firebaseUser.uid,
@@ -35,15 +47,18 @@ export const useAuth = () => {
         } else {
           setUser(null);
         }
-        setLoading(false);
+        resolve();
       });
 
       // Store unsubscribe for cleanup
       return unsubscribe;
     }).catch(() => {
       // Firebase failed to initialize — unblock the loading screen
-      setLoading(false);
+      clearTimeout(timeout);
+      resolve();
     });
+
+    return () => clearTimeout(timeout);
   }, [setUser, setLoading]);
 
   return {

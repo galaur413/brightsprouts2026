@@ -13,6 +13,8 @@ const PREMIUM_ENTITLEMENT = 'premium';
 
 let initialized = false;
 
+export const isInitialized = (): boolean => initialized;
+
 export const initialize = async (userId?: string): Promise<void> => {
   if (initialized) return;
 

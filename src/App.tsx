@@ -48,7 +48,17 @@ export default function App() {
 
   // Initialize RevenueCat and sync with auth state
   useEffect(() => {
-    revenueCatService.initialize();
+    let unsubRevenueCat: (() => void) | undefined;
+
+    const setup = async () => {
+      await revenueCatService.initialize();
+
+      // Only listen if RevenueCat was actually configured
+      if (revenueCatService.isInitialized()) {
+        unsubRevenueCat = useUserProfileStore.getState().startRevenueCatListener();
+      }
+    };
+    setup().catch(() => {});
 
     const unsub = useAuthStore.subscribe((state, prevState) => {
       const userId = state.user?.uid;
@@ -60,12 +70,9 @@ export default function App() {
       }
     });
 
-    // Start RevenueCat listener for subscription status changes
-    const unsubRevenueCat = useUserProfileStore.getState().startRevenueCatListener();
-
     return () => {
       unsub();
-      unsubRevenueCat();
+      unsubRevenueCat?.();
     };
   }, []);
 
