@@ -20,3 +20,7 @@ Both go through Age Verification → CreateGame, same as the existing "+" ...
 
 commit and push this and make sure changes are documented for reference and easiness to revert later on if needed
 
+### Prompt 3
+
+Sometimes when I tap and hold to record audio, I tap on the side of the icon and it quickly stops recording because my finger slightly moves off of it. Are there some good options to fix this so this doesn’t happen? What are some ideas?
+
