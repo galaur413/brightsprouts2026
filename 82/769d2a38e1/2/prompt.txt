@@ -1,0 +1,91 @@
+Implement the following plan:
+
+# Create-Game Discoverability — "Create" Ball + First-Launch Tooltip
+
+## Context
+
+Parents aren't tapping the "+" corner icon and never discover the Create Game flow. Two independently revertible features will fix this:
+- **Feature A**: A special "+" ball in the physics canvas (disappears after first custom game)
+- **Feature C**: A first-launch coach-mark tooltip pointing at the "+" corner
+
+Both go through Age Verification → CreateGame, same as the existing "+" corner.
+
+## Feature A: "Create" Ball in Physics Canvas
+
+### Changes
+
+#### 1. `src/engine/types.ts` — Extend BallConfig
+
+Add optional `isCreateBall?: boolean` field to `BallConfig`. This flag lets Ball.tsx and MainScreen distinguish the create ball from game balls without hacks.
+
+#### 2. `src/components/main-screen/Ball.tsx` — Render "+" ball variant
+
+When `config.isCreateBall` is true, render a special appearance:
+- Pastel yellow `#FBE685` circle (matches the "+" corner color) at the 80% inner size
+- Dashed border (2px, `#C5B060`) around the inner circle — use a View with `borderStyle: 'dashed'`
+- White "+" Icon centered inside (size 28)
+- No lock badge, no image
+
+#### 3. `src/screens/MainScreen.tsx` — Inject create ball conditionally
+
+In the `balls` useMemo:
+- Check `customGames.filter(g => g.isComplete).length === 0`
+- If true, prepend a create ball to the array:
+  ```
+  { id: 'create-game', label: 'Create Your Game', radius: 44,
+    color: '#FBE685', gameId: '', packType: 'custom',
+    isPremium: false, isCreateBall: true }
+  ```
+
+In `handleBallTap`:
+- Check `if (ball.isCreateBall)` → call `handleCreateGame()` (existing function, goes through AgeVerification)
+- Return early before the normal navigation
+
+## Feature C: First-Launch Tooltip (Coach Mark)
+
+### Changes
+
+#### 4. `src/screens/MainScreen.tsx` — Add tooltip component + state
+
+- Use `AsyncStorage` key `'hasSeenCreateTooltip'` to track if tooltip was shown
+- On mount: if key is not set AND `customGames.filter(g => g.isComplete).length === 0`, show tooltip
+- Tooltip: absolute-positioned View near the top-right "+" corner with:
+  - Cream/white rounded card (`#FFFDF5`, borderRadius 12, shadow)
+  - Text: "Tap here to create your own game!" (fontFamilies.regular, 14px)
+  - Small triangular pointer toward the "+" corner (CSS triangle via border trick)
+  - Dismiss on tap anywhere (Pressable overlay) — sets AsyncStorage key
+- Auto-dismiss after 5 seconds via setTimeout
+- Keep the "+" corner button fully functional underneath
+
+## Revert Guide
+
+| Feature | Commit scope | How to revert |
+|---------|-------------|---------------|
+| A: Create ball | `types.ts` (isCreateBall field), `Ball.tsx` (create-ball render branch), `MainScreen.tsx` (create ball in useMemo + handleBallTap guard) | `git revert <commit-A>` — removes the ball, no other features affected |
+| C: Tooltip | `MainScreen.tsx` only (tooltip state, AsyncStorage, overlay JSX, styles) | `git revert <commit-C>` — removes tooltip, no other features affected |
+
+Features are committed separately so either can be reverted independently.
+
+## Files Modified
+
+1. `src/engine/types.ts` — add `isCreateBall` to BallConfig
+2. `src/components/main-screen/Ball.tsx` — create-ball render branch
+3. `src/screens/MainScreen.tsx` — create ball injection + tooltip overlay
+
+## Verification
+
+1. `npx tsc --noEmit` — zero errors
+2. On device (no custom games): see yellow "+" ball bouncing with other balls + tooltip near "+" corner
+3. Tap the "+" ball → Age Verification → CreateGame
+4. Tap tooltip → tooltip dismisses, AsyncStorage key set
+5. Create a game → return to MainScreen → "+" ball is gone, tooltip doesn't reappear
+6. Kill + reopen app → tooltip still gone (AsyncStorage persisted), "+" ball still gone (custom game exists)
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+commit and push this and make sure changes are documented for reference and easiness to revert later on if needed
