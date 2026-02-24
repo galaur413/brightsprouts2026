@@ -1,6 +1,7 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Pressable, View, Text } from 'react-native';
 import { Image } from 'expo-image';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { PhysicsCanvas } from '../components/main-screen/PhysicsCanvas';
 import { Icon } from '../components/ui/Icon';
@@ -44,8 +45,16 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
   const bundledPacks = useGameStore((s) => s.bundledPacks);
   const customGames = useGameStore((s) => s.customGames);
 
+  const handleCreateGame = useCallback(() => {
+    navigation.navigate('AgeVerification', { destination: 'CreateGame' });
+  }, [navigation]);
+
   const handleBallTap = useCallback(
     (ball: BallConfig) => {
+      if (ball.isCreateBall) {
+        handleCreateGame();
+        return;
+      }
       if (ball.isPremium && subscriptionStatus === 'free') {
         navigation.navigate('StartTrial', { feature: ball.label });
         return;
@@ -55,12 +64,8 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
         packType: ball.packType,
       });
     },
-    [navigation, subscriptionStatus],
+    [navigation, subscriptionStatus, handleCreateGame],
   );
-
-  const handleCreateGame = useCallback(() => {
-    navigation.navigate('AgeVerification', { destination: 'CreateGame' });
-  }, [navigation]);
 
   const handleSettings = useCallback(() => {
     navigation.navigate('AgeVerification', { destination: 'ParentControls' });
@@ -94,8 +99,57 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
         isPremium: false,
       }));
 
-    return [...packBalls, ...customBalls];
+    const hasCustomGames = customGames.filter((g) => g.isComplete).length > 0;
+    const allBalls = [...packBalls, ...customBalls];
+
+    if (!hasCustomGames) {
+      allBalls.unshift({
+        id: 'create-game',
+        label: 'Create Your Game',
+        radius: 44,
+        color: '#FBE685',
+        gameId: '',
+        packType: 'custom' as const,
+        isPremium: false,
+        isCreateBall: true,
+      });
+    }
+
+    return allBalls;
   }, [bundledPacks, customGames]);
+
+  // --- Tooltip state ---
+  const [showTooltip, setShowTooltip] = useState(false);
+  const tooltipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const hasCustomGames = customGames.filter((g) => g.isComplete).length > 0;
+    if (hasCustomGames) return;
+
+    AsyncStorage.getItem('hasSeenCreateTooltip').then((val) => {
+      if (!cancelled && val == null) {
+        setShowTooltip(true);
+        tooltipTimer.current = setTimeout(() => {
+          if (!cancelled) {
+            setShowTooltip(false);
+            AsyncStorage.setItem('hasSeenCreateTooltip', '1');
+          }
+        }, 5000);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (tooltipTimer.current) clearTimeout(tooltipTimer.current);
+    };
+  }, []); // mount-only
+
+  const dismissTooltip = useCallback(() => {
+    setShowTooltip(false);
+    if (tooltipTimer.current) clearTimeout(tooltipTimer.current);
+    AsyncStorage.setItem('hasSeenCreateTooltip', '1');
+  }, []);
 
   return (
     <ScreenContainer testID="main-screen" edges={['top', 'bottom', 'left', 'right']}>
@@ -124,6 +178,19 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
       >
         <Icon name="plus" size={40} color="#7A6F5A" />
       </Pressable>
+
+      {/* First-launch tooltip */}
+      {showTooltip && (
+        <Pressable style={styles.tooltipOverlay} onPress={dismissTooltip}>
+          <View style={styles.tooltipCard}>
+            {/* Triangle pointer toward "+" corner */}
+            <View style={styles.tooltipArrow} />
+            <Text style={styles.tooltipText}>
+              Tap here to create your own game!
+            </Text>
+          </View>
+        </Pressable>
+      )}
 
       {/* Title section - pushed below corner buttons */}
       <View style={styles.titleSection}>
@@ -204,5 +271,45 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingRight: 6,
     zIndex: 10,
+  },
+  tooltipOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 20,
+  },
+  tooltipCard: {
+    position: 'absolute',
+    top: CORNER_SIZE + 4,
+    right: 12,
+    backgroundColor: '#FFFDF5',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  tooltipArrow: {
+    position: 'absolute',
+    top: -8,
+    right: 20,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 8,
+    borderRightWidth: 8,
+    borderBottomWidth: 8,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: '#FFFDF5',
+  },
+  tooltipText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: '#5A5040',
   },
 });
