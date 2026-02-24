@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   },
   titleSection: {
     alignItems: 'center',
-    paddingTop: 120,
+    paddingTop: 75,
     paddingBottom: spacing.sm,
   },
   titleRow: {
