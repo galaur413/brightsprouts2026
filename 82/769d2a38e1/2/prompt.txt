@@ -93,3 +93,7 @@ commit and push this and make sure changes are documented for reference and easi
 ---
 
 Sometimes when I tap and hold to record audio, I tap on the side of the icon and it quickly stops recording because my finger slightly moves off of it. Are there some good options to fix this so this doesn’t happen? What are some ideas?
+
+---
+
+for when users are playing the game, I want to move the title “Bright Sprouts”, picture of the kids, and subtitle “The Learning Game you create” much higher up (15-20% up) on the screen so there is more room to see the “hint” word and the game tiles together. Separately the hint word and game tiles can move up by 10%. Unlock the 6 and 9 game tiles to free users so it’s easy for me to test for now, I’ll need to revert this after testing.

@@ -9,6 +9,8 @@
     "src/components/main-screen/Ball.tsx",
     "src/components/ui/Icon.tsx",
     "src/engine/types.ts",
+    "src/screens/AddImageVoiceCueScreen.tsx",
+    "src/screens/GamePlayScreen.tsx",
     "src/screens/MainScreen.tsx",
     "src/screens/ParentControlsScreen.tsx"
   ],
@@ -36,10 +38,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 123,
-    "cache_creation_tokens": 60939,
-    "cache_read_tokens": 3446851,
-    "output_tokens": 6875,
-    "api_call_count": 51
+    "input_tokens": 124,
+    "cache_creation_tokens": 58181,
+    "cache_read_tokens": 3700902,
+    "output_tokens": 6544,
+    "api_call_count": 52
   }
 }
