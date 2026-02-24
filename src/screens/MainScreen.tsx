@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Pressable, View, Text } from 'react-native';
 import { Image } from 'expo-image';
+import { useFocusEffect } from '@react-navigation/native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { PhysicsCanvas } from '../components/main-screen/PhysicsCanvas';
 import { Icon } from '../components/ui/Icon';
@@ -117,26 +118,28 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
     return allBalls;
   }, [bundledPacks, customGames]);
 
-  // --- Tooltip: shows every mount while no custom games, auto-dismiss 8s ---
+  // --- Tooltip: shows every time MainScreen gains focus while no custom games, 8s auto-dismiss ---
   const hasCompletedCustomGames = customGames.filter((g) => g.isComplete).length > 0;
   const [showTooltip, setShowTooltip] = useState(false);
   const tooltipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    if (hasCompletedCustomGames) {
-      setShowTooltip(false);
-      return;
-    }
+  useFocusEffect(
+    useCallback(() => {
+      if (hasCompletedCustomGames) {
+        setShowTooltip(false);
+        return;
+      }
 
-    setShowTooltip(true);
-    tooltipTimer.current = setTimeout(() => {
-      setShowTooltip(false);
-    }, 8000);
+      setShowTooltip(true);
+      tooltipTimer.current = setTimeout(() => {
+        setShowTooltip(false);
+      }, 8000);
 
-    return () => {
-      if (tooltipTimer.current) clearTimeout(tooltipTimer.current);
-    };
-  }, [hasCompletedCustomGames]);
+      return () => {
+        if (tooltipTimer.current) clearTimeout(tooltipTimer.current);
+      };
+    }, [hasCompletedCustomGames]),
+  );
 
   const dismissTooltip = useCallback(() => {
     setShowTooltip(false);
