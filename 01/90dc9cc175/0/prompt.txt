@@ -65,3 +65,15 @@ The app is stuck on the loading screen with the big kids picture, "bright sprout
 ---
 
 yes, commit and push and document this
+
+---
+
+still stuck on loading screen
+
+---
+
+still stuck on loading screen should we not be testing this on the dev build and should I move to eas preview builds where these issues didn't occur? i just don't want to be fixing things here and creating more problems
+
+---
+
+[Request interrupted by user for tool use]
