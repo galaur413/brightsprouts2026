@@ -3,31 +3,32 @@
   "checkpoint_id": "0190dc9cc175",
   "session_id": "abe6897d-f33a-4471-9ab6-2a1b2b5d7119",
   "strategy": "manual-commit",
-  "created_at": "2026-02-24T07:13:50.69365Z",
+  "created_at": "2026-02-24T07:20:58.300462Z",
   "branch": "master",
   "checkpoints_count": 1,
   "files_touched": [
+    "src/App.tsx",
     "src/hooks/useAuth.ts"
   ],
   "agent": "Claude Code",
-  "transcript_identifier_at_start": "d52a049a-f366-48a6-af65-17616ec48836",
-  "checkpoint_transcript_start": 69,
-  "transcript_lines_at_start": 69,
+  "transcript_identifier_at_start": "49b5037a-7b45-4ac3-8702-580fe8906fd5",
+  "checkpoint_transcript_start": 178,
+  "transcript_lines_at_start": 178,
   "token_usage": {
-    "input_tokens": 37,
-    "cache_creation_tokens": 14596,
-    "cache_read_tokens": 1112121,
-    "output_tokens": 964,
-    "api_call_count": 19
+    "input_tokens": 29,
+    "cache_creation_tokens": 11416,
+    "cache_read_tokens": 777275,
+    "output_tokens": 3370,
+    "api_call_count": 11
   },
   "initial_attribution": {
-    "calculated_at": "2026-02-24T07:13:50.533143Z",
-    "agent_lines": 3,
-    "human_added": 0,
+    "calculated_at": "2026-02-24T07:20:58.057835Z",
+    "agent_lines": 29,
+    "human_added": 2,
     "human_modified": 0,
     "human_removed": 0,
-    "total_committed": 3,
-    "agent_percentage": 100
+    "total_committed": 31,
+    "agent_percentage": 93.54838709677419
   },
   "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/abe6897d-f33a-4471-9ab6-2a1b2b5d7119.jsonl"
 }
