@@ -5,7 +5,7 @@
   "branch": "master",
   "checkpoints_count": 1,
   "files_touched": [
-    "src/App.tsx"
+    "src/hooks/useAuth.ts"
   ],
   "sessions": [
     {
@@ -18,9 +18,9 @@
   ],
   "token_usage": {
     "input_tokens": 37,
-    "cache_creation_tokens": 22350,
-    "cache_read_tokens": 435924,
-    "output_tokens": 1133,
-    "api_call_count": 10
+    "cache_creation_tokens": 14596,
+    "cache_read_tokens": 1112121,
+    "output_tokens": 964,
+    "api_call_count": 19
   }
 }

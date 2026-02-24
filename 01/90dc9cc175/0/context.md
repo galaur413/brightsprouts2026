@@ -24,3 +24,11 @@ please also update documentation with noting this change so we are aware looking
 
 commit and push this
 
+### Prompt 4
+
+The app is stuck on the loading screen with the big kids picture, "bright sprouts" titile and subtitle
+
+### Prompt 5
+
+yes, commit and push and document this
+
