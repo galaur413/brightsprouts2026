@@ -482,6 +482,7 @@ const styles = StyleSheet.create({
   promptText: {
     fontFamily: fontFamilies.title,
     fontSize: 20,
+    lineHeight: 30,
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.xl,
