@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "0190dc9cc175",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/App.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/01/90dc9cc175/0/metadata.json",
+      "transcript": "/01/90dc9cc175/0/full.jsonl",
+      "context": "/01/90dc9cc175/0/context.md",
+      "content_hash": "/01/90dc9cc175/0/content_hash.txt",
+      "prompt": "/01/90dc9cc175/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 37,
+    "cache_creation_tokens": 22350,
+    "cache_read_tokens": 435924,
+    "output_tokens": 1133,
+    "api_call_count": 10
+  }
+}

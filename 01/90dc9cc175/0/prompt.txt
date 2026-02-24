@@ -1,0 +1,59 @@
+Implement the following plan:
+
+# Fix Google Sign-In iOS Configuration Error
+
+## Context
+The app only uses Google Sign-In on Android (iOS uses Apple Sign-In). However, `GoogleSignin.configure()` runs unconditionally on both platforms in `src/App.tsx`, causing a native module error on iOS because `GoogleService-Info.plist` isn't bundled into the iOS build (we use Firebase JS SDK, not native Firebase).
+
+This error appears on **all iOS build types** (dev, preview, production).
+
+## Fix
+Wrap `GoogleSignin.configure()` in a Platform check so it only runs on Android.
+
+### File: `src/App.tsx` (lines 40-45)
+
+**Before:**
+```typescript
+useEffect(() => {
+  GoogleSignin.configure({
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '469354124388-t7t964vpsaddp26jkoguvi6gqc7i98gm.apps.googleusercontent.com',
+  });
+}, []);
+```
+
+**After:**
+```typescript
+useEffect(() => {
+  if (Platform.OS === 'android') {
+    GoogleSignin.configure({
+      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '469354124388-t7t964vpsaddp26jkoguvi6gqc7i98gm.apps.googleusercontent.com',
+    });
+  }
+}, []);
+```
+
+Also ensure `Platform` is imported from `react-native` (likely already is).
+
+## Why this approach
+- Google Sign-In is Android-only in the UI (iOS → Apple, Android → Google)
+- No reason to initialize a native module we'll never use on iOS
+- Cleaner than passing a dummy `iosClientId` to silence the error
+- Matches the existing platform-gating pattern in `StartTrialModal.tsx` and `ParentControlsScreen`
+
+## Verification
+1. Reload the dev build on iOS — confirm the "failed to determine clientID" error is gone
+2. Confirm Google Sign-In still works on Android (if testable)
+3. No new native build required — this is a JS-only change
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+please also update documentation with noting this change so we are aware looking back
+
+---
+
+commit and push this

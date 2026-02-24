@@ -1,0 +1,30 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "0190dc9cc175",
+  "session_id": "abe6897d-f33a-4471-9ab6-2a1b2b5d7119",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-24T07:08:10.244822Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/App.tsx"
+  ],
+  "agent": "Claude Code",
+  "token_usage": {
+    "input_tokens": 37,
+    "cache_creation_tokens": 22350,
+    "cache_read_tokens": 435924,
+    "output_tokens": 1133,
+    "api_call_count": 10
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-24T07:08:10.146633Z",
+    "agent_lines": 7,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 7,
+    "agent_percentage": 100
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/abe6897d-f33a-4471-9ab6-2a1b2b5d7119.jsonl"
+}
