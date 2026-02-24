@@ -1,0 +1,142 @@
+Implement the following plan:
+
+# Build Feedback Fixes — 5 Items
+
+## Context
+User is reviewing the latest TestFlight build and found 5 issues with the new alphabet/number packs and GamePlayScreen layout.
+
+---
+
+## 1. Alphabet TTS: say "A" not "capital A"
+
+**Problem:** iOS/Android TTS engine reads a single uppercase letter like `"A"` as "capital A". The `ttsService.ts` passes the raw label directly to `Speech.speak()` for alphabet packs.
+
+**Fix:** In `src/services/media/ttsService.ts`, add a letter-name map so the TTS receives a phonetic spelling (e.g. `"ay"`) instead of a bare uppercase letter. Only applies when `packId` is an alphabet pack.
+
+```ts
+const letterPhonetics: Record<string, string> = {
+  A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee',
+  F: 'eff', G: 'jee', H: 'aitch', I: 'eye',
+  J: 'jay', K: 'kay', L: 'ell', M: 'em', N: 'en',
+  O: 'oh', P: 'pee', Q: 'cue', R: 'are',
+  S: 'ess', T: 'tee', U: 'you', V: 'vee',
+  W: 'double you', X: 'ex', Y: 'why', Z: 'zee',
+};
+```
+
+Apply **only** when the pack is an alphabet pack (already identified by `labelOnlyPacks`):
+```ts
+const isAlphabet = packId && ['alphabet-basic','alphabet-a-i','alphabet-j-r','alphabet-s-z'].includes(packId);
+const text = packId && labelOnlyPacks.has(packId)
+  ? (isAlphabet ? (letterPhonetics[label] || label) : label)
+  : template.replace('{label}', label);
+```
+
+**File:** `src/services/media/ttsService.ts` (lines 42-48)
+
+---
+
+## 2. New pack ball icons too large — match original pack size
+
+**Problem:** In `Ball.tsx`, icon balls render at full `diameter` (88px). The original pack icons (ladybug, monkey, etc.) have internal padding in their PNGs so they look smaller. The new alphabet/number icons were generated with characters filling more of the 256px canvas, so they look visually bigger.
+
+**Fix:** Regenerate the 6 new icon PNGs with more padding. Reduce `targetH` in `processIcon()` from `160` to `110` so the character occupies the same visual proportion as original pack icons.
+
+**Steps:**
+1. Edit `scripts/process-new-packs.ts` line 168: change `targetH` from `160` to `110`
+2. For the 4 alphabet icons (A, E, M, S), use the new transparent-background versions from `/Users/garrett/Desktop/BrightSprouts Fonts/Alphabet/ChatGPT Font/TransparentBackground/` — copy them over the originals in the ChatGPT Font dir before re-running
+3. Re-run: `npx tsx scripts/process-new-packs.ts` to regenerate all 6 icons
+4. Verify the new icons in `assets/game-packs/icons/` visually match original pack icon sizes
+
+**Files:** `scripts/process-new-packs.ts`, 6 icon PNGs in `assets/game-packs/icons/`
+
+---
+
+## 3. Numbers 1-4 ball: change from yellow to different pastel
+
+**Problem:** The `numbers-basic` icon uses `circleColor: '#F9E07F'` (yellow), which is too close to other yellow elements. User wants a different pastel color.
+
+**Fix:** Change the circle color in `scripts/process-new-packs.ts` line 113 from `'#F9E07F'` (yellow) to `'#A8D4E6'` (pastel blue — matches the design system blue used in the title). Then regenerate icons (same re-run as item 2).
+
+**File:** `scripts/process-new-packs.ts` line 113
+
+---
+
+## 4. GamePlayScreen: center hint+grid vertically below header
+
+**Problem:** The hint text and game tiles sit immediately below the subtitle with minimal gap. User wants the hint + grid area vertically centered in the remaining space below the header, with visible breathing room.
+
+**Fix:** In `GamePlayScreen.tsx`, wrap `promptContainer` + `gridContainer` in a new flex container that takes `flex: 1` and centers its children vertically. The `titleSection` remains fixed at the top.
+
+```tsx
+{/* Title section stays at top, unchanged */}
+<View style={styles.titleSection}>...</View>
+
+{/* New wrapper: fills remaining space, centers hint + grid vertically */}
+<View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+  <View style={styles.promptContainer}>...</View>
+  <View style={styles.gridContainer}>...</View>
+</View>
+```
+
+Also update `GameGrid.tsx` `TOP_RESERVED` from `400` to `300` so tile sizing accounts for the extra available height (the grid is no longer pinned right under the header).
+
+**Tile layout verification:**
+- 4 tiles → 2 columns, 2 rows (2x2) ✓
+- 6 tiles → 2 columns, 3 rows (2x3) ✓
+- 9 tiles → 3 columns, 3 rows (3x3) ✓
+
+(Column logic: `columns = count <= 6 ? 2 : 3` — unchanged)
+
+**Files:** `src/screens/GamePlayScreen.tsx`, `src/components/game/GameGrid.tsx`
+
+---
+
+## 5. Replace alphabet icon source PNGs with transparent-background versions
+
+**Problem:** The letter PNGs used in ball icons (A, E, M, S) have non-transparent backgrounds, causing visual artifacts on the pastel circle.
+
+**Fix:** Copy the 4 transparent-background PNGs from the user's desktop to the alphabet source directory, replacing the originals. Then re-run the icon generation (same run as items 2 & 3).
+
+**Source:** `/Users/garrett/Desktop/BrightSprouts Fonts/Alphabet/ChatGPT Font/TransparentBackground/A_transparent.png` (and E, M, S)
+**Destination:** `/Users/garrett/Desktop/BrightSprouts Fonts/Alphabet/ChatGPT Font/A.png` (and E, M, S)
+
+This is handled as part of the icon regeneration in item 2.
+
+---
+
+## Execution Order
+
+Items 2, 3, and 5 are all handled together (edit script → copy transparent PNGs → re-run script). Item 1 and 4 are independent code changes.
+
+1. **ttsService.ts** — letter phonetics map (item 1)
+2. **process-new-packs.ts** — reduce icon `targetH` to 110 + change numbers-basic color (items 2 & 3)
+3. **Copy transparent PNGs** → re-run `process-new-packs.ts` (items 2, 3, 5)
+4. **GamePlayScreen.tsx** — wrap hint+grid in centering flex container (item 4)
+5. **GameGrid.tsx** — reduce `TOP_RESERVED` from 400 to 300 (item 4)
+
+## Verification
+
+- Run `npx expo start` and test on iOS simulator:
+  - Open an alphabet pack → voice should say "ay", "bee", etc. (not "capital A")
+  - MainScreen → new pack balls should be same visual size as original packs
+  - Numbers 1-4 ball should be pastel blue, not yellow
+  - GamePlayScreen → hint + grid should be vertically centered below header for 4, 6, and 9-tile games
+  - Alphabet ball icons should have clean transparent backgrounds on their pastel circles
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+can I use "EAS update" to see all the changes?
+
+---
+
+once I run it do I just open the existing app I had previously downlaoded with the QR code or delete and reinstall with the prior QR Code?
+
+---
+
+commit and push these changes
