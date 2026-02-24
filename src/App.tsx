@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { StyleSheet, ActivityIndicator, View } from 'react-native';
+import { StyleSheet, ActivityIndicator, View, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { RootNavigator } from './navigation/RootNavigator';
@@ -37,11 +37,13 @@ export default function App() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Configure Google Sign-In
+  // Configure Google Sign-In (Android only — iOS uses Apple Sign-In)
   useEffect(() => {
-    GoogleSignin.configure({
-      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '469354124388-t7t964vpsaddp26jkoguvi6gqc7i98gm.apps.googleusercontent.com',
-    });
+    if (Platform.OS === 'android') {
+      GoogleSignin.configure({
+        webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '469354124388-t7t964vpsaddp26jkoguvi6gqc7i98gm.apps.googleusercontent.com',
+      });
+    }
   }, []);
 
   // Initialize RevenueCat and sync with auth state
