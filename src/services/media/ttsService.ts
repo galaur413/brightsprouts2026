@@ -39,7 +39,13 @@ export const speak = async (
 
   // System TTS fallback
   const template = phraseTemplates[language];
-  const text = template.replace('{label}', label);
+  const labelOnlyPacks = new Set([
+    'numbers-basic', 'numbers-full',
+    'alphabet-basic', 'alphabet-a-i', 'alphabet-j-r', 'alphabet-s-z',
+  ]);
+  const text = packId && labelOnlyPacks.has(packId)
+    ? label
+    : template.replace('{label}', label);
   const langCode = languageCodes[language];
 
   Speech.speak(text, {

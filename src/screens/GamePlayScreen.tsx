@@ -62,7 +62,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
       if (!pack) return [];
       setGameName(pack.name);
       return pack.tiles.map((t, index) => {
-        const enLabel = t.labels.en;
+        const enLabel = t.labels.en || '';
         const bundledImage = TILE_IMAGES[pack.id]?.[enLabel];
         return {
           imageUri: bundledImage || t.imageUrl || undefined,

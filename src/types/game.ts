@@ -22,7 +22,7 @@ export interface CustomGame {
 export interface GamePackTile {
   imageUrl: string;
   imageBundlePath?: string;
-  labels: Record<SupportedLanguage, string>;
+  labels: Partial<Record<SupportedLanguage, string>>;
   audioUrls?: Partial<Record<SupportedLanguage, string>>;
 }
 

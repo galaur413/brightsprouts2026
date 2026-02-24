@@ -35,6 +35,12 @@ const PACK_ICON_MAP: Record<string, number> = {
   'sea-animals': require('../../assets/game-packs/icons/fish_icon3.png'),
   'farm-animals': require('../../assets/game-packs/icons/pig_icon.png'),
   'vehicles': require('../../assets/game-packs/icons/car_icon.png'),
+  'numbers-basic': require('../../assets/game-packs/icons/number_1_icon.png'),
+  'alphabet-basic': require('../../assets/game-packs/icons/letter_a_icon.png'),
+  'numbers-full': require('../../assets/game-packs/icons/number_5_icon.png'),
+  'alphabet-a-i': require('../../assets/game-packs/icons/letter_e_icon.png'),
+  'alphabet-j-r': require('../../assets/game-packs/icons/letter_m_icon.png'),
+  'alphabet-s-z': require('../../assets/game-packs/icons/letter_s_icon.png'),
 };
 
 

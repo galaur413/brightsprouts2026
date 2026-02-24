@@ -14,6 +14,8 @@ const REQUIRE_MAP_PATH = path.join(__dirname, '..', 'src', 'assets', 'tileImages
 const PACKS = [
   'insects', 'jungle-animals', 'vegetables', 'nature',
   'fruits', 'sea-animals', 'farm-animals', 'vehicles',
+  'numbers-basic', 'numbers-full',
+  'alphabet-basic', 'alphabet-a-i', 'alphabet-j-r', 'alphabet-s-z',
 ];
 
 async function processImage(inputPath: string, outputPath: string): Promise<void> {
@@ -65,6 +67,17 @@ async function main() {
 
       requireMapEntries[packId][label] =
         `require('../../assets/game-packs/tiles/${packId}/${label}.webp')`;
+    }
+
+    // Also include pre-existing .webp files not backed by a source image
+    const webpFiles = fs.readdirSync(packDir).filter((f) => f.endsWith('.webp'));
+    for (const wf of webpFiles) {
+      const label = path.basename(wf, '.webp');
+      if (!requireMapEntries[packId][label]) {
+        requireMapEntries[packId][label] =
+          `require('../../assets/game-packs/tiles/${packId}/${label}.webp')`;
+        console.log(`  Pre-existing: ${label}.webp`);
+      }
     }
   }
 
