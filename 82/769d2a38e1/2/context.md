@@ -52,3 +52,15 @@ yes and document the changes so we can easily revert if needed, Also change the 
 
 if i go to the settings view and type my birth year but don't complete it and go back to the main screen, or if I go all the way through to the parent controls screen and then back to main, I don't see the hint to create a new game. Same thing if I start a game but don't complete the game, I don't get the hint again
 
+### Prompt 11
+
+please document the change as well
+
+### Prompt 12
+
+when you are creating a game and you are on the screen where you add images to each tile, the two lines "Add your own photos and voice" and "cues to create your own" don't have enough space between them so much that the letters almost touch. we need more space, see the screenshot
+
+### Prompt 13
+
+[Image: source: /Users/garrett/Downloads/Screenshot 2026-02-23 at 3.37.15 PM 2.png]
+
