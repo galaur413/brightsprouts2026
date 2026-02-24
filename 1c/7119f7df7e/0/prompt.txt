@@ -1,0 +1,56 @@
+Implement the following plan:
+
+# GamePlayScreen — Move Header Further Up
+
+## Context
+
+The previous change (paddingTop 120→75) wasn't noticeable enough. The title, kids image, and subtitle are still too close to the hint word, making the top of the screen feel crowded. Need a more aggressive reduction to create visible breathing room between the subtitle and the hint word below.
+
+## File
+
+`src/screens/GamePlayScreen.tsx`
+
+## Change
+
+Reduce `paddingTop` from 75 to 20 on the `titleSection` style (line 332). Combined with the SafeAreaView's ~50px status bar inset, this places the title about 70px from the top of the screen — well clear of the notch but much higher than before, giving substantial space between the subtitle and the hint word.
+
+Current: `paddingTop: 75`
+New: `paddingTop: 20`
+
+## Verification
+
+1. `npx tsc --noEmit` — zero errors
+2. On device: title/kids/subtitle visibly higher, clear gap between subtitle and hint word
+3. Title still below the safe area (not clipped by notch/dynamic island)
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+push it
+
+---
+
+I want to create a free English speaking game pack for the numbers 1, 2, 3, 4 (additional languages under a premium plan)
+
+I want to create a free English speaking game pack fro the alphabet A, B, C, D 
+
+I want to create a paid game back for the numbers 1, 2, 3, 4, 5, 6, 7, 8, 9 (all languages under a premium plan)
+
+I want to create a paid game back for the alphabet A, B, C, D, E, F, G, H, I (all languages under a premium plan)
+
+I want to create a paid game back for the alphabet J, K, L, M, N, O, P, Q, R (all languages under a premium plan)
+
+I want to create a paid game back for the alphabet S, T, U, V, W, X, Y, Z, A (all languages under a premium plan)
+
+Images for each letter and alphabet are found here, please move, crop or make fit better in tiles, and make the write file size
+
+Numbers “/Users/garrett/Desktop/BrightSprouts Fonts/Numbers/ChatGPT Font” example file “0.png”
+Alphabet  “/Users/garrett/Desktop/BrightSprouts Fonts/Alphabet/ChatGPT Font” example file “A.png”
+
+---
+
+[Request interrupted by user for tool use]
