@@ -8,6 +8,7 @@ export interface BallConfig {
   gameId: string;
   packType: 'bundled' | 'custom';
   isPremium: boolean;
+  isCreateBall?: boolean;
 }
 
 export interface PhysicsConfig {

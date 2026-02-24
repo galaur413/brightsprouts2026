@@ -84,7 +84,23 @@ export const Ball: React.FC<BallProps> = ({
         accessibilityLabel={config.label}
         accessibilityRole="button"
       >
-        {hasIcon ? (
+        {config.isCreateBall ? (
+          <View
+            style={{
+              width: innerSize,
+              height: innerSize,
+              borderRadius: innerSize / 2,
+              backgroundColor: '#FBE685',
+              borderWidth: 2,
+              borderStyle: 'dashed',
+              borderColor: '#C5B060',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="plus" size={28} color="#FFFFFF" />
+          </View>
+        ) : hasIcon ? (
           <Image
             source={config.iconImage}
             style={{
