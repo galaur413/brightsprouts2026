@@ -9,7 +9,7 @@ const CONTENT_PADDING = spacing.md;
 const GAP = 10;
 
 // Space used by header + prompt + back button areas
-const TOP_RESERVED = 450;
+const TOP_RESERVED = 400;
 const BOTTOM_RESERVED = 90;
 const AVAILABLE_HEIGHT = SCREEN_HEIGHT - TOP_RESERVED - BOTTOM_RESERVED;
 
@@ -46,7 +46,7 @@ export const GameGrid: React.FC<GameGridProps> = ({
   const tileSize = Math.min(maxByWidth, maxByHeight);
 
   return (
-    <View style={[styles.grid, { width: availableWidth, gap: GAP }]}>
+    <View style={[styles.grid, { width: columns * tileSize + (columns - 1) * GAP, gap: GAP }]}>
       {tiles.map((tile, displayIndex) => (
         <GameTile
           key={`${tile.originalIndex}-${displayIndex}`}
