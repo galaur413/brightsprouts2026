@@ -181,6 +181,8 @@ export const AudioRecordButton: React.FC<AudioRecordButtonProps> = ({
             <Pressable
               onPressIn={isRecording ? undefined : startRecording}
               onPressOut={handlePressOut}
+              hitSlop={20}
+              pressRetentionOffset={{ top: 50, bottom: 50, left: 50, right: 50 }}
               style={styles.button}
               accessibilityLabel={isRecording ? 'Release to stop recording' : 'Hold to record'}
               accessibilityRole="button"
