@@ -133,3 +133,11 @@ when you are creating a game and you are on the screen where you add images to e
 ---
 
 [Image: source: /Users/garrett/Downloads/Screenshot 2026-02-23 at 3.37.15 PM 2.png]
+
+---
+
+the 6 tile games need to be 2 x 2 x 2 so they image tiles are larger and stacked vertically 2 each. We did this earlier but it seems like it was reverted. See what it looks like right now which is wrong.
+
+---
+
+[Image: source: /Users/garrett/Downloads/Screenshot 2026-02-23 at 3.36.28 PM.png]
