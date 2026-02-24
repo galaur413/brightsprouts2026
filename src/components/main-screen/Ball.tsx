@@ -98,7 +98,7 @@ export const Ball: React.FC<BallProps> = ({
               justifyContent: 'center',
             }}
           >
-            <Icon name="plus" size={28} color="#FFFFFF" />
+            <Icon name="plus" size={28} color="#7A6F5A" />
           </View>
         ) : hasIcon ? (
           <Image

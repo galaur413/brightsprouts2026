@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Pressable, View, Text } from 'react-native';
 import { Image } from 'expo-image';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { PhysicsCanvas } from '../components/main-screen/PhysicsCanvas';
 import { Icon } from '../components/ui/Icon';
@@ -118,37 +117,30 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
     return allBalls;
   }, [bundledPacks, customGames]);
 
-  // --- Tooltip state ---
+  // --- Tooltip: shows every mount while no custom games, auto-dismiss 8s ---
+  const hasCompletedCustomGames = customGames.filter((g) => g.isComplete).length > 0;
   const [showTooltip, setShowTooltip] = useState(false);
   const tooltipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    const hasCustomGames = customGames.filter((g) => g.isComplete).length > 0;
-    if (hasCustomGames) return;
+    if (hasCompletedCustomGames) {
+      setShowTooltip(false);
+      return;
+    }
 
-    AsyncStorage.getItem('hasSeenCreateTooltip').then((val) => {
-      if (!cancelled && val == null) {
-        setShowTooltip(true);
-        tooltipTimer.current = setTimeout(() => {
-          if (!cancelled) {
-            setShowTooltip(false);
-            AsyncStorage.setItem('hasSeenCreateTooltip', '1');
-          }
-        }, 5000);
-      }
-    });
+    setShowTooltip(true);
+    tooltipTimer.current = setTimeout(() => {
+      setShowTooltip(false);
+    }, 8000);
 
     return () => {
-      cancelled = true;
       if (tooltipTimer.current) clearTimeout(tooltipTimer.current);
     };
-  }, []); // mount-only
+  }, [hasCompletedCustomGames]);
 
   const dismissTooltip = useCallback(() => {
     setShowTooltip(false);
     if (tooltipTimer.current) clearTimeout(tooltipTimer.current);
-    AsyncStorage.setItem('hasSeenCreateTooltip', '1');
   }, []);
 
   return (
