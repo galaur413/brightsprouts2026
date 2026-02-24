@@ -40,6 +40,9 @@ export const useAuth = () => {
 
       // Store unsubscribe for cleanup
       return unsubscribe;
+    }).catch(() => {
+      // Firebase failed to initialize — unblock the loading screen
+      setLoading(false);
     });
   }, [setUser, setLoading]);
 
