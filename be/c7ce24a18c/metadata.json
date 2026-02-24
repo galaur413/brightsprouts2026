@@ -1,0 +1,30 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "bec7ce24a18c",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "docs/revert-reference/build-feedback-fixes.md",
+    "scripts/process-new-packs.ts",
+    "src/components/game/GameGrid.tsx",
+    "src/screens/GamePlayScreen.tsx",
+    "src/services/media/ttsService.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/be/c7ce24a18c/0/metadata.json",
+      "transcript": "/be/c7ce24a18c/0/full.jsonl",
+      "context": "/be/c7ce24a18c/0/context.md",
+      "content_hash": "/be/c7ce24a18c/0/content_hash.txt",
+      "prompt": "/be/c7ce24a18c/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 50,
+    "cache_creation_tokens": 34145,
+    "cache_read_tokens": 769710,
+    "output_tokens": 652,
+    "api_call_count": 14
+  }
+}
