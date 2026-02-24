@@ -110,7 +110,7 @@ interface IconDef {
 }
 
 const ICONS: IconDef[] = [
-  { packId: 'numbers-basic', srcFile: '1.png', srcDir: NUMBERS_SRC, outName: 'number_1_icon', circleColor: '#F9E07F' },
+  { packId: 'numbers-basic', srcFile: '1.png', srcDir: NUMBERS_SRC, outName: 'number_1_icon', circleColor: '#A8D4E6' },
   { packId: 'alphabet-basic', srcFile: 'A.png', srcDir: ALPHABET_SRC, outName: 'letter_a_icon', circleColor: '#F4B8C1' },
   { packId: 'numbers-full', srcFile: '5.png', srcDir: NUMBERS_SRC, outName: 'number_5_icon', circleColor: '#A8D8B9' },
   { packId: 'alphabet-a-i', srcFile: 'E.png', srcDir: ALPHABET_SRC, outName: 'letter_e_icon', circleColor: '#A8D4E6' },
@@ -164,8 +164,8 @@ async function processIcon(srcPath: string, outPath: string, circleColor: string
   const srcW = metadata.width!;
   const srcH = metadata.height!;
 
-  // Scale character to ~160px tall
-  const targetH = 160;
+  // Scale character to ~110px tall (matches visual size of original pack icons)
+  const targetH = 110;
   const scale = targetH / srcH;
   const newW = Math.round(srcW * scale);
   const newH = Math.round(srcH * scale);

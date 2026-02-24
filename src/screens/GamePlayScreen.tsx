@@ -277,28 +277,30 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
           <Text style={styles.subtitle}>THE LEARNING GAME YOU CREATE</Text>
         </View>
 
-        {/* Fixed-height prompt area — keeps grid at consistent Y position */}
-        <View style={styles.promptContainer}>
-          {currentTarget && !showCelebration && packType === 'bundled' && (
-            <Typography
-              variant="h2"
-              color={colors.primary}
-              align="center"
-            >
-              {currentTarget.label}
-            </Typography>
-          )}
-        </View>
+        {/* Vertically center hint + grid in remaining space below header */}
+        <View style={styles.gameArea}>
+          <View style={styles.promptContainer}>
+            {currentTarget && !showCelebration && packType === 'bundled' && (
+              <Typography
+                variant="h2"
+                color={colors.primary}
+                align="center"
+              >
+                {currentTarget.label}
+              </Typography>
+            )}
+          </View>
 
-        <View style={styles.gridContainer}>
-          <GameGrid
-            tiles={shuffledTiles}
-            onTilePress={handleTilePress}
-            completedIndices={completedIndices}
-            incorrectIndex={incorrectIndex}
-            disabled={isProcessing || showCelebration}
-            tileCount={tileCount || undefined}
-          />
+          <View style={styles.gridContainer}>
+            <GameGrid
+              tiles={shuffledTiles}
+              onTilePress={handleTilePress}
+              completedIndices={completedIndices}
+              incorrectIndex={incorrectIndex}
+              disabled={isProcessing || showCelebration}
+              tileCount={tileCount || undefined}
+            />
+          </View>
         </View>
       </View>
 
@@ -348,6 +350,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.xs,
     letterSpacing: 1,
+  },
+  gameArea: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   promptContainer: {
     height: 50,
