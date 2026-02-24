@@ -1,0 +1,183 @@
+Implement the following plan:
+
+# Add 6 New Game Packs (Numbers + Alphabet)
+
+## Context
+
+The app currently has 8 bundled game packs (insects, jungle-animals, etc.) with photorealistic images. We're adding 6 new packs using stylized colorful font character images — 2 number packs and 4 alphabet packs. Source images are at `~/Desktop/BrightSprouts Fonts/`.
+
+## New Packs
+
+| # | Pack ID | Name | Tiles | Free/Premium | Languages |
+|---|---------|------|-------|-------------|-----------|
+| 1 | `numbers-basic` | Numbers 1–4 | 1,2,3,4 | **Free** | en,es,pt,de,zh |
+| 2 | `alphabet-basic` | ABCs A–D | A,B,C,D | **Free** | en only |
+| 3 | `numbers-full` | Numbers 1–9 | 1–9 | **Premium** | en,es,pt,de,zh |
+| 4 | `alphabet-a-i` | ABCs A–I | A–I | **Premium** | en only |
+| 5 | `alphabet-j-r` | ABCs J–R | J–R | **Premium** | en only |
+| 6 | `alphabet-s-z` | ABCs S–Z | S–Z + A (9 tiles) | **Premium** | en only |
+
+## Tile Labels
+
+**Numbers** — word form in all 5 languages:
+- 1: one/uno/um/eins/一
+- 2: two/dos/dois/zwei/二
+- 3: three/tres/três/drei/三
+- 4: four/cuatro/quatro/vier/四
+- 5–9: five–nine (same pattern)
+
+**Alphabet** — English only, letter as label: `{ en: 'A' }`, `{ en: 'B' }`, etc.
+
+Game prompt will read: "Where is the one?" / "Where is the A?"
+
+## Step 1 — Process tile images
+
+**Source:** `~/Desktop/BrightSprouts Fonts/Numbers/ChatGPT Font/{0-9}.png` and `.../Alphabet/ChatGPT Font/{A-Z}.png`
+
+The source images are small (54–175px), colorful bold characters on white/transparent backgrounds. They need to be centered on a 512×512 canvas with a white background, then converted to WebP.
+
+1. Create 6 new directories under `assets/game-packs/tiles/`:
+   - `numbers-basic/`, `numbers-full/`, `alphabet-basic/`, `alphabet-a-i/`, `alphabet-j-r/`, `alphabet-s-z/`
+
+2. Write a Node script (or extend `scripts/process-images.ts`) using `sharp` to:
+   - Read each source PNG
+   - Create a 512×512 white canvas
+   - Resize the character to ~380px tall (preserving aspect ratio) and center it
+   - Save as WebP (quality 85)
+   - File naming: numbers use the word as filename (`one.webp`, `two.webp`), alphabet uses lowercase letter (`a.webp`, `b.webp`) — matching the `en` label convention used by `TILE_IMAGES` lookup
+
+3. For the `alphabet-s-z` pack, the duplicate A tile needs a distinct key. Use `a-repeat.webp` as the filename and `A` as the label. The TILE_IMAGES lookup uses `enLabel` which is `'A'` — but since two tiles share that label, we need the image key in `tileImages.ts` to differ. **Alternative**: just use the same `a.webp` file (symlink or copy) since both tiles reference the same image. The label `'A'` appearing twice in the tile array is fine — the game randomizes tile order and the user just taps the matching one.
+
+**Approach for duplicate A**: Store the image once as `a.webp` in `alphabet-s-z/`. The TILE_IMAGES map will have `'A': require(...)`. Both tiles in gameStore reference `en: 'A'` and resolve to the same image. The game handles duplicate labels fine since it uses array index for matching.
+
+## Step 2 — Create pack icons (256×256 PNG)
+
+For each pack, create a 256×256 icon: pastel circle background with centered character.
+
+| Pack | Icon character | Circle color (pastel) |
+|------|---------------|----------------------|
+| `numbers-basic` | 1 | yellow #F9E07F |
+| `alphabet-basic` | A | pink #F4B8C1 |
+| `numbers-full` | 5 | green #A8D8B9 |
+| `alphabet-a-i` | E | blue #A8D4E6 |
+| `alphabet-j-r` | M | purple #C5B8D9 |
+| `alphabet-s-z` | S | teal #8ECFC0 |
+
+Use `sharp` to:
+- Create 256×256 canvas with the pastel color
+- Apply circular mask (clip to circle)
+- Composite the source character PNG (resized to ~160px tall, centered)
+- Save as PNG to `assets/game-packs/icons/`
+
+Filenames: `number_1_icon.png`, `letter_a_icon.png`, `number_5_icon.png`, `letter_e_icon.png`, `letter_m_icon.png`, `letter_s_icon.png`
+
+## Step 3 — Update `scripts/process-images.ts`
+
+Add the 6 new pack IDs to the `PACKS` array so the script includes them in the auto-generated `tileImages.ts`.
+
+**File**: `scripts/process-images.ts` (line 14)
+
+## Step 4 — Run image processing
+
+```bash
+npx tsx scripts/process-images.ts
+```
+
+This regenerates `src/assets/tileImages.ts` with require() entries for all packs including the new ones.
+
+## Step 5 — Add pack definitions to `gameStore.ts`
+
+**File**: `src/stores/gameStore.ts`
+
+Add 6 new entries to `bundledPacksData` array (after existing 8 packs, sortOrder 9–14):
+
+- Numbers use `supportedLanguages: allLanguages`
+- Alphabet packs use `supportedLanguages: ['en'] as SupportedLanguage[]`
+- Each tile: `{ imageUrl: '', labels: { en: 'one', es: 'uno', ... } }` for numbers, `{ imageUrl: '', labels: { en: 'A' } }` for alphabet
+
+## Step 6 — Add icon mappings to `MainScreen.tsx`
+
+**File**: `src/screens/MainScreen.tsx` (lines 29–38)
+
+Add 6 new entries to `PACK_ICON_MAP`:
+```typescript
+'numbers-basic': require('../../assets/game-packs/icons/number_1_icon.png'),
+'alphabet-basic': require('../../assets/game-packs/icons/letter_a_icon.png'),
+'numbers-full': require('../../assets/game-packs/icons/number_5_icon.png'),
+'alphabet-a-i': require('../../assets/game-packs/icons/letter_e_icon.png'),
+'alphabet-j-r': require('../../assets/game-packs/icons/letter_m_icon.png'),
+'alphabet-s-z': require('../../assets/game-packs/icons/letter_s_icon.png'),
+```
+
+## Step 7 — Modify TTS to just say the label for these packs
+
+**File**: `src/services/media/ttsService.ts`
+
+Currently all packs use "Where is the {label}?" template. For number/alphabet packs, the audio should just say the label itself ("one", "A").
+
+Add a set of pack IDs that use label-only prompts:
+
+```typescript
+const LABEL_ONLY_PACKS = new Set([
+  'numbers-basic', 'numbers-full',
+  'alphabet-basic', 'alphabet-a-i', 'alphabet-j-r', 'alphabet-s-z',
+]);
+```
+
+In the `speak()` function, after the bundled audio check, choose the text based on pack ID:
+
+```typescript
+const text = packId && LABEL_ONLY_PACKS.has(packId)
+  ? label
+  : template.replace('{label}', label);
+```
+
+No pre-generated audio files needed — the system TTS will just speak the word/letter directly.
+
+## Files Modified
+
+| File | Change |
+|------|--------|
+| `scripts/process-images.ts` | Add 6 pack IDs to PACKS array |
+| `src/assets/tileImages.ts` | Auto-regenerated by script |
+| `src/stores/gameStore.ts` | Add 6 pack definitions to bundledPacksData |
+| `src/screens/MainScreen.tsx` | Add 6 entries to PACK_ICON_MAP |
+| `src/services/media/ttsService.ts` | Add LABEL_ONLY_PACKS set, skip "Where is the" for number/alphabet packs |
+
+## New Files Created
+
+| File | Purpose |
+|------|---------|
+| `scripts/process-new-packs.ts` | One-time script to process source font images → 512×512 WebP tiles + 256×256 circular icons |
+| `assets/game-packs/tiles/numbers-basic/*.webp` | 4 tile images |
+| `assets/game-packs/tiles/numbers-full/*.webp` | 9 tile images |
+| `assets/game-packs/tiles/alphabet-basic/*.webp` | 4 tile images |
+| `assets/game-packs/tiles/alphabet-a-i/*.webp` | 9 tile images |
+| `assets/game-packs/tiles/alphabet-j-r/*.webp` | 9 tile images |
+| `assets/game-packs/tiles/alphabet-s-z/*.webp` | 9 tile images (including duplicate A) |
+| `assets/game-packs/icons/number_1_icon.png` | Icon for numbers-basic |
+| `assets/game-packs/icons/letter_a_icon.png` | Icon for alphabet-basic |
+| `assets/game-packs/icons/number_5_icon.png` | Icon for numbers-full |
+| `assets/game-packs/icons/letter_e_icon.png` | Icon for alphabet-a-i |
+| `assets/game-packs/icons/letter_m_icon.png` | Icon for alphabet-j-r |
+| `assets/game-packs/icons/letter_s_icon.png` | Icon for alphabet-s-z |
+
+## Verification
+
+1. `npx tsc --noEmit` — zero errors
+2. `npx expo start` — app builds without asset errors
+3. MainScreen: 14 balls visible (8 existing + 6 new), new packs show character icons on pastel circles
+4. Free packs (numbers-basic, alphabet-basic): tap opens GamePlayScreen with 4-tile grid
+5. Premium packs: tap shows StartTrial modal for free users
+6. GamePlayScreen: characters display correctly in tiles, TTS prompts work ("Where is the one?", "Where is the A?")
+7. Numbers packs: switching language to Spanish prompts "Donde esta el uno?" etc.
+8. Alphabet packs: language selector only shows English option
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+push and update documentation so we know what changed and we can revert if necessary
