@@ -97,3 +97,23 @@ Sometimes when I tap and hold to record audio, I tap on the side of the icon and
 ---
 
 for when users are playing the game, I want to move the title “Bright Sprouts”, picture of the kids, and subtitle “The Learning Game you create” much higher up (15-20% up) on the screen so there is more room to see the “hint” word and the game tiles together. Separately the hint word and game tiles can move up by 10%. Unlock the 6 and 9 game tiles to free users so it’s easy for me to test for now, I’ll need to revert this after testing.
+
+---
+
+ok, I want to test all of these locally now
+
+---
+
+what is an eas build to test without production
+
+---
+
+what are the rules for when the toast message appears to point people towards creating their own game?
+
+---
+
+i want to show it more frequently and for it to last longer, what do you recommend?
+
+---
+
+yes and document the changes so we can easily revert if needed, Also change the "+" icon color in the ball to be the same color as the "+" icon on the top right, they should both be the grey color instead of one white and one grey
