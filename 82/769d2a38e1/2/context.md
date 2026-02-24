@@ -48,3 +48,7 @@ i want to show it more frequently and for it to last longer, what do you recomme
 
 yes and document the changes so we can easily revert if needed, Also change the "+" icon color in the ball to be the same color as the "+" icon on the top right, they should both be the grey color instead of one white and one grey
 
+### Prompt 10
+
+if i go to the settings view and type my birth year but don't complete it and go back to the main screen, or if I go all the way through to the parent controls screen and then back to main, I don't see the hint to create a new game. Same thing if I start a game but don't complete the game, I don't get the hint again
+
