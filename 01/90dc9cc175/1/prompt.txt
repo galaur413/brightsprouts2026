@@ -1,0 +1,76 @@
+Implement the following plan:
+
+# Fix Loading Screen Hang on iOS Dev Build
+
+## Context
+The app is stuck on the LoadingScreen (kids picture + "BRIGHT SPROUTS" + spinner) because `isLoading` in `authStore` never becomes `false`. Investigation found two bugs causing this:
+
+**Bug 1 (most likely crash):** In `App.tsx` line 64, `startRevenueCatListener()` calls `Purchases.addCustomerInfoUpdateListener()` immediately — but `revenueCatService.initialize()` on line 51 is **async** and skips `Purchases.configure()` when the API key is empty or starts with `test_`. Calling a listener on an unconfigured RevenueCat SDK throws a native exception that silently kills the JS thread.
+
+**Bug 2 (design flaw):** `authStore.ts` line 2 statically imports `authService`, which triggers Firebase + GoogleSignin native module evaluation at module scope. The "dynamic import" in `useAuth.ts` is a no-op since the module is already loaded.
+
+## Changes
+
+### 1. `src/App.tsx` — Guard the RevenueCat listener (line 64)
+Only start the listener after `initialize()` completes, and only if RevenueCat was actually configured. Wrap in try/catch to prevent silent crashes.
+
+```typescript
+// Initialize RevenueCat and sync with auth state
+useEffect(() => {
+  let unsubRevenueCat: (() => void) | undefined;
+
+  const setup = async () => {
+    await revenueCatService.initialize();
+
+    // Only listen if RevenueCat was actually configured
+    if (revenueCatService.isInitialized()) {
+      unsubRevenueCat = useUserProfileStore.getState().startRevenueCatListener();
+    }
+  };
+  setup().catch(() => {});
+
+  const unsub = useAuthStore.subscribe((state, prevState) => {
+    const userId = state.user?.uid;
+    const prevUserId = prevState.user?.uid;
+    if (userId && userId !== prevUserId) {
+      revenueCatService.loginUser(userId);
+    } else if (!userId && prevUserId) {
+      revenueCatService.logoutUser();
+    }
+  });
+
+  return () => {
+    unsub();
+    unsubRevenueCat?.();
+  };
+}, []);
+```
+
+### 2. `src/services/subscription/revenueCatService.ts` — Expose `isInitialized()`
+Add a simple getter so callers can check before using the SDK:
+
+```typescript
+export const isInitialized = (): boolean => initialized;
+```
+
+### 3. Keep existing fixes
+- `useAuth.ts` — the 5s timeout + `.catch()` stays as defense-in-depth
+- `App.tsx` — the `Platform.OS === 'android'` guard on GoogleSignin.configure() stays
+
+## Files Modified
+- `src/App.tsx` — restructure RevenueCat useEffect
+- `src/services/subscription/revenueCatService.ts` — add `isInitialized()` export
+
+## Verification
+1. Reload iOS dev build — confirm loading screen no longer hangs
+2. Confirm MainScreen appears (either immediately or within 5s max)
+3. Confirm no red box / yellow warning about RevenueCat
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+commit this
