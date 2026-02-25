@@ -13,6 +13,8 @@ import { useUserProfileStore } from '../stores/userProfileStore';
 import { useAuthStore } from '../stores/authStore';
 import { useGameStore } from '../stores/gameStore';
 import { migrateDeviceGames } from '../utils/migrateDeviceGames';
+import { debugLog } from '../utils/debugLog';
+import { DebugOverlay } from '../components/ui/DebugOverlay';
 import type { RootScreenProps } from '../navigation/types';
 import type { PlanId } from '../types/subscription';
 import type { PurchasesPackage } from 'react-native-purchases';
@@ -86,7 +88,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   const handleContinue = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const pkg = selectedPlan === 'annual' ? annualPackage : monthlyPackage;
-    console.log('[Purchase] handleContinue — plan:', selectedPlan, 'pkg:', pkg?.identifier ?? 'null');
+    debugLog.info('[Purchase] handleContinue — plan:', selectedPlan, 'pkg:', pkg?.identifier ?? 'null');
     if (!pkg) {
       Alert.alert('Not Available', 'Subscription packages are loading. Please try again.');
       return;
@@ -95,11 +97,11 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     try {
       // Ensure RevenueCat knows this user before purchasing
       const userId = useAuthStore.getState().user?.uid;
-      console.log('[Purchase] auth userId:', userId ?? 'none');
+      debugLog.info('[Purchase] auth userId:', userId ?? 'none');
       if (userId) {
         await revenueCatService.loginUser(userId);
       }
-      console.log('[Purchase] calling purchasePackage (60s timeout)...');
+      debugLog.info('[Purchase] calling purchasePackage (60s timeout)...');
       const info = await Promise.race([
         revenueCatService.purchasePackage(pkg),
         new Promise<never>((_, reject) =>
@@ -107,7 +109,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
         ),
       ]);
       const premium = revenueCatService.isPremium(info);
-      console.log('[Purchase] result — isPremium:', premium);
+      debugLog.info('[Purchase] result — isPremium:', premium);
       if (premium) {
         useUserProfileStore.getState().setSubscriptionStatus('premium');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -116,7 +118,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     } catch (e: unknown) {
       const isCancelled =
         e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: boolean }).userCancelled;
-      console.warn('[Purchase] handleContinue error — cancelled:', isCancelled, 'error:', e);
+      debugLog.warn('[Purchase] handleContinue error — cancelled:', isCancelled, 'error:', e);
       if (!isCancelled) {
         const msg = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
         Alert.alert('Purchase Failed', msg);
@@ -149,12 +151,12 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   const handleContinueWithProvider = async (provider: 'apple' | 'google') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const localGames = [...useGameStore.getState().customGames];
-    console.log('[Purchase] handleContinueWithProvider — provider:', provider, 'localGames:', localGames.length);
+    debugLog.info('[Purchase] handleContinueWithProvider — provider:', provider, 'localGames:', localGames.length);
 
     setActiveProvider(provider);
     setIsPurchasing(true);
     try {
-      console.log('[Purchase] signing in with', provider, '...');
+      debugLog.info('[Purchase] signing in with', provider, '...');
       if (provider === 'apple') {
         await storeSignInWithApple();
       } else {
@@ -162,25 +164,25 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
       }
 
       const userId = useAuthStore.getState().user?.uid;
-      console.log('[Purchase] auth complete — userId:', userId ?? 'none');
+      debugLog.info('[Purchase] auth complete — userId:', userId ?? 'none');
       if (userId) {
         // Log into RevenueCat before purchasing (don't rely on async subscriber)
         await revenueCatService.loginUser(userId);
         if (localGames.length > 0) {
-          console.log('[Purchase] migrating', localGames.length, 'local games...');
+          debugLog.info('[Purchase] migrating', localGames.length, 'local games...');
           await migrateDeviceGames(userId, localGames);
         }
       }
 
       // Proceed with purchase
       const pkg = selectedPlan === 'annual' ? annualPackage : monthlyPackage;
-      console.log('[Purchase] selected pkg:', pkg?.identifier ?? 'null');
+      debugLog.info('[Purchase] selected pkg:', pkg?.identifier ?? 'null');
       if (!pkg) {
         Alert.alert('Not Available', 'Subscription packages are loading. Please try again.');
         return;
       }
 
-      console.log('[Purchase] calling purchasePackage (60s timeout)...');
+      debugLog.info('[Purchase] calling purchasePackage (60s timeout)...');
       const info = await Promise.race([
         revenueCatService.purchasePackage(pkg),
         new Promise<never>((_, reject) =>
@@ -188,7 +190,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
         ),
       ]);
       const premium = revenueCatService.isPremium(info);
-      console.log('[Purchase] result — isPremium:', premium);
+      debugLog.info('[Purchase] result — isPremium:', premium);
       if (premium) {
         useUserProfileStore.getState().setSubscriptionStatus('premium');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -197,7 +199,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     } catch (e: unknown) {
       const isCancelled =
         e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: boolean }).userCancelled;
-      console.warn('[Purchase] handleContinueWithProvider error — cancelled:', isCancelled, 'error:', e);
+      debugLog.warn('[Purchase] handleContinueWithProvider error — cancelled:', isCancelled, 'error:', e);
       if (!isCancelled) {
         const msg = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
         Alert.alert('Error', msg);
@@ -211,6 +213,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   const isBusy = isPurchasing || isRestoring;
 
   return (
+    <View style={{ flex: 1 }}>
     <ScreenContainer testID="unlock-premium-modal" scrollable>
       <View style={styles.content}>
         {/* Close X */}
@@ -413,6 +416,8 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
 
       </View>
     </ScreenContainer>
+    <DebugOverlay />
+    </View>
   );
 };
 
