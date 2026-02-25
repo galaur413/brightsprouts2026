@@ -417,14 +417,14 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
         {/* Terms & Privacy */}
         <View style={styles.legalRow}>
           <Pressable
-            onPress={() => Linking.openURL('https://brightsprouts.com/terms')}
+            onPress={() => Linking.openURL('https://brightsproutswebsite.vercel.app/terms')}
             accessibilityRole="link"
           >
             <Text style={styles.legalText}>Terms of Use</Text>
           </Pressable>
           <Text style={styles.legalSeparator}>|</Text>
           <Pressable
-            onPress={() => Linking.openURL('https://brightsprouts.com/privacy')}
+            onPress={() => Linking.openURL('https://brightsproutswebsite.vercel.app/privacy')}
             accessibilityRole="link"
           >
             <Text style={styles.legalText}>Privacy Policy</Text>
