@@ -1,0 +1,74 @@
+Implement the following plan:
+
+# Fix Oversized Alphabet/Number Pack Balls on MainScreen
+
+## Context
+The 6 new game packs (numbers + alphabet) have ball icons that appear ~1.35x larger than the original 8 packs on the MainScreen. The root cause: original icon PNGs have ~30-35px transparent padding around the artwork within their 256x256 canvas (~74% content fill), while the new icons fill the entire 256x256 canvas (100% content fill). Since `Ball.tsx` renders all icons at the same 88x88 diameter with `contentFit="cover"`, the new icons visually dominate.
+
+## Fix
+Scale down the new pack icons inside Ball.tsx by rendering them at 80% of the diameter — matching the visual content size of the originals (~74-78% fill). This avoids modifying any asset files.
+
+### `src/components/main-screen/Ball.tsx` (lines 103-112)
+Add a size check: if the ball's pack ID is one of the 6 new packs, render the icon smaller within the same ball container.
+
+**Current code:**
+```tsx
+) : hasIcon ? (
+  <Image
+    source={config.iconImage}
+    style={{
+      width: diameter,
+      height: diameter,
+      borderRadius: config.radius,
+    }}
+    contentFit="cover"
+  />
+```
+
+**New code:**
+```tsx
+) : hasIcon ? (
+  <Image
+    source={config.iconImage}
+    style={{
+      width: config.iconScale ? diameter * config.iconScale : diameter,
+      height: config.iconScale ? diameter * config.iconScale : diameter,
+      borderRadius: config.radius,
+    }}
+    contentFit="cover"
+  />
+```
+
+### `src/screens/MainScreen.tsx` (~line 84)
+When building the ball config for the 6 new packs, add `iconScale: 0.75` to shrink their icons to match the originals.
+
+```tsx
+const SCALED_ICON_PACKS = new Set([
+  'numbers-basic', 'numbers-full',
+  'alphabet-basic', 'alphabet-a-i', 'alphabet-j-r', 'alphabet-s-z',
+]);
+```
+
+Then in the ball config builder, add `iconScale` when the pack is in that set.
+
+### `src/types/types.ts`
+Add optional `iconScale?: number` to `BallConfig`.
+
+## Files Modified
+- `src/components/main-screen/Ball.tsx` — use `iconScale` when rendering icon
+- `src/screens/MainScreen.tsx` — set `iconScale: 0.75` for the 6 new packs
+- `src/types/types.ts` — add `iconScale` to BallConfig type
+
+## Verification
+1. Reload app — all 14 pack balls should appear visually the same size
+2. Letters/numbers should be clearly readable (not too small)
+3. Physics behavior unchanged (radius stays 44 for all)
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+commit this and push
