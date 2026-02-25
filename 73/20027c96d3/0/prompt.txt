@@ -1,0 +1,227 @@
+Implement the following plan:
+
+# App Store Submission — Full Checklist
+
+## Context
+BrightSprouts is feature-complete and being TestFlight tested. This is everything remaining before submitting for full App Store review, organized by priority, with bundle size optimization and a test matrix for free/paid experiences.
+
+---
+
+## CRITICAL — Must Fix
+
+### 1. Revert TEMP free-tier bypass ✅ DO NOW
+- **File:** `src/screens/AddImageVoiceCueScreen.tsx`
+- Line 73: uncomment `if (isFree && count > 4)` paywall redirect
+- Line 253: change `const isLocked = false` → `isFree && count > 4`
+- **How:** `git revert 7284db5` or manually restore both lines
+
+### 2. RevenueCat production keys + App Store products
+- Create subscription products in App Store Connect (Monthly $4.99, Yearly $47.99)
+- Create matching offerings in RevenueCat dashboard with `premium` entitlement
+- Add `EXPO_PUBLIC_REVENUECAT_API_KEY_IOS` to EAS secrets
+- Test full Sandbox purchase flow
+
+### 3. Privacy Policy URL (Apple requires for all apps)
+- Host a privacy policy page covering: Firebase auth, photos, voice recordings, COPPA (ages 1–4)
+- Add URL to App Store Connect → App Information
+
+### 4. Terms of Service (Apple requires for subscription apps)
+- Host terms page with: auto-renewal terms, cancellation instructions, pricing
+- Add URL to App Store Connect
+
+---
+
+## SHOULD DO — Strongly Recommended
+
+### 5. Delete `.originals` directory — saves 109 MB ✅ DO NOW
+- **Path:** `assets/game-packs/.originals/` — 109 MB on disk
+- **Action:** `rm -rf assets/game-packs/.originals/`
+
+### 6. Remove unused image assets — saves ~14 KB
+- `assets/images/greencheck.png` (5.7 KB) — replaced by SVG CheckmarkIcon in GamePlayScreen
+- `assets/images/redx.png` (6.8 KB) — replaced by SVG XMarkIcon in GamePlayScreen
+- Zero references in `src/` — safe to delete
+
+### 7. Remove `expo-audio` npm package — saves native binary size
+- `expo-audio` is in `package.json` but **zero imports** in any `.ts/.tsx` file
+- All code uses `expo-av` exclusively
+- **Keep the expo-audio plugin in `app.json`** — still needed for microphone permission descriptor
+- **Remove from package.json:** `npm uninstall expo-audio --legacy-peer-deps`
+- The plugin config in `app.json` uses the Expo config plugin system, not the npm package at runtime
+
+### 8. Delete dead code screens
+- `src/screens/SignUpScreen.tsx` — unreachable
+- `src/screens/LogInScreen.tsx` — unreachable
+- `src/navigation/AuthNavigator.tsx` — never navigated to
+- `src/screens/DevComponentShowcase.tsx` — zero imports
+- Update `src/navigation/RootNavigator.tsx` (remove Auth screen) and `src/navigation/types.ts`
+
+### 9. Remove console.warn statements
+- `src/components/game/ImagePickerButton.tsx` lines 30, 40
+
+### 10. App Store Connect metadata
+- App description, keywords, screenshots, age rating (4+), category (Education), support URL
+
+---
+
+## NICE TO HAVE — Polish
+
+### 11. Compress app icon & splash
+- `assets/images/icon.png` — 1.5 MB (1024×1024, could be ~200 KB with pngquant)
+- `assets/images/adaptive-icon.png` — 1.5 MB (same opportunity)
+- `assets/images/splash-icon.png` — 586 KB (could be ~150 KB)
+- `assets/images/kids_illustration.png` — 589 KB (could be ~150 KB)
+- **Tool:** `pngquant --quality=80-95 --force --output out.png input.png`
+- **Savings:** ~3.5 MB → ~700 KB (est. ~2.8 MB saved)
+
+### 12. Error Boundary at app root
+- Wrap root navigator in `src/App.tsx` to catch render crashes gracefully
+
+### 13. Privacy/Terms links in-app
+- Add menu items in `src/screens/ParentControlsScreen.tsx` → `Linking.openURL()`
+
+---
+
+## Bundle Size Summary
+
+| Item | Current Size | Action | Savings |
+|------|-------------|--------|---------|
+| `.originals/` | 109 MB | Delete directory | ~109 MB |
+| App icon + splash PNGs | ~4.2 MB | Compress with pngquant | ~3 MB |
+| `greencheck.png` + `redx.png` | 12.5 KB | Delete (replaced by SVGs) | 12.5 KB |
+| `expo-audio` package | ~varies | npm uninstall | binary size |
+| Dead code screens | ~4 files | Delete | trivial |
+| **Audio clips** | **4.6 MB** | **Keep** — used by tileAudio.ts | 0 |
+| **Tile WebPs** | **2.7 MB** | **Keep** — already optimized | 0 |
+| **Fonts** | **435 KB** | **Keep** — all 3 used | 0 |
+
+**Biggest win: deleting `.originals/` saves 109 MB.**
+
+---
+
+## TEST MATRIX — Free Experience
+
+### First Launch (Anonymous)
+- [ ] LoadingScreen ~2s → MainScreen
+- [ ] 14 balls bouncing (8 original + 6 new)
+- [ ] Free packs (no lock): insects, jungle-animals, vegetables, fruits, numbers-basic, alphabet-basic
+- [ ] Premium packs (lock badge): nature, sea-animals, farm-animals, vehicles, numbers-full, alphabet-a-i, alphabet-j-r, alphabet-s-z
+- [ ] Create ball (yellow dashed "+") visible since 0 custom games
+- [ ] Tooltip appears near "+" corner, auto-dismisses after 8s, reappears on screen return
+
+### Playing Free Packs
+- [ ] Tap insects → 9 tiles in 3×3, TTS: "Where is the ladybug?"
+- [ ] Tap numbers-basic → 4 tiles in 2×2, TTS: "one" (label only, no "Where is the")
+- [ ] Tap alphabet-basic → 4 tiles in 2×2, TTS: "ay", "bee", "see", "dee" (phonetic)
+- [ ] Correct tile → green checkmark stays; wrong tile → red X 600ms + shake + audio replay
+- [ ] Complete all tiles → celebration
+
+### Tapping Premium Pack (Free User)
+- [ ] Tap any premium ball → StartTrial modal (NOT GamePlayScreen)
+
+### Create Custom Game (Free, 1st Game)
+- [ ] "+" corner or create ball → AgeVerification → CreateGame
+- [ ] Name game → NEXT → AddImageVoiceCueScreen
+- [ ] Tile count: 4 selected, 6 and 9 show lock icons
+- [ ] Tap 6 or 9 → StartTrial modal
+- [ ] Complete 4 tiles with photos + voice → save
+- [ ] Ball appears on MainScreen, create ball + tooltip disappear
+
+### Create 2nd Custom Game (Free — Blocked)
+- [ ] Navigate to CreateGame → Alert: "1 Custom Game Limit Reached"
+- [ ] "Upgrade" → StartTrial; "Maybe Later" → goes back
+
+### Language (Free User)
+- [ ] ParentControls → Change Language → English selectable, others locked with lock icon
+- [ ] Tap locked language → StartTrial modal
+
+---
+
+## TEST MATRIX — Upgrade Path
+
+### Unauthenticated → Purchase (iOS)
+- [ ] StartTrial: plan cards (Annual pre-selected -20%, Monthly), trial toggle
+- [ ] "CONTINUE WITH APPLE" button (black bg)
+- [ ] Apple Sign-In → authenticate
+- [ ] Local games migrated to Firebase
+- [ ] Purchase sheet → complete → modal closes → premium status
+
+### Unauthenticated → Purchase (Android)
+- [ ] "CONTINUE WITH GOOGLE" button (white bg)
+- [ ] Same flow with Google Sign-In
+
+### Auth Succeeds, Purchase Cancelled
+- [ ] Sign in succeeds → purchase sheet → cancel
+- [ ] User now has free Firebase account
+- [ ] Next StartTrial visit: "CONTINUE" button (no Apple/Google — already authed)
+- [ ] Premium packs still locked
+
+### Restore Purchase
+- [ ] "RESTORE PURCHASE" link at bottom of StartTrial
+- [ ] Previous subscription → updates to premium
+- [ ] No subscription → Alert "No purchases found"
+
+---
+
+## TEST MATRIX — Premium Experience
+
+### After Upgrade
+- [ ] All 14 packs accessible, no lock badges
+- [ ] numbers-full: 9 tiles in 3×3, TTS: "one"..."nine"
+- [ ] alphabet-a-i: 9 tiles, TTS: "ay"..."eye"
+- [ ] alphabet-s-z: 9 tiles (S–Z + A), TTS: "ess"..."zee", "ay"
+
+### Language (Premium)
+- [ ] Switch to Spanish → play insects: prompt "mariquita", TTS "Donde esta el mariquita?"
+- [ ] Play numbers-basic: prompt "uno", TTS: "uno"
+- [ ] Play alphabet: still "A" (English-only, letters universal)
+- [ ] Switch to Chinese → numbers: "一", TTS: "一"
+
+### Custom Games (Premium)
+- [ ] No 1-game limit
+- [ ] Can select 6 and 9 tiles (no lock)
+- [ ] 6-tile game: 2×3 grid (2 columns, 3 rows)
+- [ ] Games sync to Firebase
+
+### Parent Controls (Authenticated)
+- [ ] Shows display name, PREMIUM badge (green)
+- [ ] "SIGN OUT" and "DELETE ACCOUNT" visible
+- [ ] Sign out → MainScreen, reverts to free
+- [ ] Delete account → double confirmation → permanent erasure → MainScreen
+
+---
+
+## Build & Submit Sequence
+
+1. Revert TEMP commit (`git revert 7284db5`)
+2. Delete `.originals/` directory
+3. Delete dead code (SignUp, LogIn, AuthNavigator, DevComponentShowcase)
+4. Remove unused images (greencheck.png, redx.png)
+5. Remove console.warn (ImagePickerButton)
+6. `npm uninstall expo-audio --legacy-peer-deps`
+7. (Optional) Compress icon/splash PNGs with pngquant
+8. `npx tsc --noEmit` — zero errors
+9. Test in Simulator
+10. Run through test matrix on device
+11. Add RevenueCat production keys to EAS secrets
+12. Test Sandbox purchases
+13. `eas build --profile production --platform ios`
+14. `eas submit --platform ios`
+15. Fill App Store Connect metadata + privacy/terms URLs
+16. Submit for review
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+<task-notification>
+<task-id>b2e4397</task-id>
+<tool-use-id>toolu_01SaaBe7Y27K4ib27iMk3UUx</tool-use-id>
+<output-file>REDACTED.output</output-file>
+<status>completed</status>
+<summary>Background command "Start Expo dev server" completed (exit code 0)</summary>
+</task-notification>
+Read the output file to retrieve the result: REDACTED.output

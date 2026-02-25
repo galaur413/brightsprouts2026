@@ -1,0 +1,31 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "7320027c96d3",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "assets/images/greencheck.png",
+    "assets/images/redx.png",
+    "src/navigation/AuthNavigator.tsx",
+    "src/screens/DevComponentShowcase.tsx",
+    "src/screens/LogInScreen.tsx",
+    "src/screens/SignUpScreen.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/73/20027c96d3/0/metadata.json",
+      "transcript": "/73/20027c96d3/0/full.jsonl",
+      "context": "/73/20027c96d3/0/context.md",
+      "content_hash": "/73/20027c96d3/0/content_hash.txt",
+      "prompt": "/73/20027c96d3/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 35,
+    "cache_creation_tokens": 42342,
+    "cache_read_tokens": 1044139,
+    "output_tokens": 4472,
+    "api_call_count": 17
+  }
+}

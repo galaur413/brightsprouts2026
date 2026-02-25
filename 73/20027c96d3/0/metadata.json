@@ -1,0 +1,36 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "7320027c96d3",
+  "session_id": "963f3d73-c319-482c-af2a-626dca00d72b",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-25T00:48:57.505028Z",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "assets/images/greencheck.png",
+    "assets/images/redx.png",
+    "src/navigation/AuthNavigator.tsx",
+    "src/screens/DevComponentShowcase.tsx",
+    "src/screens/LogInScreen.tsx",
+    "src/screens/SignUpScreen.tsx"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "56be008b-16d2-48ca-abe7-ba2ad100db60",
+  "token_usage": {
+    "input_tokens": 35,
+    "cache_creation_tokens": 42342,
+    "cache_read_tokens": 1044139,
+    "output_tokens": 4472,
+    "api_call_count": 17
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-25T00:48:57.357254Z",
+    "agent_lines": 0,
+    "human_added": 0,
+    "human_modified": 42,
+    "human_removed": 1261,
+    "total_committed": 0,
+    "agent_percentage": 0
+  },
+  "transcript_path": ".claude/projects/-Users-garrett-Documents-claudeprojects-brightsprouts/963f3d73-c319-482c-af2a-626dca00d72b.jsonl"
+}
