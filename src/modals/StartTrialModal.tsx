@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, Switch, Alert, Platform } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { ColoredTitle } from '../components/ui/ColoredTitle';
@@ -51,16 +52,20 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   const storeSignInWithApple = useAuthStore((s) => s.signInWithApple);
   const storeSignInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
 
-  useEffect(() => {
-    const fetchOfferings = async () => {
-      const offerings = await revenueCatService.getOfferings();
-      if (offerings?.current) {
-        setAnnualPackage(offerings.current.annual ?? null);
-        setMonthlyPackage(offerings.current.monthly ?? null);
-      }
-    };
-    fetchOfferings();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      const fetchOfferings = async () => {
+        // Ensure RevenueCat is initialized (no-op if already done)
+        await revenueCatService.initialize();
+        const offerings = await revenueCatService.getOfferings();
+        if (offerings?.current) {
+          setAnnualPackage(offerings.current.annual ?? null);
+          setMonthlyPackage(offerings.current.monthly ?? null);
+        }
+      };
+      fetchOfferings();
+    }, []),
+  );
 
   const handleClose = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
