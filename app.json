@@ -18,7 +18,8 @@
       "bundleIdentifier": "com.brightsprouts.app",
       "usesAppleSignIn": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMicrophoneUsageDescription": "BrightSprouts needs microphone access so you can record voice cues for your games."
       }
     },
     "android": {
@@ -44,12 +45,6 @@
         {
           "cameraPermission": "BrightSprouts needs camera access so you can take photos for your custom games.",
           "photosPermission": "BrightSprouts needs photo access so you can pick images for your custom games."
-        }
-      ],
-      [
-        "expo-audio",
-        {
-          "microphonePermission": "BrightSprouts needs microphone access so you can record voice cues for your games."
         }
       ],
       "@react-native-google-signin/google-signin",

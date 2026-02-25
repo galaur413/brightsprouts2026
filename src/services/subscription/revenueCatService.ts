@@ -19,8 +19,7 @@ export const initialize = async (userId?: string): Promise<void> => {
   if (initialized) return;
 
   const apiKey = Platform.OS === 'ios' ? IOS_API_KEY : ANDROID_API_KEY;
-  // Skip if no key or if using a test key in a production build
-  if (!apiKey || apiKey.startsWith('test_')) return;
+  if (!apiKey) return;
 
   Purchases.setLogLevel(LOG_LEVEL.DEBUG);
   Purchases.configure({ apiKey, appUserID: userId || undefined });
