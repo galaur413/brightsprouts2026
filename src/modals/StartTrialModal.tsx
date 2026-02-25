@@ -86,6 +86,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   const handleContinue = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const pkg = selectedPlan === 'annual' ? annualPackage : monthlyPackage;
+    console.log('[Purchase] handleContinue — plan:', selectedPlan, 'pkg:', pkg?.identifier ?? 'null');
     if (!pkg) {
       Alert.alert('Not Available', 'Subscription packages are loading. Please try again.');
       return;
@@ -94,16 +95,20 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     try {
       // Ensure RevenueCat knows this user before purchasing
       const userId = useAuthStore.getState().user?.uid;
+      console.log('[Purchase] auth userId:', userId ?? 'none');
       if (userId) {
         await revenueCatService.loginUser(userId);
       }
+      console.log('[Purchase] calling purchasePackage (60s timeout)...');
       const info = await Promise.race([
         revenueCatService.purchasePackage(pkg),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error('Purchase timed out. Please try again.')), 60_000),
         ),
       ]);
-      if (revenueCatService.isPremium(info)) {
+      const premium = revenueCatService.isPremium(info);
+      console.log('[Purchase] result — isPremium:', premium);
+      if (premium) {
         useUserProfileStore.getState().setSubscriptionStatus('premium');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         navigation.goBack();
@@ -111,6 +116,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     } catch (e: unknown) {
       const isCancelled =
         e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: boolean }).userCancelled;
+      console.warn('[Purchase] handleContinue error — cancelled:', isCancelled, 'error:', e);
       if (!isCancelled) {
         const msg = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
         Alert.alert('Purchase Failed', msg);
@@ -143,10 +149,12 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   const handleContinueWithProvider = async (provider: 'apple' | 'google') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const localGames = [...useGameStore.getState().customGames];
+    console.log('[Purchase] handleContinueWithProvider — provider:', provider, 'localGames:', localGames.length);
 
     setActiveProvider(provider);
     setIsPurchasing(true);
     try {
+      console.log('[Purchase] signing in with', provider, '...');
       if (provider === 'apple') {
         await storeSignInWithApple();
       } else {
@@ -154,28 +162,34 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
       }
 
       const userId = useAuthStore.getState().user?.uid;
+      console.log('[Purchase] auth complete — userId:', userId ?? 'none');
       if (userId) {
         // Log into RevenueCat before purchasing (don't rely on async subscriber)
         await revenueCatService.loginUser(userId);
         if (localGames.length > 0) {
+          console.log('[Purchase] migrating', localGames.length, 'local games...');
           await migrateDeviceGames(userId, localGames);
         }
       }
 
       // Proceed with purchase
       const pkg = selectedPlan === 'annual' ? annualPackage : monthlyPackage;
+      console.log('[Purchase] selected pkg:', pkg?.identifier ?? 'null');
       if (!pkg) {
         Alert.alert('Not Available', 'Subscription packages are loading. Please try again.');
         return;
       }
 
+      console.log('[Purchase] calling purchasePackage (60s timeout)...');
       const info = await Promise.race([
         revenueCatService.purchasePackage(pkg),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error('Purchase timed out. Please try again.')), 60_000),
         ),
       ]);
-      if (revenueCatService.isPremium(info)) {
+      const premium = revenueCatService.isPremium(info);
+      console.log('[Purchase] result — isPremium:', premium);
+      if (premium) {
         useUserProfileStore.getState().setSubscriptionStatus('premium');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         navigation.goBack();
@@ -183,6 +197,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     } catch (e: unknown) {
       const isCancelled =
         e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: boolean }).userCancelled;
+      console.warn('[Purchase] handleContinueWithProvider error — cancelled:', isCancelled, 'error:', e);
       if (!isCancelled) {
         const msg = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
         Alert.alert('Error', msg);
