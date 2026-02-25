@@ -1,5 +1,14 @@
 # Claude Code Configuration - Claude Flow V3
 
+## Hooks Warning
+
+Do NOT add `entire hooks claude-code ...` commands to `.claude/settings.json`.
+They were removed on 2026-02-25 because they broke Claude Code — the `entire` CLI
+expects structured stdin input that Claude Code hooks don't provide, causing
+`"failed to parse hook input: empty input"` on every event (session start, prompt
+submit, tool use). This made Claude completely non-functional in this project.
+Only `node .claude/helpers/*` hooks are compatible.
+
 ## Behavioral Rules (Always Enforced)
 
 - Do what has been asked; nothing more, nothing less
