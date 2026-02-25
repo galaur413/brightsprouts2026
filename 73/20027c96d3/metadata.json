@@ -8,11 +8,11 @@
     "app.json",
     "src/App.tsx",
     "src/components/game/ImagePickerButton.tsx",
+    "src/modals/StartTrialModal.tsx",
     "src/navigation/RootNavigator.tsx",
     "src/navigation/index.ts",
     "src/navigation/types.ts",
     "src/screens/AddImageVoiceCueScreen.tsx",
-    "src/services/media/ttsService.ts",
     "src/services/subscription/revenueCatService.ts"
   ],
   "sessions": [
@@ -32,10 +32,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 163,
-    "cache_creation_tokens": 217986,
-    "cache_read_tokens": 2816431,
-    "output_tokens": 1473,
-    "api_call_count": 39
+    "input_tokens": 166,
+    "cache_creation_tokens": 214990,
+    "cache_read_tokens": 3100427,
+    "output_tokens": 2745,
+    "api_call_count": 42
   }
 }

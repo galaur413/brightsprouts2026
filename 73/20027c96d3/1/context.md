@@ -24,3 +24,19 @@ document the changes so we can reference this later
 
 commit this
 
+### Prompt 4
+
+push it
+
+### Prompt 5
+
+I'm testing a "profile preview" build and I went to upgrade to a premium plan it didn't work. It froze so I cosed out the trial upgrade screen, when I went back to tap continue then it says. "Not Available Subscription packages are loading. Please try again. Ok"
+
+### Prompt 6
+
+[Image: source: /Users/garrett/Downloads/Screenshot 2026-02-24 at 6.53.22 PM.png]
+
+### Prompt 7
+
+commit and push this
+
