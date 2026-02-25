@@ -1,0 +1,45 @@
+Implement the following plan:
+
+# Fix: Alphabet "A" TTS sounds like "I"
+
+## Context
+In the free alphabet-basic pack (A, B, C, D), the letter "A" voice cue sounds like "I"/"eye" instead of "ay". There are no bundled audio files for alphabet packs — the system TTS fallback is always used. The `letterPhonetics` map passes `'ay'` to iOS `Speech.speak()`, but the TTS engine mispronounces that string.
+
+## Root Cause
+`src/services/media/ttsService.ts` line 50: `A: 'ay'`
+
+iOS TTS reads the string `"ay"` with a long-I vowel (sounds like "eye"). This is an iOS speech synthesis quirk — "ay" is not reliably interpreted as the letter-A sound.
+
+## Fix
+**File:** `src/services/media/ttsService.ts` line 50
+
+Change `A: 'ay'` to `A: 'eh'`
+
+```
+// Before:
+A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee',
+
+// After:
+A: 'eh', B: 'bee', C: 'see', D: 'dee', E: 'ee',
+```
+
+Single-character change in one file, one line.
+
+## Verification
+1. Run the app on device
+2. Tap alphabet-basic pack → play the game
+3. When prompted for "A", TTS should say the letter-A sound, not "I"/"eye"
+4. Verify B ("bee"), C ("see"), D ("dee") still sound correct
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+document the changes so we can reference this later
+
+---
+
+commit this
