@@ -26,6 +26,11 @@ type MainScreenProps = CompositeScreenProps<
 
 const kidsIllustration = require('../../assets/images/kids_illustration.png');
 
+const SCALED_ICON_PACKS = new Set([
+  'numbers-basic', 'numbers-full',
+  'alphabet-basic', 'alphabet-a-i', 'alphabet-j-r', 'alphabet-s-z',
+]);
+
 const PACK_ICON_MAP: Record<string, number> = {
   'insects': require('../../assets/game-packs/icons/lady_bug_icon.png'),
   'jungle-animals': require('../../assets/game-packs/icons/monkey_icon.png'),
@@ -84,6 +89,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
       radius: 44,
       color: colors.ballColors[index % colors.ballColors.length],
       iconImage: PACK_ICON_MAP[pack.id],
+      iconScale: SCALED_ICON_PACKS.has(pack.id) ? 0.75 : undefined,
       gameId: pack.id,
       packType: 'bundled' as const,
       isPremium: pack.isPremium,

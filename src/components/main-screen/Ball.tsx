@@ -104,8 +104,8 @@ export const Ball: React.FC<BallProps> = ({
           <Image
             source={config.iconImage}
             style={{
-              width: diameter,
-              height: diameter,
+              width: config.iconScale ? diameter * config.iconScale : diameter,
+              height: config.iconScale ? diameter * config.iconScale : diameter,
               borderRadius: config.radius,
             }}
             contentFit="cover"

@@ -9,6 +9,7 @@ export interface BallConfig {
   packType: 'bundled' | 'custom';
   isPremium: boolean;
   isCreateBall?: boolean;
+  iconScale?: number;
 }
 
 export interface PhysicsConfig {
