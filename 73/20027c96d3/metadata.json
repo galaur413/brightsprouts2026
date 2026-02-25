@@ -3,14 +3,16 @@
   "checkpoint_id": "7320027c96d3",
   "strategy": "manual-commit",
   "branch": "master",
-  "checkpoints_count": 1,
+  "checkpoints_count": 2,
   "files_touched": [
-    "assets/images/greencheck.png",
-    "assets/images/redx.png",
-    "src/navigation/AuthNavigator.tsx",
-    "src/screens/DevComponentShowcase.tsx",
-    "src/screens/LogInScreen.tsx",
-    "src/screens/SignUpScreen.tsx"
+    "app.json",
+    "src/App.tsx",
+    "src/components/game/ImagePickerButton.tsx",
+    "src/navigation/RootNavigator.tsx",
+    "src/navigation/index.ts",
+    "src/navigation/types.ts",
+    "src/screens/AddImageVoiceCueScreen.tsx",
+    "src/services/subscription/revenueCatService.ts"
   ],
   "sessions": [
     {
@@ -22,10 +24,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 35,
-    "cache_creation_tokens": 42342,
-    "cache_read_tokens": 1044139,
-    "output_tokens": 4472,
-    "api_call_count": 17
+    "input_tokens": 127,
+    "cache_creation_tokens": 200441,
+    "cache_read_tokens": 2454159,
+    "output_tokens": 1430,
+    "api_call_count": 30
   }
 }

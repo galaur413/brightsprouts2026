@@ -225,3 +225,56 @@ If this plan can be broken down into multiple independent tasks, consider using 
 <summary>Background command "Start Expo dev server" completed (exit code 0)</summary>
 </task-notification>
 Read the output file to retrieve the result: REDACTED.output
+
+---
+
+How do I and what do I need done in the code and on revenuecat potentially to test upgrading for free to a paid plan?
+
+---
+
+I'm trying to add a "New App Store app" on revenue cat, it's asking for a P8 key file plus key id and issuer id
+
+---
+
+ok got it connected, now how do I create the subscription products
+
+---
+
+added the key to .env, what build can I do to test without testflight
+
+---
+
+where do I do this?   For sandbox purchases to work on-device:                                                                                                                                       
+  - Settings → App Store → Sandbox Account → sign in with your sandbox tester email                                                                                              
+  - The purchase sheet will say "Environment: Sandbox" at the top
+
+---
+
+Failed to read the app config from the project using "npx expo config" command: npx expo config --json exited with non-zero code: 1.
+Falling back to the version of "@expo/config" shipped with the EAS CLI.
+Failed to resolve plugin for module "expo-audio" relative to "/Users/garrett/Documents/claudeprojects/brightsprouts"
+    Error: build command failed.
+
+---
+
+what URL do i use again?
+
+---
+
+dev server to put in the build
+
+---
+
+it says 8081 is already running what is the exact address
+
+---
+
+i always have issues with dev builds, for instance it won't go through the loading screen. Can we do a preview build and be able to test the premium upgrade?
+
+---
+
+right now on the free alphabet game with A, B, C, and D the "A" voice cue is not current, it sounds like voice cue for the letter "I"
+
+---
+
+[Request interrupted by user for tool use]
