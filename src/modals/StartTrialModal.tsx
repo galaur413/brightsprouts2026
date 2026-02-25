@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Switch, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Switch, Alert, Platform, Linking } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
@@ -414,6 +414,23 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
           </Text>
         </Pressable>
 
+        {/* Terms & Privacy */}
+        <View style={styles.legalRow}>
+          <Pressable
+            onPress={() => Linking.openURL('https://brightsprouts.com/terms')}
+            accessibilityRole="link"
+          >
+            <Text style={styles.legalText}>Terms of Use</Text>
+          </Pressable>
+          <Text style={styles.legalSeparator}>|</Text>
+          <Pressable
+            onPress={() => Linking.openURL('https://brightsprouts.com/privacy')}
+            accessibilityRole="link"
+          >
+            <Text style={styles.legalText}>Privacy Policy</Text>
+          </Pressable>
+        </View>
+
       </View>
     </ScreenContainer>
     <DebugOverlay />
@@ -639,5 +656,24 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.sm,
     color: colors.textSecondary,
     textDecorationLine: 'underline',
+  },
+  // Legal links
+  legalRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  legalText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: fontSizes.xs,
+    color: colors.textSecondary,
+    textDecorationLine: 'underline',
+  },
+  legalSeparator: {
+    fontFamily: fontFamilies.regular,
+    fontSize: fontSizes.xs,
+    color: colors.textSecondary,
   },
 });
