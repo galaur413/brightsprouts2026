@@ -1,0 +1,30 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "352ff31693f2",
+  "strategy": "manual-commit",
+  "branch": "master",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "docs/revert-reference/debug-overlay-removal.md",
+    "src/components/ui/DebugOverlay.tsx",
+    "src/modals/StartTrialModal.tsx",
+    "src/services/subscription/revenueCatService.ts",
+    "src/utils/debugLog.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/35/2ff31693f2/0/metadata.json",
+      "transcript": "/35/2ff31693f2/0/full.jsonl",
+      "context": "/35/2ff31693f2/0/context.md",
+      "content_hash": "/35/2ff31693f2/0/content_hash.txt",
+      "prompt": "/35/2ff31693f2/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 25,
+    "cache_creation_tokens": 13333,
+    "cache_read_tokens": 1232399,
+    "output_tokens": 5496,
+    "api_call_count": 16
+  }
+}

@@ -1,0 +1,65 @@
+Implement the following plan:
+
+# Fix: Purchase button hangs with spinner on Unlock Premium screen
+
+## Context
+User taps "Continue with Apple" or "Continue" on the Unlock Premium screen. The button shows a spinner and never resolves — the purchase sheet never appears. After closing and reopening the modal, the same spinner hang occurs or a "Subscription packages are loading" alert appears.
+
+## Changes Already Made (uncommitted)
+**File:** `src/modals/StartTrialModal.tsx`
+- Added `await revenueCatService.loginUser(userId)` before `purchasePackage()` in both `handleContinue` and `handleContinueWithProvider`
+- This fixes the race condition where the App.tsx auth subscriber fires `loginUser` asynchronously, but `purchasePackage` runs before it completes
+
+## Research: 5 Hang Causes Found
+
+| # | Cause | Covered by current fix? |
+|---|-------|------------------------|
+| 1 | **RevenueCat SDK not initialized** — `purchasePackage()` has no guard, hangs if SDK never configured | NO |
+| 2 | **loginUser race condition** — purchase fires before RC knows the user | YES (current fix) |
+| 3 | **No timeout** — `Purchases.purchasePackage()` can hang forever on network issues | NO |
+| 4 | **loginUser swallows errors** — if `Purchases.logIn()` fails silently, purchase proceeds in bad state | PARTIAL |
+| 5 | **Offerings null** — already guarded with alert, low risk | YES |
+
+## Plan: Commit current fix + harden against remaining hang causes
+
+### Step 1: Commit & push the current loginUser fix
+- Commit `src/modals/StartTrialModal.tsx` as-is
+- Document in MEMORY.md
+
+### Step 2: Add initialization guard to `purchasePackage()`
+**File:** `src/services/subscription/revenueCatService.ts`
+- Add `if (!initialized) throw new Error('RevenueCat not initialized')` at the top of `purchasePackage()`
+- This turns a silent hang into a catchable error → user sees "Purchase Failed" alert instead of infinite spinner
+
+### Step 3: Add 60s timeout to purchase calls
+**File:** `src/modals/StartTrialModal.tsx`
+- Wrap `revenueCatService.purchasePackage(pkg)` in a `Promise.race` with a 60s timeout
+- On timeout: show alert "Purchase timed out. Please try again." and reset `isPurchasing`
+- 60s is generous — StoreKit sheet should appear within seconds, but allows for slow sandbox responses
+
+### Files Modified
+- `src/modals/StartTrialModal.tsx` — loginUser await (done), timeout wrapper
+- `src/services/subscription/revenueCatService.ts` — initialization guard in purchasePackage
+
+## Verification
+1. Build preview: `eas build --profile preview --platform ios`
+2. Test with sandbox account — StoreKit sheet should appear
+3. Test close & reopen modal — offerings should reload, Continue should work
+4. If RC keys are missing/invalid → should see "Purchase Failed" alert, NOT infinite spinner
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/garrett/.REDACTED.jsonl
+
+If this plan can be broken down into multiple independent tasks, consider using the TeamCreate tool to create a team and parallelize the work.
+
+---
+
+push commit and document, ready for testing?
+
+---
+
+can we add some sort of error logging so we can tell what is going on?
+
+---
+
+yeah let's do on-screen logging, easier for testing
