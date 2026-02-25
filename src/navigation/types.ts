@@ -4,7 +4,6 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 // Root stack — includes main flows and modals
 export type RootStackParamList = {
   Loading: undefined;
-  Auth: NavigatorScreenParams<AuthStackParamList>;
   Main: NavigatorScreenParams<MainStackParamList>;
   // Modals
   LanguageSelection: undefined;
@@ -12,12 +11,6 @@ export type RootStackParamList = {
   PlanSelection: undefined;
   Confirmation: { title: string; message: string; onConfirm: () => void };
   Feedback: undefined;
-};
-
-// Auth stack
-export type AuthStackParamList = {
-  SignUp: undefined;
-  LogIn: undefined;
 };
 
 // Main stack
@@ -35,9 +28,6 @@ export type MainStackParamList = {
 // Screen props helpers
 export type RootScreenProps<T extends keyof RootStackParamList> =
   NativeStackScreenProps<RootStackParamList, T>;
-
-export type AuthScreenProps<T extends keyof AuthStackParamList> =
-  NativeStackScreenProps<AuthStackParamList, T>;
 
 export type MainScreenProps<T extends keyof MainStackParamList> =
   NativeStackScreenProps<MainStackParamList, T>;

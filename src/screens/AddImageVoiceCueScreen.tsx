@@ -70,12 +70,11 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
 
   const handleTileCountChange = useCallback(
     (count: TileCount) => {
-      // TEMP: unlocked for testing (was: if (isFree && count > 4) → StartTrial redirect)
-      // if (isFree && count > 4) {
-      //   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      //   rootNavigation.navigate('StartTrial', { feature: `${count}_tiles` });
-      //   return;
-      // }
+      if (isFree && count > 4) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        rootNavigation.navigate('StartTrial', { feature: `${count}_tiles` });
+        return;
+      }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       setTileCount(count);
     },
@@ -250,7 +249,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
         {/* Tile count selector */}
         <View style={styles.tileCountRow}>
           {TILE_COUNT_OPTIONS.map((count) => {
-            const isLocked = false; // TEMP: unlocked for testing (was: isFree && count > 4)
+            const isLocked = isFree && count > 4;
             return (
               <Pressable
                 key={count}

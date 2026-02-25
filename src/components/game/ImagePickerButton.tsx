@@ -26,8 +26,7 @@ export const ImagePickerButton: React.FC<ImagePickerButtonProps> = ({
     try {
       const uri = await imagePicker.takePhoto();
       if (uri) onImageSelected(uri);
-    } catch (err) {
-      console.warn('[ImagePicker] Camera error:', err);
+    } catch {
       Alert.alert('Error', 'Could not open camera. Please try again.');
     }
   };
@@ -36,8 +35,7 @@ export const ImagePickerButton: React.FC<ImagePickerButtonProps> = ({
     try {
       const uri = await imagePicker.pickFromLibrary();
       if (uri) onImageSelected(uri);
-    } catch (err) {
-      console.warn('[ImagePicker] Library error:', err);
+    } catch {
       Alert.alert('Error', 'Could not open photo library. Please try again.');
     }
   };
