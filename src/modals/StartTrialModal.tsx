@@ -92,7 +92,17 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     }
     setIsPurchasing(true);
     try {
-      const info = await revenueCatService.purchasePackage(pkg);
+      // Ensure RevenueCat knows this user before purchasing
+      const userId = useAuthStore.getState().user?.uid;
+      if (userId) {
+        await revenueCatService.loginUser(userId);
+      }
+      const info = await Promise.race([
+        revenueCatService.purchasePackage(pkg),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Purchase timed out. Please try again.')), 60_000),
+        ),
+      ]);
       if (revenueCatService.isPremium(info)) {
         useUserProfileStore.getState().setSubscriptionStatus('premium');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -102,7 +112,8 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
       const isCancelled =
         e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: boolean }).userCancelled;
       if (!isCancelled) {
-        Alert.alert('Purchase Failed', 'Something went wrong. Please try again.');
+        const msg = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
+        Alert.alert('Purchase Failed', msg);
       }
     } finally {
       setIsPurchasing(false);
@@ -143,8 +154,12 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
       }
 
       const userId = useAuthStore.getState().user?.uid;
-      if (userId && localGames.length > 0) {
-        await migrateDeviceGames(userId, localGames);
+      if (userId) {
+        // Log into RevenueCat before purchasing (don't rely on async subscriber)
+        await revenueCatService.loginUser(userId);
+        if (localGames.length > 0) {
+          await migrateDeviceGames(userId, localGames);
+        }
       }
 
       // Proceed with purchase
@@ -154,7 +169,12 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
         return;
       }
 
-      const info = await revenueCatService.purchasePackage(pkg);
+      const info = await Promise.race([
+        revenueCatService.purchasePackage(pkg),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Purchase timed out. Please try again.')), 60_000),
+        ),
+      ]);
       if (revenueCatService.isPremium(info)) {
         useUserProfileStore.getState().setSubscriptionStatus('premium');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

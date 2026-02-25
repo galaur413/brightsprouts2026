@@ -38,6 +38,9 @@ export const getOfferings = async (): Promise<PurchasesOfferings | null> => {
 export const purchasePackage = async (
   pkg: PurchasesPackage,
 ): Promise<CustomerInfo> => {
+  if (!initialized) {
+    throw new Error('RevenueCat not initialized');
+  }
   const { customerInfo } = await Purchases.purchasePackage(pkg);
   return customerInfo;
 };
