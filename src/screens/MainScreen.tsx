@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   },
   tooltipCard: {
     position: 'absolute',
-    top: 180,
+    top: CORNER_SIZE - 10,
     right: 12,
     backgroundColor: '#FFFDF5',
     borderRadius: 12,
