@@ -1,9 +1,8 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Alert, Platform, Linking } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, Platform, Linking, Image } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { ColoredTitle } from '../components/ui/ColoredTitle';
 import { Icon } from '../components/ui/Icon';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { colors, spacing, borderRadius } from '../theme';
@@ -15,22 +14,8 @@ import { useAuthStore } from '../stores/authStore';
 import { useGameStore } from '../stores/gameStore';
 import { migrateDeviceGames } from '../utils/migrateDeviceGames';
 import { debugLog } from '../utils/debugLog';
-import { DebugOverlay } from '../components/ui/DebugOverlay';
 import type { RootScreenProps } from '../navigation/types';
 import type { PlanId } from '../types/subscription';
-
-const UNLOCK_PREMIUM_COLORS: Record<string, string[]> = {
-  UNLOCK: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
-  PREMIUM: [
-    '#8ECFC0',
-    '#A8D4E6',
-    '#9DD5ED',
-    '#F9E07F',
-    '#A8D8B9',
-    '#F5CDA7',
-    '#F4B8C1',
-  ],
-};
 
 const BENEFITS = [
   'UNLIMITED GAME CREATION',
@@ -190,17 +175,18 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
         </View>
 
         {/* Title */}
-        <ColoredTitle
-          text="UNLOCK PREMIUM"
-          fontSize={38}
-          lineHeight={46}
-          letterColors={UNLOCK_PREMIUM_COLORS}
-          style={styles.titleContainer}
-        />
+        <View style={styles.titleContainer}>
+          <Image
+            source={require('../../assets/images/UNLOCK_PREMIUM.png')}
+            style={styles.titleImage}
+            resizeMode="contain"
+            accessibilityLabel="Unlock Premium"
+          />
+        </View>
 
         {/* Subtitle */}
         <Text style={styles.subtitle}>
-          ENJOY THESE BENEFITS WHEN YOU UPGRADE TO THE PREMIUM PLAN.
+          {'ENJOY THESE BENEFITS WHEN YOU\nUPGRADE TO THE PREMIUM PLAN.'}
         </Text>
 
         {/* Benefits */}
@@ -278,11 +264,6 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
             </Text>
           </Pressable>
         </View>
-
-        {/* Disclaimer */}
-        <Text style={styles.disclaimer}>
-          NO CHARGES YET. CANCEL ANYTIME.
-        </Text>
 
         {/* Auth-aware action buttons */}
         {isAuthenticated ? (
@@ -383,7 +364,6 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
 
       </View>
     </ScreenContainer>
-    <DebugOverlay />
     </View>
   );
 };
@@ -412,6 +392,10 @@ const styles = StyleSheet.create({
   titleContainer: {
     alignItems: 'center',
     marginBottom: spacing.md,
+  },
+  titleImage: {
+    width: 280,
+    height: 100,
   },
   // Subtitle
   subtitle: {
@@ -508,14 +492,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: fontSizes.md,
     color: colors.textSecondary,
-  },
-  // Disclaimer
-  disclaimer: {
-    fontFamily: fontFamilies.regular,
-    fontSize: fontSizes.xs,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
   },
   // Continue button (authenticated)
   continueButton: {
