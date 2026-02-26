@@ -303,7 +303,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
                 ) : (
                   <View style={styles.providerButtonContent}>
                     <Text style={styles.appleLogo}>{'\uF8FF'}</Text>
-                    <Text style={styles.appleButtonText}>CONTINUE WITH APPLE</Text>
+                    <Text style={styles.appleButtonText}>Continue with Apple</Text>
                   </View>
                 )}
               </Pressable>
@@ -391,19 +391,19 @@ const styles = StyleSheet.create({
   // Title
   titleContainer: {
     alignItems: 'center',
-    marginBottom: spacing.md,
+    marginBottom: spacing.xs,
   },
   titleImage: {
-    width: 340,
-    height: 130,
+    width: 408,
+    height: 156,
   },
   // Subtitle
   subtitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: fontSizes.md,
+    fontSize: fontSizes.lg,
     color: colors.textSecondary,
     textAlign: 'center',
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
     paddingHorizontal: spacing.md,
   },
   // Benefits
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
   },
   benefitText: {
     fontFamily: fontFamilies.regular,
-    fontSize: fontSizes.md,
+    fontSize: fontSizes.sm,
     color: colors.textPrimary,
     flex: 1,
   },
@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
   },
   planName: {
     fontFamily: fontFamilies.regular,
-    fontSize: fontSizes.lg,
+    fontSize: fontSizes.md,
     fontWeight: '700',
     color: colors.textPrimary,
   },
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
   },
   planPrice: {
     fontFamily: fontFamilies.regular,
-    fontSize: fontSizes.md,
+    fontSize: fontSizes.sm,
     color: colors.textSecondary,
   },
   // Continue button (authenticated)
@@ -533,13 +533,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   appleLogo: {
-    fontSize: 20,
+    fontSize: 22,
     color: '#FFFFFF',
   },
   appleButtonText: {
-    fontFamily: fontFamilies.regular,
-    fontSize: fontSizes.lg,
-    fontWeight: '700',
+    fontSize: 19,
+    fontWeight: '600',
     color: '#FFFFFF',
   },
   googleButton: {
