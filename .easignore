@@ -1,7 +1,42 @@
+# EAS ignores this file INSTEAD OF .gitignore, so it must be comprehensive
+
+# Git
 .git
-node_modules/.cache
+
+# Dependencies (EAS installs these on the build server)
+node_modules/
+
+# Native builds (EAS generates these fresh)
+ios/Pods/
+ios/build/
+
+# Firebase (not needed for mobile app build)
+firebase/
+
+# Expo cache
+.expo/
+dist/
+web-build/
+
+# Claude / tooling
+.claude/
+.claude-flow/
+.swarm/
+.entire/
+.agents/
+.cursor/
+.mcp.json
+
+# Docs, scripts, originals (not needed in app binary)
 docs/
 scripts/
+assets/game-packs/.originals/
+
+# Misc
 *.md
 .env.schema
-assets/game-packs/.originals/
+.DS_Store
+*.log
+coverage/
+tmp/
+temp/
