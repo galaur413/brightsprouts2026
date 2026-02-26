@@ -65,7 +65,7 @@ export const fetchSubscriptionProducts = async (): Promise<{
 
   debugLog.info(TAG, 'Fetching subscription products...');
   try {
-    const products = await iap.fetchProducts({ skus: [...PRODUCT_IDS] });
+    const products = await iap.fetchProducts({ skus: [...PRODUCT_IDS], type: 'subs' });
     const all = products ?? [];
     const annual = all.find((p) => p.id === 'brightsprouts_annual') ?? null;
     const monthly = all.find((p) => p.id === 'brightsprouts_monthly') ?? null;
