@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   },
   screenTitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: 28,
+    fontSize: 22,
     color: colors.textPrimary,
   },
   addButton: {
@@ -208,6 +208,7 @@ const styles = StyleSheet.create({
   emptyListContent: {
     flex: 1,
     justifyContent: 'center',
+    paddingBottom: '20%',
   },
   gameCard: {
     flexDirection: 'row',

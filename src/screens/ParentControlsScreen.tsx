@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   },
   screenTitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: 28,
+    fontSize: 22,
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.xl,

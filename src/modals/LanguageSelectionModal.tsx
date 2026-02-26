@@ -139,10 +139,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: fontFamilies.regular,
-    fontSize: 28,
+    fontSize: 22,
     color: colors.textPrimary,
     textAlign: 'center',
-    marginBottom: spacing.xl,
+    marginBottom: spacing.md,
   },
   languageList: {
     gap: spacing.sm,
