@@ -10,7 +10,6 @@ import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies, fontSizes } from '../theme/typography';
 import * as iapService from '../services/subscription/iapService';
 import type { IAPProduct } from '../services/subscription/iapService';
-import { purchaseUpdatedListener, purchaseErrorListener, type Purchase } from 'react-native-iap';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { useAuthStore } from '../stores/authStore';
 import { useGameStore } from '../stores/gameStore';
@@ -76,37 +75,6 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     setSelectedPlan(plan);
   };
 
-  // Helper: wraps purchaseProduct in a Promise that resolves via listeners
-  const executePurchase = (productId: string): Promise<void> => {
-    return new Promise<void>((resolve, reject) => {
-      const timeout = setTimeout(
-        () => { cleanup(); reject(new Error('Purchase timed out. Please try again.')); },
-        60_000,
-      );
-      const unsubUpdate = purchaseUpdatedListener(async (purchase: Purchase) => {
-        if (purchase.productId !== productId) return;
-        cleanup();
-        await iapService.finishPurchaseTransaction(purchase);
-        resolve();
-      });
-      const unsubError = purchaseErrorListener((error) => {
-        cleanup();
-        if (iapService.isUserCancellation(error)) {
-          reject(Object.assign(new Error('Cancelled'), { userCancelled: true }));
-        } else {
-          reject(new Error(error.message ?? 'Purchase failed'));
-        }
-      });
-      const cleanup = () => {
-        clearTimeout(timeout);
-        unsubUpdate.remove();
-        unsubError.remove();
-      };
-      // Fire purchase AFTER listeners are registered
-      iapService.purchaseProduct(productId).catch((e) => { cleanup(); reject(e); });
-    });
-  };
-
   // Purchase-only handler (already authenticated)
   const handleContinue = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -118,7 +86,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     }
     setIsPurchasing(true);
     try {
-      await executePurchase(product.id);
+      await iapService.executePurchase(product.id);
       useUserProfileStore.getState().setSubscriptionStatus('premium');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       navigation.goBack();
@@ -185,7 +153,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
         return;
       }
 
-      await executePurchase(product.id);
+      await iapService.executePurchase(product.id);
       useUserProfileStore.getState().setSubscriptionStatus('premium');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       navigation.goBack();

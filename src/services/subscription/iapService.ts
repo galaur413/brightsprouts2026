@@ -1,17 +1,11 @@
-import {
-  initConnection,
-  endConnection,
-  fetchProducts,
-  requestPurchase,
-  getAvailablePurchases,
-  finishTransaction,
-  purchaseUpdatedListener,
-  purchaseErrorListener,
-  ErrorCode,
-  type ProductCommon,
-  type Purchase,
-  type PurchaseError,
-} from 'react-native-iap';
+/**
+ * IAP Service — wraps react-native-iap with lazy loading.
+ *
+ * react-native-iap v14 uses Nitro Modules which require native code compiled
+ * into the app binary. Top-level imports crash in Expo Go / simulator where
+ * the native module isn't available. All imports are deferred to `initialize()`
+ * so the rest of the app works normally without IAP in dev.
+ */
 import { debugLog } from '../../utils/debugLog';
 
 const TAG = '[IAP]';
@@ -19,9 +13,28 @@ const TAG = '[IAP]';
 // Product IDs matching App Store Connect
 const PRODUCT_IDS = ['brightsprouts_monthly', 'brightsprouts_annual'] as const;
 
-export type IAPProduct = ProductCommon;
+// Types re-exported for consumers (safe — type-only imports are erased at runtime)
+export type { ProductCommon as IAPProduct } from 'react-native-iap';
+export type { Purchase, PurchaseError } from 'react-native-iap';
 
+// Lazily-loaded IAP module reference
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let IAP: typeof import('react-native-iap') | null = null;
 let connected = false;
+let nativeAvailable = true;
+
+const getIAP = () => {
+  if (IAP) return IAP;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    IAP = require('react-native-iap');
+    return IAP;
+  } catch {
+    nativeAvailable = false;
+    debugLog.warn(TAG, 'Native IAP module not available (Expo Go / simulator)');
+    return null;
+  }
+};
 
 export const isInitialized = (): boolean => connected;
 
@@ -30,9 +43,12 @@ export const initialize = async (): Promise<void> => {
     debugLog.info(TAG, 'Already connected, skipping');
     return;
   }
+  const iap = getIAP();
+  if (!iap) return;
+
   try {
     debugLog.info(TAG, 'Connecting to store...');
-    await initConnection();
+    await iap.initConnection();
     connected = true;
     debugLog.info(TAG, 'Connected successfully');
   } catch (e) {
@@ -41,15 +57,18 @@ export const initialize = async (): Promise<void> => {
 };
 
 export const fetchSubscriptionProducts = async (): Promise<{
-  annual: IAPProduct | null;
-  monthly: IAPProduct | null;
+  annual: import('react-native-iap').ProductCommon | null;
+  monthly: import('react-native-iap').ProductCommon | null;
 }> => {
+  const iap = getIAP();
+  if (!iap || !connected) return { annual: null, monthly: null };
+
   debugLog.info(TAG, 'Fetching subscription products...');
   try {
-    const products = await fetchProducts({ skus: [...PRODUCT_IDS] });
+    const products = await iap.fetchProducts({ skus: [...PRODUCT_IDS] });
     const all = products ?? [];
-    const annual: IAPProduct | null = all.find((p) => p.id === 'brightsprouts_annual') ?? null;
-    const monthly: IAPProduct | null = all.find((p) => p.id === 'brightsprouts_monthly') ?? null;
+    const annual = all.find((p) => p.id === 'brightsprouts_annual') ?? null;
+    const monthly = all.find((p) => p.id === 'brightsprouts_monthly') ?? null;
     debugLog.info(TAG, 'Products loaded — annual:', !!annual, 'monthly:', !!monthly);
     return { annual, monthly };
   } catch (e) {
@@ -59,20 +78,23 @@ export const fetchSubscriptionProducts = async (): Promise<{
 };
 
 export const purchaseProduct = async (sku: string): Promise<void> => {
-  if (!connected) {
-    throw new Error('Store not connected');
-  }
+  const iap = getIAP();
+  if (!iap || !connected) throw new Error('Store not connected');
+
   debugLog.info(TAG, 'Requesting subscription purchase for:', sku);
-  await requestPurchase({
+  await iap.requestPurchase({
     request: { apple: { sku } },
     type: 'subs',
   });
 };
 
 export const restorePurchases = async (): Promise<boolean> => {
+  const iap = getIAP();
+  if (!iap || !connected) return false;
+
   debugLog.info(TAG, 'Restoring purchases...');
   try {
-    const purchases = await getAvailablePurchases();
+    const purchases = await iap.getAvailablePurchases();
     const hasPremium = purchases.some((p) =>
       PRODUCT_IDS.includes(p.productId as typeof PRODUCT_IDS[number]),
     );
@@ -85,8 +107,11 @@ export const restorePurchases = async (): Promise<boolean> => {
 };
 
 export const checkCurrentPremiumStatus = async (): Promise<boolean> => {
+  const iap = getIAP();
+  if (!iap || !connected) return false;
+
   try {
-    const purchases = await getAvailablePurchases();
+    const purchases = await iap.getAvailablePurchases();
     return purchases.some((p) =>
       PRODUCT_IDS.includes(p.productId as typeof PRODUCT_IDS[number]),
     );
@@ -95,9 +120,14 @@ export const checkCurrentPremiumStatus = async (): Promise<boolean> => {
   }
 };
 
-export const finishPurchaseTransaction = async (purchase: Purchase): Promise<void> => {
+export const finishPurchaseTransaction = async (
+  purchase: import('react-native-iap').Purchase,
+): Promise<void> => {
+  const iap = getIAP();
+  if (!iap) return;
+
   try {
-    await finishTransaction({ purchase, isConsumable: false });
+    await iap.finishTransaction({ purchase, isConsumable: false });
     debugLog.info(TAG, 'Transaction finished for:', purchase.productId);
   } catch (e) {
     debugLog.warn(TAG, 'finishTransaction failed:', e);
@@ -106,16 +136,21 @@ export const finishPurchaseTransaction = async (purchase: Purchase): Promise<voi
 
 export const isUserCancellation = (error: unknown): boolean => {
   if (!error || typeof error !== 'object') return false;
-  const e = error as PurchaseError;
-  return e.code === ErrorCode.UserCancelled;
+  const iap = getIAP();
+  if (!iap) return false;
+  const e = error as import('react-native-iap').PurchaseError;
+  return e.code === iap.ErrorCode.UserCancelled;
 };
 
 export const addPurchaseListener = (
-  onPurchase: (purchase: Purchase) => void,
-  onError?: (error: PurchaseError) => void,
+  onPurchase: (purchase: import('react-native-iap').Purchase) => void,
+  onError?: (error: import('react-native-iap').PurchaseError) => void,
 ): (() => void) => {
-  const updateSub = purchaseUpdatedListener(onPurchase);
-  const errorSub = purchaseErrorListener((error) => {
+  const iap = getIAP();
+  if (!iap) return () => {};
+
+  const updateSub = iap.purchaseUpdatedListener(onPurchase);
+  const errorSub = iap.purchaseErrorListener((error) => {
     debugLog.warn(TAG, 'Purchase error:', error.code, error.message);
     onError?.(error);
   });
@@ -125,8 +160,57 @@ export const addPurchaseListener = (
   };
 };
 
+/**
+ * Wraps a purchase in a Promise that resolves via listeners.
+ * Registers scoped purchaseUpdated / purchaseError listeners, calls
+ * `purchaseProduct`, and waits up to 60 s for the result.
+ */
+export const executePurchase = (productId: string): Promise<void> => {
+  const iap = getIAP();
+  if (!iap || !connected) return Promise.reject(new Error('Store not connected'));
+
+  return new Promise<void>((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('Purchase timed out. Please try again.'));
+    }, 60_000);
+
+    const unsubUpdate = iap.purchaseUpdatedListener(
+      async (purchase: import('react-native-iap').Purchase) => {
+        if (purchase.productId !== productId) return;
+        cleanup();
+        await finishPurchaseTransaction(purchase);
+        resolve();
+      },
+    );
+
+    const unsubError = iap.purchaseErrorListener((error) => {
+      cleanup();
+      if (isUserCancellation(error)) {
+        reject(Object.assign(new Error('Cancelled'), { userCancelled: true }));
+      } else {
+        reject(new Error(error.message ?? 'Purchase failed'));
+      }
+    });
+
+    const cleanup = () => {
+      clearTimeout(timeout);
+      unsubUpdate.remove();
+      unsubError.remove();
+    };
+
+    // Fire purchase AFTER listeners are registered
+    purchaseProduct(productId).catch((e) => {
+      cleanup();
+      reject(e);
+    });
+  });
+};
+
 export const teardown = async (): Promise<void> => {
   if (!connected) return;
-  await endConnection();
+  const iap = getIAP();
+  if (!iap) return;
+  await iap.endConnection();
   connected = false;
 };
