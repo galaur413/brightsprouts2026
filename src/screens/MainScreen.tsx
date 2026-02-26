@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { PhysicsCanvas } from '../components/main-screen/PhysicsCanvas';
 import { Icon } from '../components/ui/Icon';
-import { ColoredTitle } from '../components/ui/ColoredTitle';
+import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import * as Haptics from 'expo-haptics';
@@ -202,7 +202,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
       {/* Title section - pushed below corner buttons */}
       <View style={styles.titleSection}>
         <View style={styles.titleRow}>
-          <ColoredTitle text="BRIGHT SPROUTS" />
+          <BrandLogo />
           <Image
             source={kidsIllustration}
             style={styles.kidsImage}

@@ -1,0 +1,29 @@
+import React from 'react';
+import { Image } from 'expo-image';
+import { ViewStyle } from 'react-native';
+
+const logoSource = require('../../../assets/images/logo.png');
+
+// Logo is 1536x1024 (3:2 ratio)
+const ASPECT_RATIO = 1536 / 1024;
+
+interface BrandLogoProps {
+  height?: number;
+  style?: ViewStyle;
+}
+
+export const BrandLogo: React.FC<BrandLogoProps> = ({
+  height = 120,
+  style,
+}) => {
+  const width = height * ASPECT_RATIO;
+
+  return (
+    <Image
+      source={logoSource}
+      style={[{ width, height }, style]}
+      contentFit="contain"
+      accessibilityLabel="Bright Sprouts"
+    />
+  );
+};

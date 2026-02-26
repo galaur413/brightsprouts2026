@@ -12,7 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import * as Haptics from 'expo-haptics';
-import { ColoredTitle } from '../components/ui/ColoredTitle';
+import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import { useGameCreationStore } from '../stores/gameCreationStore';
@@ -121,7 +121,7 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
       {/* Title section */}
       <View style={styles.titleSection}>
         <View style={styles.titleRow}>
-          <ColoredTitle text="BRIGHT SPROUTS" fontSize={36} lineHeight={42} />
+          <BrandLogo height={80} />
           <Image
             source={kidsIllustration}
             style={styles.kidsImage}

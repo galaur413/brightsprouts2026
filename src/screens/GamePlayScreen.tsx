@@ -8,7 +8,7 @@ import { Icon } from '../components/ui/Icon';
 import { GameGrid } from '../components/game/GameGrid';
 import { CelebrationOverlay } from '../components/game/CelebrationOverlay';
 import * as Haptics from 'expo-haptics';
-import { ColoredTitle } from '../components/ui/ColoredTitle';
+import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import { useGameStore } from '../stores/gameStore';
@@ -271,7 +271,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
         {/* BrightSprouts branded header */}
         <View style={styles.titleSection}>
           <View style={styles.titleRow}>
-            <ColoredTitle text="BRIGHT SPROUTS" />
+            <BrandLogo />
             <Image source={kidsIllustration} style={styles.kidsImage} contentFit="contain" />
           </View>
           <Text style={styles.subtitle}>THE LEARNING GAME YOU CREATE</Text>

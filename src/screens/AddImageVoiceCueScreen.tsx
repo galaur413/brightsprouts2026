@@ -11,7 +11,7 @@ import { ImagePickerButton } from '../components/game/ImagePickerButton';
 import * as Haptics from 'expo-haptics';
 import { imagePicker } from '../services/media';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
-import { ColoredTitle } from '../components/ui/ColoredTitle';
+import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
 import { useGameCreationStore, TileCount } from '../stores/gameCreationStore';
@@ -231,7 +231,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
       {/* Title section */}
       <View style={styles.titleSection}>
         <View style={styles.titleRow}>
-          <ColoredTitle text="BRIGHT SPROUTS" fontSize={36} lineHeight={42} />
+          <BrandLogo height={80} />
           <Image
             source={kidsIllustration}
             style={styles.kidsImage}

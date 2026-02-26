@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
-import { ColoredTitle } from '../components/ui/ColoredTitle';
+import { BrandLogo } from '../components/ui/BrandLogo';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { colors, spacing } from '../theme';
 import { useAuthGuard } from '../hooks/useAuthGuard';
@@ -17,7 +17,7 @@ export const LoadingScreen: React.FC<RootScreenProps<'Loading'>> = ({
   return (
     <View style={styles.container} accessibilityLabel="Loading screen">
       <View style={styles.titleRow}>
-        <ColoredTitle text="BRIGHT SPROUTS" />
+        <BrandLogo />
         <Image
           source={kidsIllustration}
           style={styles.kidsImage}
