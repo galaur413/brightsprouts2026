@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   // Title
   titleContainer: {
     alignItems: 'center',
-    marginBottom: -4,
+    marginBottom: -30,
   },
   titleImage: {
     width: 550,
