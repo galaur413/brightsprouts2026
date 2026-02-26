@@ -271,7 +271,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
         {/* BrightSprouts branded header */}
         <View style={styles.titleSection}>
           <View style={styles.titleRow}>
-            <BrandLogo />
+            <BrandLogo height={140} />
             <Image source={kidsIllustration} style={styles.kidsImage} contentFit="contain" />
           </View>
           <Text style={styles.subtitle}>THE LEARNING GAME YOU CREATE</Text>
@@ -339,16 +339,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   kidsImage: {
-    width: 125,
-    height: 120,
-    marginLeft: spacing.sm,
+    width: 73,
+    height: 70,
+    marginLeft: -12,
+    marginTop: -5,
   },
   subtitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: 18,
+    fontSize: 13,
     color: colors.textSecondary,
     textAlign: 'center',
-    marginTop: spacing.xs,
+    marginTop: -20,
     letterSpacing: 1,
   },
   gameArea: {

@@ -202,7 +202,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
       {/* Title section - pushed below corner buttons */}
       <View style={styles.titleSection}>
         <View style={styles.titleRow}>
-          <BrandLogo />
+          <BrandLogo height={140} />
           <Image
             source={kidsIllustration}
             style={styles.kidsImage}
@@ -227,25 +227,27 @@ const CORNER_SIZE = 80;
 const styles = StyleSheet.create({
   titleSection: {
     paddingHorizontal: spacing.lg,
-    paddingTop: 120,
+    paddingTop: 55,
     paddingBottom: spacing.sm,
     alignItems: 'center',
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   kidsImage: {
-    width: 125,
-    height: 120,
-    marginLeft: spacing.sm,
+    width: 73,
+    height: 70,
+    marginLeft: -12,
+    marginTop: -5,
   },
   subtitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: 18,
+    fontSize: 13,
     color: colors.textSecondary,
     textAlign: 'center',
-    marginTop: spacing.xs,
+    marginTop: -20,
     letterSpacing: 1,
   },
   canvasContainer: {
@@ -289,7 +291,7 @@ const styles = StyleSheet.create({
   },
   tooltipCard: {
     position: 'absolute',
-    top: CORNER_SIZE + 4,
+    top: CORNER_SIZE - 10,
     right: 12,
     backgroundColor: '#FFFDF5',
     borderRadius: 12,
