@@ -10,8 +10,8 @@ node_modules/
 ios/Pods/
 ios/build/
 
-# Firebase (not needed for mobile app build)
-firebase/
+# Firebase Cloud Functions (not needed for mobile app build)
+/firebase/
 
 # Expo cache
 .expo/
