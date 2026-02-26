@@ -7,15 +7,24 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "channel": "development"
+      "channel": "development",
+      "install": {
+        "extraArgs": ["--legacy-peer-deps"]
+      }
     },
     "preview": {
       "distribution": "internal",
-      "channel": "preview"
+      "channel": "preview",
+      "install": {
+        "extraArgs": ["--legacy-peer-deps"]
+      }
     },
     "production": {
       "autoIncrement": true,
-      "channel": "production"
+      "channel": "production",
+      "install": {
+        "extraArgs": ["--legacy-peer-deps"]
+      }
     }
   },
   "submit": {
