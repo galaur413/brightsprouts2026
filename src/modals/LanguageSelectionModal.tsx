@@ -126,15 +126,6 @@ export const LanguageSelectionModal: React.FC<
         </View>
       </View>
 
-      {/* Back button */}
-      <Pressable
-        onPress={handleCancel}
-        style={styles.backButton}
-        accessibilityLabel="Go back"
-        accessibilityRole="button"
-      >
-        <Icon name="back" size={28} color="#8ECFC0" />
-      </Pressable>
     </ScreenContainer>
   );
 };
@@ -227,14 +218,5 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: 16,
     color: '#FFFFFF',
-  },
-  backButton: {
-    position: 'absolute',
-    bottom: 30,
-    left: spacing.lg,
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
