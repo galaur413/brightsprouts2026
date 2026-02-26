@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
     paddingTop: 80,
   },
   screenTitle: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 28,
     color: colors.textPrimary,
     textAlign: 'center',
@@ -367,13 +367,13 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
   },
   displayName: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 20,
     color: colors.textPrimary,
     marginBottom: spacing.sm,
   },
   guestLabel: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 20,
     color: colors.textSecondary,
     marginBottom: spacing.sm,
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   planBadgeText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 12,
     color: '#FFFFFF',
   },
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   upgradeButtonText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 16,
     color: '#FFFFFF',
     letterSpacing: 0.5,
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   },
   // Settings section
   sectionTitle: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 14,
     color: colors.textSecondary,
     marginBottom: spacing.sm,
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   signOutText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 16,
     color: colors.error,
   },

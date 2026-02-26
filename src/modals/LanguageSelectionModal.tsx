@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 28,
     color: colors.textPrimary,
     textAlign: 'center',
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   languageTextSelected: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     color: '#6BA89E',
   },
   languageTextLocked: {
@@ -219,12 +219,12 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   cancelButtonText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 16,
     color: '#8B7E5A',
   },
   saveButtonText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 16,
     color: '#FFFFFF',
   },

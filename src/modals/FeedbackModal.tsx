@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     paddingTop: 80,
   },
   title: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 28,
     color: colors.textPrimary,
     textAlign: 'center',
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   inputLabel: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 14,
     color: colors.textSecondary,
     marginBottom: spacing.sm,
@@ -244,12 +244,12 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   cancelButtonText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 16,
     color: '#8B7E5A',
   },
   submitButtonText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 16,
     color: '#FFFFFF',
   },
