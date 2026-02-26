@@ -391,16 +391,16 @@ const styles = StyleSheet.create({
   // Title
   titleContainer: {
     alignItems: 'center',
-    marginBottom: spacing.xs,
+    marginBottom: -4,
   },
   titleImage: {
-    width: 408,
-    height: 156,
+    width: 550,
+    height: 210,
   },
   // Subtitle
   subtitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: fontSizes.lg,
+    fontSize: fontSizes.sm,
     color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.lg,
