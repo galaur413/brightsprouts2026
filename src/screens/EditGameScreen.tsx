@@ -375,14 +375,14 @@ const styles = StyleSheet.create({
     paddingTop: 80,
   },
   screenTitle: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 28,
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.lg,
   },
   inputLabel: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 12,
     color: colors.textSecondary,
     marginBottom: 6,
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   sectionLabel: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 14,
     color: colors.textSecondary,
     marginTop: spacing.md,
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   saveButtonText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 18,
     color: '#FFFFFF',
     letterSpacing: 0.5,
@@ -486,7 +486,7 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   cancelButtonText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 16,
     color: '#8B7E5A',
   },

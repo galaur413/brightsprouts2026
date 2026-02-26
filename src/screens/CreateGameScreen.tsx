@@ -121,7 +121,7 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
       {/* Title section */}
       <View style={styles.titleSection}>
         <View style={styles.titleRow}>
-          <BrandLogo height={80} />
+          <BrandLogo height={140} />
           <Image
             source={kidsIllustration}
             style={styles.kidsImage}
@@ -200,9 +200,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   kidsImage: {
-    width: 90,
-    height: 86,
-    marginLeft: spacing.sm,
+    width: 73,
+    height: 70,
+    marginLeft: -12,
+    marginTop: -5,
   },
   content: {
     flex: 1,
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
     paddingTop: 100,
   },
   promptText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 20,
     color: colors.textPrimary,
     textAlign: 'center',
@@ -253,7 +254,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   nextButtonText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 18,
     color: '#6BA89E',
     letterSpacing: 1,

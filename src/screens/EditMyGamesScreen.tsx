@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   screenTitle: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 28,
     color: colors.textPrimary,
   },
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   gameName: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 16,
     color: colors.textPrimary,
   },
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   emptyTitle: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 20,
     color: colors.textSecondary,
     textAlign: 'center',
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   createButtonText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 16,
     color: '#FFFFFF',
     letterSpacing: 0.5,

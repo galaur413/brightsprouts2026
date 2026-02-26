@@ -47,6 +47,7 @@ export const Typography: React.FC<TypographyProps> = ({
 
 const styles = StyleSheet.create({
   base: {
+    fontFamily: 'Raleway',
     color: colors.textPrimary,
   },
 });

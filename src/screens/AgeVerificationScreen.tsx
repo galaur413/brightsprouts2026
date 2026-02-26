@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryTitle: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 28,
     color: colors.textPrimary,
     textAlign: 'center',
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   secondaryTitle: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: 20,
     color: '#8ECFC0',
     textAlign: 'center',
