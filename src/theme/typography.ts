@@ -1,7 +1,7 @@
 import { TextStyle } from 'react-native';
 
 export const fontFamilies = {
-  regular: 'SuperbusyActivity-Text',
+  regular: 'Raleway',
   title: 'SuperbusyActivity-Regular',
   outline: 'SuperbusyActivity-Outline',
 } as const;
