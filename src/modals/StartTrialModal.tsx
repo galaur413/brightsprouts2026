@@ -177,7 +177,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
         {/* Title */}
         <View style={styles.titleContainer}>
           <Image
-            source={require('../../assets/images/UNLOCK_PREMIUM.png')}
+            source={require('../../assets/images/UNLOCK_PREMIUM.webp')}
             style={styles.titleImage}
             resizeMode="contain"
             accessibilityLabel="Unlock Premium"

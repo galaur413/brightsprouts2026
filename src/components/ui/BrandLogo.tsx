@@ -2,7 +2,7 @@ import React from 'react';
 import { Image } from 'expo-image';
 import { ViewStyle } from 'react-native';
 
-const logoSource = require('../../../assets/images/logo.png');
+const logoSource = require('../../../assets/images/logo.webp');
 
 // Logo is 1536x1024 (3:2 ratio)
 const ASPECT_RATIO = 1536 / 1024;
