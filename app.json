@@ -49,6 +49,7 @@
       ],
       "@react-native-google-signin/google-signin",
       "expo-asset",
+      "react-native-iap",
       [
         "expo-build-properties",
         {

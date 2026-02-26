@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Switch, Alert, Platform, Linking } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, Platform, Linking } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
@@ -8,7 +8,9 @@ import { Icon } from '../components/ui/Icon';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies, fontSizes } from '../theme/typography';
-import * as revenueCatService from '../services/subscription/revenueCatService';
+import * as iapService from '../services/subscription/iapService';
+import type { IAPProduct } from '../services/subscription/iapService';
+import { purchaseUpdatedListener, purchaseErrorListener, type Purchase } from 'react-native-iap';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { useAuthStore } from '../stores/authStore';
 import { useGameStore } from '../stores/gameStore';
@@ -17,7 +19,6 @@ import { debugLog } from '../utils/debugLog';
 import { DebugOverlay } from '../components/ui/DebugOverlay';
 import type { RootScreenProps } from '../navigation/types';
 import type { PlanId } from '../types/subscription';
-import type { PurchasesPackage } from 'react-native-purchases';
 
 const UNLOCK_PREMIUM_COLORS: Record<string, string[]> = {
   UNLOCK: ['#F4B8C1', '#F9E07F', '#A8D4E6', '#A8D8B9', '#C5B8D9', '#8ECFC0'],
@@ -43,9 +44,8 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   navigation,
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<PlanId>('annual');
-  const [trialEnabled, setTrialEnabled] = useState(true);
-  const [annualPackage, setAnnualPackage] = useState<PurchasesPackage | null>(null);
-  const [monthlyPackage, setMonthlyPackage] = useState<PurchasesPackage | null>(null);
+  const [annualProduct, setAnnualProduct] = useState<IAPProduct | null>(null);
+  const [monthlyProduct, setMonthlyProduct] = useState<IAPProduct | null>(null);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
   const [activeProvider, setActiveProvider] = useState<'apple' | 'google' | null>(null);
@@ -56,16 +56,13 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
 
   useFocusEffect(
     useCallback(() => {
-      const fetchOfferings = async () => {
-        // Ensure RevenueCat is initialized (no-op if already done)
-        await revenueCatService.initialize();
-        const offerings = await revenueCatService.getOfferings();
-        if (offerings?.current) {
-          setAnnualPackage(offerings.current.annual ?? null);
-          setMonthlyPackage(offerings.current.monthly ?? null);
-        }
+      const loadProducts = async () => {
+        await iapService.initialize();
+        const { annual, monthly } = await iapService.fetchSubscriptionProducts();
+        setAnnualProduct(annual);
+        setMonthlyProduct(monthly);
       };
-      fetchOfferings();
+      loadProducts();
     }, []),
   );
 
@@ -79,42 +76,52 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     setSelectedPlan(plan);
   };
 
-  const handleToggleTrial = (value: boolean) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setTrialEnabled(value);
+  // Helper: wraps purchaseProduct in a Promise that resolves via listeners
+  const executePurchase = (productId: string): Promise<void> => {
+    return new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(
+        () => { cleanup(); reject(new Error('Purchase timed out. Please try again.')); },
+        60_000,
+      );
+      const unsubUpdate = purchaseUpdatedListener(async (purchase: Purchase) => {
+        if (purchase.productId !== productId) return;
+        cleanup();
+        await iapService.finishPurchaseTransaction(purchase);
+        resolve();
+      });
+      const unsubError = purchaseErrorListener((error) => {
+        cleanup();
+        if (iapService.isUserCancellation(error)) {
+          reject(Object.assign(new Error('Cancelled'), { userCancelled: true }));
+        } else {
+          reject(new Error(error.message ?? 'Purchase failed'));
+        }
+      });
+      const cleanup = () => {
+        clearTimeout(timeout);
+        unsubUpdate.remove();
+        unsubError.remove();
+      };
+      // Fire purchase AFTER listeners are registered
+      iapService.purchaseProduct(productId).catch((e) => { cleanup(); reject(e); });
+    });
   };
 
   // Purchase-only handler (already authenticated)
   const handleContinue = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const pkg = selectedPlan === 'annual' ? annualPackage : monthlyPackage;
-    debugLog.info('[Purchase] handleContinue — plan:', selectedPlan, 'pkg:', pkg?.identifier ?? 'null');
-    if (!pkg) {
-      Alert.alert('Not Available', 'Subscription packages are loading. Please try again.');
+    const product = selectedPlan === 'annual' ? annualProduct : monthlyProduct;
+    debugLog.info('[Purchase] handleContinue — plan:', selectedPlan, 'product:', product?.id ?? 'null');
+    if (!product) {
+      Alert.alert('Not Available', 'Subscription products are loading. Please try again.');
       return;
     }
     setIsPurchasing(true);
     try {
-      // Ensure RevenueCat knows this user before purchasing
-      const userId = useAuthStore.getState().user?.uid;
-      debugLog.info('[Purchase] auth userId:', userId ?? 'none');
-      if (userId) {
-        await revenueCatService.loginUser(userId);
-      }
-      debugLog.info('[Purchase] calling purchasePackage (60s timeout)...');
-      const info = await Promise.race([
-        revenueCatService.purchasePackage(pkg),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Purchase timed out. Please try again.')), 60_000),
-        ),
-      ]);
-      const premium = revenueCatService.isPremium(info);
-      debugLog.info('[Purchase] result — isPremium:', premium);
-      if (premium) {
-        useUserProfileStore.getState().setSubscriptionStatus('premium');
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        navigation.goBack();
-      }
+      await executePurchase(product.id);
+      useUserProfileStore.getState().setSubscriptionStatus('premium');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      navigation.goBack();
     } catch (e: unknown) {
       const isCancelled =
         e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: boolean }).userCancelled;
@@ -132,8 +139,8 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setIsRestoring(true);
     try {
-      const info = await revenueCatService.restorePurchases();
-      if (revenueCatService.isPremium(info)) {
+      const isPremium = await iapService.restorePurchases();
+      if (isPremium) {
         useUserProfileStore.getState().setSubscriptionStatus('premium');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         navigation.goBack();
@@ -165,37 +172,23 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
 
       const userId = useAuthStore.getState().user?.uid;
       debugLog.info('[Purchase] auth complete — userId:', userId ?? 'none');
-      if (userId) {
-        // Log into RevenueCat before purchasing (don't rely on async subscriber)
-        await revenueCatService.loginUser(userId);
-        if (localGames.length > 0) {
-          debugLog.info('[Purchase] migrating', localGames.length, 'local games...');
-          await migrateDeviceGames(userId, localGames);
-        }
+      if (userId && localGames.length > 0) {
+        debugLog.info('[Purchase] migrating', localGames.length, 'local games...');
+        await migrateDeviceGames(userId, localGames);
       }
 
       // Proceed with purchase
-      const pkg = selectedPlan === 'annual' ? annualPackage : monthlyPackage;
-      debugLog.info('[Purchase] selected pkg:', pkg?.identifier ?? 'null');
-      if (!pkg) {
-        Alert.alert('Not Available', 'Subscription packages are loading. Please try again.');
+      const product = selectedPlan === 'annual' ? annualProduct : monthlyProduct;
+      debugLog.info('[Purchase] selected product:', product?.id ?? 'null');
+      if (!product) {
+        Alert.alert('Not Available', 'Subscription products are loading. Please try again.');
         return;
       }
 
-      debugLog.info('[Purchase] calling purchasePackage (60s timeout)...');
-      const info = await Promise.race([
-        revenueCatService.purchasePackage(pkg),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Purchase timed out. Please try again.')), 60_000),
-        ),
-      ]);
-      const premium = revenueCatService.isPremium(info);
-      debugLog.info('[Purchase] result — isPremium:', premium);
-      if (premium) {
-        useUserProfileStore.getState().setSubscriptionStatus('premium');
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        navigation.goBack();
-      }
+      await executePurchase(product.id);
+      useUserProfileStore.getState().setSubscriptionStatus('premium');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      navigation.goBack();
     } catch (e: unknown) {
       const isCancelled =
         e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: boolean }).userCancelled;
@@ -254,17 +247,6 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
           ))}
         </View>
 
-        {/* Trial toggle */}
-        <View style={styles.trialRow}>
-          <Text style={styles.trialLabel}>ENABLE 7-DAY FREE TRIAL</Text>
-          <Switch
-            value={trialEnabled}
-            onValueChange={handleToggleTrial}
-            trackColor={{ false: '#DFE6E9', true: '#A8D8B9' }}
-            thumbColor={trialEnabled ? '#06D6A0' : '#B2BEC3'}
-          />
-        </View>
-
         {/* Plan cards */}
         <View style={styles.plansContainer}>
           {/* Yearly */}
@@ -295,7 +277,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
               </View>
             </View>
             <Text style={styles.planPrice}>
-              {annualPackage?.product.priceString ?? '$47.99'}/YEAR
+              {annualProduct?.displayPrice ?? '$47.99'}/YEAR
             </Text>
           </Pressable>
 
@@ -324,7 +306,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
               <Text style={styles.planName}>MONTHLY</Text>
             </View>
             <Text style={styles.planPrice}>
-              {monthlyPackage?.product.priceString ?? '$4.99'}/MONTH
+              {monthlyProduct?.displayPrice ?? '$4.99'}/MONTH
             </Text>
           </Pressable>
         </View>
@@ -495,22 +477,6 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.md,
     color: colors.textPrimary,
     flex: 1,
-  },
-  // Trial toggle
-  trialRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#F5F0E1',
-    borderRadius: borderRadius.lg,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  trialLabel: {
-    fontFamily: fontFamilies.regular,
-    fontSize: fontSizes.md,
-    color: colors.textPrimary,
   },
   // Plan cards
   plansContainer: {

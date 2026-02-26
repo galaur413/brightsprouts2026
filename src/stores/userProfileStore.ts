@@ -7,7 +7,6 @@ import type {
   UserProfile,
 } from '../types';
 import * as firestoreService from '../services/firebase/firestoreService';
-import * as revenueCatService from '../services/subscription/revenueCatService';
 import { useAuthStore } from './authStore';
 
 interface UserProfileState {
@@ -19,7 +18,6 @@ interface UserProfileState {
   setLanguage: (lang: SupportedLanguage) => void;
   setSubscriptionStatus: (status: SubscriptionStatus) => void;
   syncFromFirestore: (profile: UserProfile) => void;
-  startRevenueCatListener: () => () => void;
   reset: () => void;
 }
 
@@ -65,15 +63,6 @@ export const useUserProfileStore = create<UserProfileState>()(
           displayName: profile.displayName,
           selectedLanguage: profile.selectedLanguage,
           subscriptionStatus: profile.subscriptionStatus,
-        });
-      },
-
-      startRevenueCatListener: () => {
-        return revenueCatService.addCustomerInfoListener((info) => {
-          const status: SubscriptionStatus = revenueCatService.isPremium(info)
-            ? 'premium'
-            : 'free';
-          set({ subscriptionStatus: status });
         });
       },
 

@@ -7,9 +7,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { RootNavigator } from './navigation/RootNavigator';
 import { colors } from './theme';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import * as revenueCatService from './services/subscription/revenueCatService';
+import * as iapService from './services/subscription/iapService';
 import * as pushService from './services/notifications/pushService';
-import { useAuthStore } from './stores/authStore';
 import { useUserProfileStore } from './stores/userProfileStore';
 import { useAuth } from './hooks/useAuth';
 import { useFirestoreSync } from './hooks/useFirestoreSync';
@@ -70,33 +69,32 @@ export default function App() {
     }
   }, []);
 
-  // Initialize RevenueCat and sync with auth state
+  // Initialize IAP connection and listen for purchase updates
   useEffect(() => {
-    let unsubRevenueCat: (() => void) | undefined;
+    let unsubListener: (() => void) | undefined;
 
     const setup = async () => {
-      await revenueCatService.initialize();
+      await iapService.initialize();
 
-      // Only listen if RevenueCat was actually configured
-      if (revenueCatService.isInitialized()) {
-        unsubRevenueCat = useUserProfileStore.getState().startRevenueCatListener();
+      if (iapService.isInitialized()) {
+        // Global listener: finish transactions and sync premium status
+        unsubListener = iapService.addPurchaseListener(async (purchase) => {
+          await iapService.finishPurchaseTransaction(purchase);
+          const isPremium = await iapService.checkCurrentPremiumStatus();
+          useUserProfileStore.getState().setSubscriptionStatus(isPremium ? 'premium' : 'free');
+        });
+
+        // Check current premium status on launch (sync stale cache)
+        const isPremium = await iapService.checkCurrentPremiumStatus();
+        if (isPremium) {
+          useUserProfileStore.getState().setSubscriptionStatus('premium');
+        }
       }
     };
     setup().catch(() => {});
 
-    const unsub = useAuthStore.subscribe((state, prevState) => {
-      const userId = state.user?.uid;
-      const prevUserId = prevState.user?.uid;
-      if (userId && userId !== prevUserId) {
-        revenueCatService.loginUser(userId);
-      } else if (!userId && prevUserId) {
-        revenueCatService.logoutUser();
-      }
-    });
-
     return () => {
-      unsub();
-      unsubRevenueCat?.();
+      unsubListener?.();
     };
   }, []);
 

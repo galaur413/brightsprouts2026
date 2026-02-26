@@ -5,8 +5,7 @@ export interface SubscriptionPlan {
   name: string;
   price: string;
   pricePerMonth: string;
-  trialDays: number;
-  revenueCatProductId: string;
+  productId: string;
 }
 
 export const PLANS: Record<PlanId, SubscriptionPlan> = {
@@ -15,15 +14,13 @@ export const PLANS: Record<PlanId, SubscriptionPlan> = {
     name: 'Monthly',
     price: '$4.99/month',
     pricePerMonth: '$4.99',
-    trialDays: 7,
-    revenueCatProductId: 'brightsprouts_monthly',
+    productId: 'brightsprouts_monthly',
   },
   annual: {
     id: 'annual',
     name: 'Annual',
     price: '$47.99/year',
     pricePerMonth: '$4.00',
-    trialDays: 7,
-    revenueCatProductId: 'brightsprouts_annual',
+    productId: 'brightsprouts_annual',
   },
 };
