@@ -49,7 +49,7 @@ export default function App() {
   const [fontsLoaded] = useFonts({
     'SuperbusyActivity-Regular': require('../assets/fonts/SuperbusyActivity-Regular.ttf'),
     'SuperbusyActivity-Outline': require('../assets/fonts/SuperbusyActivity-Outline.ttf'),
-    'SuperbusyActivity-Text': require('../assets/fonts/Superbusy Activity Text.ttf'),
+    'SuperbusyActivity-Text': require('../assets/fonts/SuperbusyActivity-Text.ttf'),
   });
   const [minTimePassed, setMinTimePassed] = useState(false);
 
