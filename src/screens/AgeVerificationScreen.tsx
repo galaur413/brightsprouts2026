@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   },
   primaryTitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: 28,
+    fontSize: 22,
     color: colors.textPrimary,
     textAlign: 'center',
     letterSpacing: 0.5,

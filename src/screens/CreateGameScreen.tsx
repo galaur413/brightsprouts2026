@@ -128,6 +128,7 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
             contentFit="contain"
           />
         </View>
+        <Text style={styles.subtitle}>THE LEARNING GAME YOU CREATE</Text>
       </View>
 
       {/* Content */}
@@ -192,7 +193,7 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
 const styles = StyleSheet.create({
   titleSection: {
     paddingHorizontal: spacing.lg,
-    paddingTop: 60,
+    paddingTop: 30,
     alignItems: 'center',
   },
   titleRow: {
@@ -205,11 +206,19 @@ const styles = StyleSheet.create({
     marginLeft: -12,
     marginTop: -5,
   },
+  subtitle: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: -20,
+    letterSpacing: 1,
+  },
   content: {
     flex: 1,
     paddingHorizontal: spacing.xl,
     alignItems: 'center',
-    paddingTop: 100,
+    paddingTop: 40,
   },
   promptText: {
     fontFamily: fontFamilies.regular,

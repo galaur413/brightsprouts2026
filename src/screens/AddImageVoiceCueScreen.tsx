@@ -238,6 +238,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
             contentFit="contain"
           />
         </View>
+        <Text style={styles.subtitle}>THE LEARNING GAME YOU CREATE</Text>
       </View>
 
       {/* Tile grid */}
@@ -460,7 +461,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
 const styles = StyleSheet.create({
   titleSection: {
     paddingHorizontal: spacing.lg,
-    paddingTop: 60,
+    paddingTop: 30,
     alignItems: 'center',
   },
   titleRow: {
@@ -473,19 +474,27 @@ const styles = StyleSheet.create({
     marginLeft: -12,
     marginTop: -5,
   },
+  subtitle: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: -20,
+    letterSpacing: 1,
+  },
   content: {
     flex: 1,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
-    paddingTop: 36,
+    paddingTop: 16,
   },
   promptText: {
     fontFamily: fontFamilies.regular,
-    fontSize: 20,
-    lineHeight: 30,
+    fontSize: 15,
+    lineHeight: 22,
     color: colors.textPrimary,
     textAlign: 'center',
-    marginBottom: spacing.xl,
+    marginBottom: spacing.md,
     letterSpacing: 0.5,
   },
   tileCountRow: {
