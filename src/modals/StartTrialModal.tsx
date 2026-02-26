@@ -394,21 +394,21 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   titleImage: {
-    width: 280,
-    height: 100,
+    width: 340,
+    height: 130,
   },
   // Subtitle
   subtitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: fontSizes.sm,
+    fontSize: fontSizes.md,
     color: colors.textSecondary,
     textAlign: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xl,
     paddingHorizontal: spacing.md,
   },
   // Benefits
   benefitsContainer: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xl,
     gap: spacing.md,
   },
   benefitRow: {
@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
   // Plan cards
   plansContainer: {
     gap: spacing.sm,
-    marginBottom: spacing.md,
+    marginBottom: spacing.lg,
   },
   planCard: {
     flexDirection: 'row',
@@ -473,8 +473,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#8ECFC0',
   },
   planName: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.lg,
+    fontWeight: '700',
     color: colors.textPrimary,
   },
   discountBadge: {
@@ -484,8 +485,9 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   discountText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.sm,
+    fontWeight: '700',
     color: '#8B7E5A',
   },
   planPrice: {
@@ -508,8 +510,9 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   continueText: {
-    fontFamily: fontFamilies.title,
-    fontSize: fontSizes.xl,
+    fontFamily: fontFamilies.regular,
+    fontSize: fontSizes.lg,
+    fontWeight: '700',
     color: '#FFFFFF',
   },
   // Auth buttons (not authenticated)
@@ -534,8 +537,9 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   appleButtonText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.lg,
+    fontWeight: '700',
     color: '#FFFFFF',
   },
   googleButton: {
@@ -552,8 +556,9 @@ const styles = StyleSheet.create({
     color: '#4285F4',
   },
   googleButtonText: {
-    fontFamily: fontFamilies.title,
+    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.lg,
+    fontWeight: '700',
     color: colors.textPrimary,
   },
   // Restore
