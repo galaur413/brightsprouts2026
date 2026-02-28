@@ -8,11 +8,13 @@ import type { BallConfig } from '../../engine/types';
 interface PhysicsCanvasProps {
   balls: BallConfig[];
   onBallTap: (ball: BallConfig) => void;
+  subscriptionStatus: string;
 }
 
 export const PhysicsCanvas: React.FC<PhysicsCanvasProps> = ({
   balls,
   onBallTap,
+  subscriptionStatus,
 }) => {
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 
@@ -55,7 +57,7 @@ export const PhysicsCanvas: React.FC<PhysicsCanvasProps> = ({
               key={config.id}
               config={config}
               position={position}
-              isLocked={config.isPremium}
+              isLocked={config.isPremium && subscriptionStatus === 'free'}
               onTap={onBallTap}
               onSwipe={handleSwipe}
             />

@@ -216,7 +216,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
 
       {/* Physics canvas */}
       <View style={styles.canvasContainer}>
-        <PhysicsCanvas balls={balls} onBallTap={handleBallTap} />
+        <PhysicsCanvas balls={balls} onBallTap={handleBallTap} subscriptionStatus={subscriptionStatus} />
       </View>
     </ScreenContainer>
   );
