@@ -326,6 +326,26 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
                 <Text style={styles.deleteText}>Delete Account</Text>
               </Pressable>
             </>
+          ) : !isAuthenticated && subscriptionStatus === 'premium' ? (
+            <>
+              <Text style={styles.reAuthHint}>
+                Your session expired. Sign in to manage your account.
+              </Text>
+              <Pressable
+                onPress={() => handleSignIn(Platform.OS === 'ios' ? 'apple' : 'google')}
+                disabled={isProcessing}
+                accessibilityLabel="Sign in to restore account access"
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.reAuthButton,
+                  pressed && styles.upgradeButtonPressed,
+                ]}
+              >
+                <Text style={styles.reAuthButtonText}>
+                  {Platform.OS === 'ios' ? 'SIGN IN WITH APPLE' : 'SIGN IN WITH GOOGLE'}
+                </Text>
+              </Pressable>
+            </>
           ) : null}
         </View>
       </View>
@@ -505,6 +525,26 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.regular,
     fontSize: 14,
     color: colors.textLight,
+  },
+  reAuthHint: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: spacing.md,
+  },
+  reAuthButton: {
+    backgroundColor: '#8ECFC0',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: spacing.xl,
+    alignItems: 'center',
+  },
+  reAuthButtonText: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 16,
+    color: '#FFFFFF',
+    letterSpacing: 0.5,
   },
   backButton: {
     position: 'absolute',

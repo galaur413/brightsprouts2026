@@ -56,6 +56,13 @@ export const useUserProfileStore = create<UserProfileState>()(
 
       setSubscriptionStatus: (status) => {
         set({ subscriptionStatus: status });
+        // Sync to Firestore in background
+        const userId = useAuthStore.getState().user?.uid;
+        if (userId) {
+          firestoreService
+            .updateUserProfile(userId, { subscriptionStatus: status })
+            .catch(() => {});
+        }
       },
 
       syncFromFirestore: (profile) => {

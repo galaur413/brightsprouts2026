@@ -169,6 +169,8 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     }
   }, [selectedTileIndex, clearTile, handleCloseTileEditor]);
 
+  const updateGame = useGameStore((s) => s.updateGame);
+
   const handleSaveGame = useCallback(async () => {
     if (!isComplete()) {
       Alert.alert(
@@ -181,26 +183,27 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     const game = toCustomGame();
 
-    // If user is authenticated and Firebase is configured, do a blocking upload
+    // Always save locally first (ensures game is never lost)
+    addGame(game);
+
+    // Then attempt cloud upload if authenticated
     if (user && isFirebaseConfigured) {
       setIsUploading(true);
       try {
         const uploadedGame = await syncService.saveGameWithUpload(user.uid, game);
-        addGame(uploadedGame);
-        resetCreation();
-        navigation.navigate('MainScreen');
+        // Update local game with cloud URLs
+        updateGame(game.id, uploadedGame);
       } catch {
-        Alert.alert('Upload Failed', 'Check your connection and try again.');
+        // Silent fail — game is already saved locally
+        // Will sync on next app launch when auth is restored
       } finally {
         setIsUploading(false);
       }
-    } else {
-      // Offline / no auth — save locally only
-      addGame(game);
-      resetCreation();
-      navigation.navigate('MainScreen');
     }
-  }, [isComplete, tileCount, toCustomGame, addGame, resetCreation, navigation, user]);
+
+    resetCreation();
+    navigation.navigate('MainScreen');
+  }, [isComplete, tileCount, toCustomGame, addGame, updateGame, resetCreation, navigation, user]);
 
   const handleBack = useCallback(() => {
     const hasData = tiles.some((t) => t.imageUri || t.audioUri || t.label);

@@ -48,7 +48,7 @@ export const speak = async (
   ]);
   const letterPhonetics: Record<string, string> = {
     A: 'eh', B: 'bee', C: 'see', D: 'dee', E: 'ee',
-    F: 'eff', G: 'jee', H: 'aitch', I: 'eye',
+    F: 'eff', G: 'gee', H: 'aitch', I: 'eye',
     J: 'jay', K: 'kay', L: 'ell', M: 'em', N: 'en',
     O: 'oh', P: 'pee', Q: 'cue', R: 'are',
     S: 'ess', T: 'tee', U: 'you', V: 'vee',
