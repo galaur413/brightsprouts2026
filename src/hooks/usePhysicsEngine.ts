@@ -31,32 +31,9 @@ export function usePhysicsEngine({
   const isRunningRef = useRef(false);
   const isFocusedRef = useRef(isFocused);
   isFocusedRef.current = isFocused;
-
-  // --- rAF loop helpers ---
-  const tick = useCallback(() => {
-    if (!isRunningRef.current) return;
-    if (engineRef.current) {
-      const positions = engineRef.current.getBallPositions();
-      setBallPositions(positions);
-    }
-    rafRef.current = requestAnimationFrame(tick);
-  }, []);
-
-  const startLoop = useCallback(() => {
-    if (isRunningRef.current) return; // already running
-    isRunningRef.current = true;
-    engineRef.current?.start();
-    rafRef.current = requestAnimationFrame(tick);
-  }, [tick]);
-
-  const stopLoop = useCallback(() => {
-    isRunningRef.current = false;
-    engineRef.current?.stop();
-    if (rafRef.current) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = 0;
-    }
-  }, []);
+  // Track whether we've been unfocused at least once, so wakeAll
+  // only fires on RE-focus, not on the initial mount.
+  const hasBlurredRef = useRef(false);
 
   // Initialize engine when container size is known
   useEffect(() => {
@@ -78,19 +55,31 @@ export function usePhysicsEngine({
 
     engineRef.current = engine;
     collisionHandlerRef.current = collisionHandler;
+
+    // Start the engine
+    engine.start();
+    isRunningRef.current = true;
     setIsReady(true);
 
-    // Only start if screen is focused
-    if (isFocusedRef.current) {
-      startLoop();
-    }
+    // Animation loop — always schedules next frame; skips reads when paused
+    const update = (): void => {
+      if (engineRef.current && isRunningRef.current) {
+        const positions = engineRef.current.getBallPositions();
+        setBallPositions(positions);
+      }
+      rafRef.current = requestAnimationFrame(update);
+    };
+    rafRef.current = requestAnimationFrame(update);
 
     return () => {
-      stopLoop();
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+      }
       collisionHandler.unlisten();
       engine.clear();
       engineRef.current = null;
       collisionHandlerRef.current = null;
+      isRunningRef.current = false;
       setIsReady(false);
     };
     // We intentionally only reinitialize when containerSize changes,
@@ -102,12 +91,18 @@ export function usePhysicsEngine({
   useEffect(() => {
     if (!engineRef.current) return;
     if (isFocused) {
-      startLoop();
-      engineRef.current.wakeAll();
+      engineRef.current.start();
+      isRunningRef.current = true;
+      // Only wake balls when returning from another screen, not on first mount
+      if (hasBlurredRef.current) {
+        engineRef.current.wakeAll();
+      }
     } else {
-      stopLoop();
+      hasBlurredRef.current = true;
+      engineRef.current.stop();
+      isRunningRef.current = false;
     }
-  }, [isFocused, startLoop, stopLoop]);
+  }, [isFocused]);
 
   // Sync balls when the array changes (e.g. user creates a new game)
   useEffect(() => {
@@ -122,13 +117,15 @@ export function usePhysicsEngine({
         appStateRef.current.match(/active/) &&
         nextState.match(/inactive|background/)
       ) {
-        stopLoop();
+        engineRef.current?.stop();
+        isRunningRef.current = false;
       } else if (
         appStateRef.current.match(/inactive|background/) &&
         nextState === 'active' &&
         isFocusedRef.current
       ) {
-        startLoop();
+        engineRef.current?.start();
+        isRunningRef.current = true;
         engineRef.current?.wakeAll();
       }
       appStateRef.current = nextState;
@@ -137,7 +134,7 @@ export function usePhysicsEngine({
     return () => {
       subscription.remove();
     };
-  }, [startLoop, stopLoop]);
+  }, []);
 
   const applyForce = useCallback(
     (bodyId: string, force: { x: number; y: number }) => {
