@@ -8,8 +8,6 @@ export interface UserProfile {
   authProvider: AuthProvider;
   selectedLanguage: SupportedLanguage;
   subscriptionStatus: SubscriptionStatus;
-  revenueCatId: string;
-  fcmToken?: string;
   createdAt: Date;
   updatedAt: Date;
 }

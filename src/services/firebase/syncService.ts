@@ -4,26 +4,6 @@ import { useUserProfileStore } from '../../stores/userProfileStore';
 import { useGameStore } from '../../stores/gameStore';
 import type { CustomGame } from '../../types';
 
-// ─── Profile Sync ────────────────────────────────────────────────────────────
-
-export const syncUserProfile = async (userId: string): Promise<void> => {
-  const profile = await firestoreService.getUserProfile(userId);
-  if (profile) {
-    const store = useUserProfileStore.getState();
-    store.syncFromFirestore(profile);
-  }
-};
-
-// ─── Custom Games Sync ───────────────────────────────────────────────────────
-
-export const syncCustomGames = async (userId: string): Promise<void> => {
-  const games = await firestoreService.getCustomGames(userId);
-  if (games.length > 0) {
-    const store = useGameStore.getState();
-    store.syncFromFirestore(games);
-  }
-};
-
 // ─── Save Game to Cloud ──────────────────────────────────────────────────────
 
 export const saveGameToCloud = async (
@@ -112,13 +92,7 @@ export const updateGameInCloud = async (
   const existingDoc = existingGames.find((g) => g.id === gameId);
 
   if (existingDoc) {
-    // Update existing doc — use local ID to find the Firestore doc
-    // Since docToCustomGame maps localId to id, we need to find by matching
-    const gamesSnapshot = await firestoreService.getCustomGames(userId);
-    const matchingGame = gamesSnapshot.find((g) => g.id === gameId);
-    if (matchingGame) {
-      await firestoreService.updateCustomGame(userId, gameId, updatedGame);
-    }
+    await firestoreService.updateCustomGame(userId, gameId, updatedGame);
   } else {
     // Game does not exist in cloud yet, create it
     await firestoreService.createCustomGame(userId, updatedGame);

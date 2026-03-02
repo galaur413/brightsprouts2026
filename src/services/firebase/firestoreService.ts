@@ -16,7 +16,6 @@ import { db } from '../../config/firebase';
 import type {
   UserProfile,
   CustomGame,
-  GamePack,
   Feedback,
   SupportedLanguage,
   SubscriptionStatus,
@@ -39,7 +38,6 @@ export const createUserProfile = async (
   const userRef = doc(db, 'users', userId);
   await setDoc(userRef, {
     ...data,
-    revenueCatId: '',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -133,24 +131,6 @@ export const onCustomGamesSnapshot = (
   });
 };
 
-// ─── Game Packs ──────────────────────────────────────────────────────────────
-
-export const getGamePacks = async (): Promise<GamePack[]> => {
-  const packsRef = collection(db, 'gamePacks');
-  const snapshot = await getDocs(packsRef);
-  return snapshot.docs.map((d) => docToGamePack(d.id, d.data()));
-};
-
-export const onGamePacksSnapshot = (
-  callback: (packs: GamePack[]) => void,
-): Unsubscribe => {
-  const packsRef = collection(db, 'gamePacks');
-  return onSnapshot(packsRef, (snapshot) => {
-    const packs = snapshot.docs.map((d) => docToGamePack(d.id, d.data()));
-    callback(packs);
-  });
-};
-
 // ─── Feedback ────────────────────────────────────────────────────────────────
 
 export const submitFeedback = async (
@@ -162,21 +142,6 @@ export const submitFeedback = async (
     createdAt: serverTimestamp(),
   });
   return docRef.id;
-};
-
-// ─── App Config ──────────────────────────────────────────────────────────────
-
-export interface AppConfig {
-  maintenanceMode: boolean;
-  minAppVersion: string;
-  trialDays: number;
-}
-
-export const getAppConfig = async (): Promise<AppConfig | null> => {
-  const configRef = doc(db, 'appConfig', 'global');
-  const snapshot = await getDoc(configRef);
-  if (!snapshot.exists()) return null;
-  return snapshot.data() as AppConfig;
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -199,7 +164,6 @@ const docToUserProfile = (data: DocumentData): UserProfile => ({
   authProvider: data.authProvider ?? 'email',
   selectedLanguage: data.selectedLanguage ?? 'en',
   subscriptionStatus: data.subscriptionStatus ?? 'free',
-  revenueCatId: data.revenueCatId ?? '',
   createdAt: toDate(data.createdAt),
   updatedAt: toDate(data.updatedAt),
 });
@@ -269,27 +233,3 @@ const docToCustomGame = (
   updatedAt: toDate(data.updatedAt),
 });
 
-const docToGamePack = (
-  docId: string,
-  data: DocumentData,
-): GamePack => ({
-  id: docId,
-  name: data.name ?? '',
-  slug: data.slug ?? '',
-  iconUrl: data.iconUrl ?? '',
-  isBundled: data.isBundled ?? false,
-  isPremium: data.isPremium ?? false,
-  version: data.version ?? 1,
-  sortOrder: data.sortOrder ?? 0,
-  supportedLanguages: data.supportedLanguages ?? ['en'],
-  tiles: Array.isArray(data.tiles)
-    ? data.tiles.map(
-        (t: Record<string, unknown>) => ({
-          imageUrl: (t.imageUrl as string) ?? '',
-          imageBundlePath: (t.imageBundlePath as string) || undefined,
-          labels: (t.labels as Record<string, string>) ?? { en: '' },
-          audioUrls: (t.audioUrls as Record<string, string>) || undefined,
-        }),
-      )
-    : [],
-});

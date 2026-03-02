@@ -8,7 +8,6 @@ import { RootNavigator } from './navigation/RootNavigator';
 import { colors } from './theme';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as iapService from './services/subscription/iapService';
-import * as pushService from './services/notifications/pushService';
 import { useUserProfileStore } from './stores/userProfileStore';
 import { useAuth } from './hooks/useAuth';
 import { useFirestoreSync } from './hooks/useFirestoreSync';
@@ -40,9 +39,6 @@ class ErrorBoundary extends React.Component<
     return this.props.children;
   }
 }
-
-// Register push notification background handler at module scope (required by FCM)
-pushService.setupBackgroundHandler();
 
 export default function App() {
   const [fontsLoaded] = useFonts({
