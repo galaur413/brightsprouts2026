@@ -10,6 +10,7 @@ interface GameStoreState {
   bundledPacks: GamePack[];
 
   addGame: (game: CustomGame) => void;
+  addGameLocal: (game: CustomGame) => void;
   updateGame: (gameId: string, updates: Partial<CustomGame>) => void;
   deleteGame: (gameId: string) => void;
   getGame: (gameId: string) => CustomGame | undefined;
@@ -336,6 +337,14 @@ export const useGameStore = create<GameStoreState>()(
         if (userId) {
           syncService.saveGameToCloud(userId, game).catch(() => {});
         }
+      },
+
+      addGameLocal: (game) => {
+        // Write to local state only — no cloud sync
+        // Used when caller handles cloud upload separately
+        set((state) => ({
+          customGames: [...state.customGames, game],
+        }));
       },
 
       updateGame: (gameId, updates) => {

@@ -119,6 +119,14 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
     if (!user) return;
     setIsProcessing(true);
     try {
+      // Re-authenticate before deletion (Firebase requires recent auth)
+      const firebaseUser = authService.getCurrentUser();
+      const providerId = firebaseUser?.providerData[0]?.providerId;
+      if (providerId === 'apple.com') {
+        await authService.reauthenticateWithApple();
+      } else if (providerId === 'google.com') {
+        await authService.reauthenticateWithGoogle();
+      }
       await syncService.deleteAllUserData(user.uid);
       await authService.deleteAccount();
       resetProfile();
@@ -126,7 +134,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
     } catch {
       Alert.alert(
         'Error',
-        'Failed to delete account. You may need to sign in again before deleting your account.',
+        'Failed to delete account. Please try again.',
       );
     } finally {
       setIsProcessing(false);

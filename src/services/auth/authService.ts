@@ -6,6 +6,7 @@ import {
   onAuthStateChanged as firebaseOnAuthStateChanged,
   updateProfile,
   signInWithCredential,
+  reauthenticateWithCredential,
   GoogleAuthProvider,
   OAuthProvider,
   type User,
@@ -60,6 +61,37 @@ export const deleteAccount = async (): Promise<void> => {
   if (user) {
     await user.delete();
   }
+};
+
+// ─── Re-authentication (required before account deletion) ───────────────────
+
+export const reauthenticateWithApple = async (): Promise<void> => {
+  const user = auth.currentUser;
+  if (!user) throw new Error('No user');
+  const appleCredential = await AppleAuthentication.signInAsync({
+    requestedScopes: [
+      AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+      AppleAuthentication.AppleAuthenticationScope.EMAIL,
+    ],
+  });
+  if (!appleCredential.identityToken) throw new Error('No identity token');
+  const provider = new OAuthProvider('apple.com');
+  const oAuthCredential = provider.credential({
+    idToken: appleCredential.identityToken,
+    rawNonce: appleCredential.authorizationCode ?? undefined,
+  });
+  await reauthenticateWithCredential(user, oAuthCredential);
+};
+
+export const reauthenticateWithGoogle = async (): Promise<void> => {
+  const user = auth.currentUser;
+  if (!user) throw new Error('No user');
+  await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+  const response = await GoogleSignin.signIn();
+  const idToken = response.data?.idToken;
+  if (!idToken) throw new Error('No ID token');
+  const googleCredential = GoogleAuthProvider.credential(idToken);
+  await reauthenticateWithCredential(user, googleCredential);
 };
 
 // ─── Social Auth ────────────────────────────────────────────────────────────

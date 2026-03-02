@@ -49,7 +49,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
   const isComplete = useGameCreationStore((s) => s.isComplete);
   const toCustomGame = useGameCreationStore((s) => s.toCustomGame);
   const resetCreation = useGameCreationStore((s) => s.reset);
-  const addGame = useGameStore((s) => s.addGame);
+  const addGameLocal = useGameStore((s) => s.addGameLocal);
   const subscriptionStatus = useUserProfileStore((s) => s.subscriptionStatus);
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const user = useAuthStore((s) => s.user);
@@ -169,8 +169,6 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     }
   }, [selectedTileIndex, clearTile, handleCloseTileEditor]);
 
-  const updateGame = useGameStore((s) => s.updateGame);
-
   const handleSaveGame = useCallback(async () => {
     if (!isComplete()) {
       Alert.alert(
@@ -183,16 +181,20 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     const game = toCustomGame();
 
-    // Always save locally first (ensures game is never lost)
-    addGame(game);
+    // Save locally only — cloud upload handled below via saveGameWithUpload
+    addGameLocal(game);
 
     // Then attempt cloud upload if authenticated
     if (user && isFirebaseConfigured) {
       setIsUploading(true);
       try {
         const uploadedGame = await syncService.saveGameWithUpload(user.uid, game);
-        // Update local game with cloud URLs
-        updateGame(game.id, uploadedGame);
+        // Update local state with cloud URLs (no cloud sync — already uploaded)
+        useGameStore.setState((state) => ({
+          customGames: state.customGames.map((g) =>
+            g.id === game.id ? { ...g, ...uploadedGame, updatedAt: new Date() } : g,
+          ),
+        }));
       } catch {
         // Silent fail — game is already saved locally
         // Will sync on next app launch when auth is restored
@@ -203,7 +205,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
 
     resetCreation();
     navigation.navigate('MainScreen');
-  }, [isComplete, tileCount, toCustomGame, addGame, updateGame, resetCreation, navigation, user]);
+  }, [isComplete, tileCount, toCustomGame, addGameLocal, resetCreation, navigation, user]);
 
   const handleBack = useCallback(() => {
     const hasData = tiles.some((t) => t.imageUri || t.audioUri || t.label);

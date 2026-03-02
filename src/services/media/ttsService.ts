@@ -58,7 +58,7 @@ export const speak = async (
   const text = packId && labelOnlyPacks.has(packId)
     ? (isAlphabet ? (letterPhonetics[label] || label) : label)
     : template.replace('{label}', label);
-  const langCode = languageCodes[language];
+  const langCode = isAlphabet ? 'en-US' : languageCodes[language];
 
   Speech.speak(text, {
     language: langCode,

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image } from 'expo-image';
-import { ViewStyle } from 'react-native';
+import { ImageStyle } from 'react-native';
 
 const logoSource = require('../../../assets/images/logo.webp');
 
@@ -9,7 +9,7 @@ const ASPECT_RATIO = 1536 / 1024;
 
 interface BrandLogoProps {
   height?: number;
-  style?: ViewStyle;
+  style?: ImageStyle;
 }
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
