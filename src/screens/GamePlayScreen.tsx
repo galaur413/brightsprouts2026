@@ -138,8 +138,8 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
             try {
               await audioPlayer.playSound(gameTile.audioUrl);
               return;
-            } catch {
-              // Fall through to TTS
+            } catch (err) {
+              console.warn('[GamePlay] Audio playback failed, falling back to TTS:', gameTile.audioUrl, err);
             }
           }
         }

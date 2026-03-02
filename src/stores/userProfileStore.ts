@@ -69,7 +69,7 @@ export const useUserProfileStore = create<UserProfileState>()(
         set({
           displayName: profile.displayName,
           selectedLanguage: profile.selectedLanguage,
-          subscriptionStatus: profile.subscriptionStatus,
+          // Do NOT overwrite subscriptionStatus — StoreKit/IAP is the source of truth
         });
       },
 

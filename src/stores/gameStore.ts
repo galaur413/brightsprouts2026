@@ -373,8 +373,36 @@ export const useGameStore = create<GameStoreState>()(
         return get().customGames.find((g) => g.id === gameId);
       },
 
-      syncFromFirestore: (games) => {
-        set({ customGames: games });
+      syncFromFirestore: (cloudGames) => {
+        const localGames = get().customGames;
+        const cloudMap = new Map(cloudGames.map((g) => [g.id, g]));
+        const localMap = new Map(localGames.map((g) => [g.id, g]));
+
+        // Merge cloud games with local: prefer cloud but preserve local file URIs
+        const mergedCloudGames = cloudGames.map((cloudGame) => {
+          const localGame = localMap.get(cloudGame.id);
+          if (!localGame) return cloudGame;
+
+          // Preserve local audio/image URIs where cloud has remote URLs
+          const mergedTiles = cloudGame.tiles.map((cloudTile) => {
+            const localTile = localGame.tiles.find(
+              (lt) => lt.index === cloudTile.index,
+            );
+            if (!localTile) return cloudTile;
+            return {
+              ...cloudTile,
+              // Keep local file URI if it exists (avoids remote URL playback issues)
+              audioUrl: localTile.audioUrl || cloudTile.audioUrl,
+              imageUrl: localTile.imageUrl || cloudTile.imageUrl,
+            };
+          });
+          return { ...cloudGame, tiles: mergedTiles };
+        });
+
+        // Keep local-only games (not yet uploaded to cloud)
+        const localOnlyGames = localGames.filter((g) => !cloudMap.has(g.id));
+
+        set({ customGames: [...mergedCloudGames, ...localOnlyGames] });
       },
 
       loadBundledPacks: () => {
