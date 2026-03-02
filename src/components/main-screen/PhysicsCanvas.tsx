@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { Ball } from './Ball';
 import { usePhysicsEngine } from '../../hooks/usePhysicsEngine';
 import { colors } from '../../theme';
@@ -17,10 +18,12 @@ export const PhysicsCanvas: React.FC<PhysicsCanvasProps> = ({
   subscriptionStatus,
 }) => {
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
+  const isFocused = useIsFocused();
 
   const { ballPositions, applyForce, isReady } = usePhysicsEngine({
     containerSize,
     balls,
+    isFocused,
   });
 
   const handleLayout = useCallback(

@@ -104,6 +104,36 @@ export class PhysicsEngine {
     }
   }
 
+  /** Wake every ball and apply a tiny nudge so gravity re-engages. */
+  wakeAll(): void {
+    this.balls.forEach((body) => {
+      Matter.Sleeping.set(body, false);
+      Matter.Body.applyForce(body, body.position, {
+        x: (Math.random() - 0.5) * 0.02,
+        y: -0.03,
+      });
+    });
+  }
+
+  /** Diff current balls against desired configs — add/remove without full reinit. */
+  syncBalls(configs: BallConfig[]): void {
+    const desiredIds = new Set(configs.map((c) => c.id));
+
+    // Remove balls no longer in configs
+    for (const id of this.balls.keys()) {
+      if (!desiredIds.has(id)) {
+        this.removeBall(id);
+      }
+    }
+
+    // Add balls that are new
+    for (const config of configs) {
+      if (!this.balls.has(config.id)) {
+        this.addBall(config);
+      }
+    }
+  }
+
   applyForce(bodyId: string, force: { x: number; y: number }): void {
     const body = this.balls.get(bodyId);
     if (body) {

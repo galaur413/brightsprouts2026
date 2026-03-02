@@ -7,6 +7,7 @@ import type { BallConfig, BallPosition } from '../engine/types';
 interface UsePhysicsEngineParams {
   containerSize: { width: number; height: number };
   balls: BallConfig[];
+  isFocused: boolean;
 }
 
 interface UsePhysicsEngineResult {
@@ -18,6 +19,7 @@ interface UsePhysicsEngineResult {
 export function usePhysicsEngine({
   containerSize,
   balls,
+  isFocused,
 }: UsePhysicsEngineParams): UsePhysicsEngineResult {
   const [ballPositions, setBallPositions] = useState<BallPosition[]>([]);
   const [isReady, setIsReady] = useState(false);
@@ -27,6 +29,34 @@ export function usePhysicsEngine({
   const rafRef = useRef<number>(0);
   const appStateRef = useRef(AppState.currentState);
   const isRunningRef = useRef(false);
+  const isFocusedRef = useRef(isFocused);
+  isFocusedRef.current = isFocused;
+
+  // --- rAF loop helpers ---
+  const tick = useCallback(() => {
+    if (!isRunningRef.current) return;
+    if (engineRef.current) {
+      const positions = engineRef.current.getBallPositions();
+      setBallPositions(positions);
+    }
+    rafRef.current = requestAnimationFrame(tick);
+  }, []);
+
+  const startLoop = useCallback(() => {
+    if (isRunningRef.current) return; // already running
+    isRunningRef.current = true;
+    engineRef.current?.start();
+    rafRef.current = requestAnimationFrame(tick);
+  }, [tick]);
+
+  const stopLoop = useCallback(() => {
+    isRunningRef.current = false;
+    engineRef.current?.stop();
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
+  }, []);
 
   // Initialize engine when container size is known
   useEffect(() => {
@@ -48,31 +78,19 @@ export function usePhysicsEngine({
 
     engineRef.current = engine;
     collisionHandlerRef.current = collisionHandler;
-
-    // Start the engine
-    engine.start();
-    isRunningRef.current = true;
     setIsReady(true);
 
-    // Animation loop
-    const update = (): void => {
-      if (engineRef.current && isRunningRef.current) {
-        const positions = engineRef.current.getBallPositions();
-        setBallPositions(positions);
-      }
-      rafRef.current = requestAnimationFrame(update);
-    };
-    rafRef.current = requestAnimationFrame(update);
+    // Only start if screen is focused
+    if (isFocusedRef.current) {
+      startLoop();
+    }
 
     return () => {
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-      }
+      stopLoop();
       collisionHandler.unlisten();
       engine.clear();
       engineRef.current = null;
       collisionHandlerRef.current = null;
-      isRunningRef.current = false;
       setIsReady(false);
     };
     // We intentionally only reinitialize when containerSize changes,
@@ -80,21 +98,38 @@ export function usePhysicsEngine({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [containerSize.width, containerSize.height]);
 
-  // Handle app state changes
+  // Pause/resume when screen focus changes
+  useEffect(() => {
+    if (!engineRef.current) return;
+    if (isFocused) {
+      startLoop();
+      engineRef.current.wakeAll();
+    } else {
+      stopLoop();
+    }
+  }, [isFocused, startLoop, stopLoop]);
+
+  // Sync balls when the array changes (e.g. user creates a new game)
+  useEffect(() => {
+    if (!engineRef.current) return;
+    engineRef.current.syncBalls(balls);
+  }, [balls]);
+
+  // Handle app state changes (only resume if screen is also focused)
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (
         appStateRef.current.match(/active/) &&
         nextState.match(/inactive|background/)
       ) {
-        engineRef.current?.stop();
-        isRunningRef.current = false;
+        stopLoop();
       } else if (
         appStateRef.current.match(/inactive|background/) &&
-        nextState === 'active'
+        nextState === 'active' &&
+        isFocusedRef.current
       ) {
-        engineRef.current?.start();
-        isRunningRef.current = true;
+        startLoop();
+        engineRef.current?.wakeAll();
       }
       appStateRef.current = nextState;
     });
@@ -102,7 +137,7 @@ export function usePhysicsEngine({
     return () => {
       subscription.remove();
     };
-  }, []);
+  }, [startLoop, stopLoop]);
 
   const applyForce = useCallback(
     (bodyId: string, force: { x: number; y: number }) => {
