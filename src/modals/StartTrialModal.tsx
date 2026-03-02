@@ -63,13 +63,31 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   // Purchase-only handler (already authenticated)
   const handleContinue = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    // Guard: check if user is already subscribed (stale cache may show "free")
+    setIsPurchasing(true);
+    try {
+      const alreadyPremium = await iapService.checkCurrentPremiumStatus();
+      if (alreadyPremium) {
+        useUserProfileStore.getState().setSubscriptionStatus('premium');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        Alert.alert('Already Subscribed', 'Your premium subscription is active!', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+        setIsPurchasing(false);
+        return;
+      }
+    } catch {
+      // Check failed — proceed with purchase attempt
+    }
+
     const product = selectedPlan === 'annual' ? annualProduct : monthlyProduct;
     debugLog.info('[Purchase] handleContinue — plan:', selectedPlan, 'product:', product?.id ?? 'null');
     if (!product) {
       Alert.alert('Not Available', 'Subscription products are loading. Please try again.');
+      setIsPurchasing(false);
       return;
     }
-    setIsPurchasing(true);
     try {
       await iapService.executePurchase(product.id);
       useUserProfileStore.getState().setSubscriptionStatus('premium');
@@ -81,7 +99,16 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
       debugLog.warn('[Purchase] handleContinue error — cancelled:', isCancelled, 'error:', e);
       if (!isCancelled) {
         const msg = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
-        Alert.alert('Purchase Failed', msg);
+        // Detect "already owned" StoreKit error and treat as success
+        if (msg.toLowerCase().includes('already')) {
+          useUserProfileStore.getState().setSubscriptionStatus('premium');
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          Alert.alert('Already Subscribed', 'Your premium subscription is active!', [
+            { text: 'OK', onPress: () => navigation.goBack() },
+          ]);
+        } else {
+          Alert.alert('Purchase Failed', msg);
+        }
       }
     } finally {
       setIsPurchasing(false);
@@ -96,7 +123,9 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
       if (isPremium) {
         useUserProfileStore.getState().setSubscriptionStatus('premium');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        navigation.goBack();
+        Alert.alert('Purchase Restored', 'Your premium subscription has been restored!', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
       } else {
         Alert.alert('No Purchases Found', 'We couldn\'t find any previous purchases to restore.');
       }

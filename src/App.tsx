@@ -86,9 +86,7 @@ export default function App() {
 
         // Check current premium status on launch (sync stale cache)
         const isPremium = await iapService.checkCurrentPremiumStatus();
-        if (isPremium) {
-          useUserProfileStore.getState().setSubscriptionStatus('premium');
-        }
+        useUserProfileStore.getState().setSubscriptionStatus(isPremium ? 'premium' : 'free');
       }
     };
     setup().catch(() => {});

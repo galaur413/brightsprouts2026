@@ -60,17 +60,31 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
     navigation.navigate('StartTrial', { feature: 'subscription' });
   };
 
-  const handleSignOut = useCallback(async () => {
-    try {
-      setIsProcessing(true);
-      await signOut();
-      resetProfile();
-      navigation.popToTop();
-    } catch {
-      Alert.alert('Error', 'Failed to sign out. Please try again.');
-    } finally {
-      setIsProcessing(false);
-    }
+  const handleSignOut = useCallback(() => {
+    Alert.alert(
+      'Sign Out?',
+      'Your games will still be available on this device.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sign Out',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setIsProcessing(true);
+              await signOut();
+              resetProfile();
+              navigation.popToTop();
+            } catch (e) {
+              console.warn('Sign-out failed:', e);
+              Alert.alert('Error', 'Failed to sign out. Please try again.');
+            } finally {
+              setIsProcessing(false);
+            }
+          },
+        },
+      ],
+    );
   }, [signOut, resetProfile, navigation]);
 
   const handleDeleteAccount = useCallback(() => {

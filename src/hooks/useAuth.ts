@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { isFirebaseConfigured } from '../config/firebase';
 
@@ -15,6 +15,8 @@ export const useAuth = () => {
     setLoading,
     clearError,
   } = useAuthStore();
+
+  const unsubscribeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!isFirebaseConfigured) {
@@ -51,14 +53,17 @@ export const useAuth = () => {
       });
 
       // Store unsubscribe for cleanup
-      return unsubscribe;
+      unsubscribeRef.current = unsubscribe;
     }).catch(() => {
       // Firebase failed to initialize — unblock the loading screen
       clearTimeout(timeout);
       resolve();
     });
 
-    return () => clearTimeout(timeout);
+    return () => {
+      clearTimeout(timeout);
+      unsubscribeRef.current?.();
+    };
   }, [setUser, setLoading]);
 
   return {
