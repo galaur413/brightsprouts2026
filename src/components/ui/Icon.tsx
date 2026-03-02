@@ -17,7 +17,8 @@ export type IconName =
   | 'star'
   | 'trash'
   | 'globe'
-  | 'message';
+  | 'message'
+  | 'volume';
 
 interface IconProps {
   name: IconName;
@@ -44,6 +45,7 @@ const iconPaths: Record<IconName, string> = {
   trash: 'M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14zM10 11v6M14 11v6',
   globe: 'M12 2a10 10 0 100 20 10 10 0 000-20zm0 0c2.5 0 4.5 4.5 4.5 10s-2 10-4.5 10-4.5-4.5-4.5-10S9.5 2 12 2zM2 12h20',
   message: 'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10z',
+  volume: 'M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.08',
 };
 
 // Icons that use stroke (line-based) vs fill (solid)

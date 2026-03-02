@@ -7,6 +7,7 @@ import { Typography } from '../components/ui/Typography';
 import { Icon } from '../components/ui/Icon';
 import { GameGrid } from '../components/game/GameGrid';
 import { CelebrationOverlay } from '../components/game/CelebrationOverlay';
+import { VolumeWarningBanner } from '../components/game/VolumeWarningBanner';
 import * as Haptics from 'expo-haptics';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing } from '../theme';
@@ -52,6 +53,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
   const [incorrectIndex, setIncorrectIndex] = useState<number | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [volumeLow, setVolumeLow] = useState(false);
   const [gameName, setGameName] = useState('');
   const mountedRef = useRef(true);
 
@@ -291,16 +293,25 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
             )}
           </View>
 
-          <View style={styles.gridContainer}>
+          <View style={styles.gridContainer} pointerEvents={volumeLow ? 'none' : 'auto'}>
             <GameGrid
               tiles={shuffledTiles}
               onTilePress={handleTilePress}
               completedIndices={completedIndices}
               incorrectIndex={incorrectIndex}
-              disabled={isProcessing || showCelebration}
+              disabled={isProcessing || showCelebration || volumeLow}
               tileCount={tileCount || undefined}
             />
           </View>
+
+          <VolumeWarningBanner
+            onDismiss={() => {
+              if (targetOrder.length > 0 && currentTargetIdx < targetOrder.length) {
+                playPrompt(targetOrder[currentTargetIdx]);
+              }
+            }}
+            onVisibilityChange={setVolumeLow}
+          />
         </View>
       </View>
 

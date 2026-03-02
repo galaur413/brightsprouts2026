@@ -1,72 +1,63 @@
-# Volume Warning Banner — Phase 8 (Dev Client)
+# Volume Warning Banner — GamePlayScreen
 
-**Status**: Documented, deferred to Phase 8 (Native Migration)
-**Reason**: Requires `react-native-volume-manager` native module (not available in Expo Go)
+**Status**: IMPLEMENTED (2026-03-01)
 
 ## Feature
 
-Show a styled warning banner on the GamePlayScreen when system volume is low or muted.
-Audio cues are the core gameplay mechanic — the child must hear the word to know which tile to tap.
+Persistent warning banner on GamePlayScreen when system volume is too low.
+Audio cues are the core gameplay mechanic — the child must hear the spoken word to know which tile to tap.
 
 ## Behavior
 
-1. When GamePlayScreen mounts, check system volume via `react-native-volume-manager`
-2. If volume < 0.2 (20%) or muted, show the banner
-3. Subscribe to volume changes using `VolumeManager.addVolumeListener()`
-4. Banner **persists** until the user raises volume above the threshold
-5. Once volume rises above 0.2, fade out the banner
-6. After banner dismisses, **replay the current audio cue** so the child hears the prompt they missed
-7. Styled with the app's design system: `SuperbusyActivity-Regular` font, all caps, pastel colors
+1. On mount, checks system volume via `react-native-volume-manager` (`VolumeManager.getVolume()`)
+2. If volume < 0.2 (20%), shows the peach banner with fade-in animation (400ms)
+3. Subscribes to `VolumeManager.addVolumeListener()` for real-time volume changes
+4. Banner **persists** until the user raises volume >= 0.2 — no auto-dismiss timer
+5. While banner is visible, tile interaction is **blocked** (`pointerEvents='none'` + `disabled` on GameGrid)
+6. Once volume rises above threshold, banner fades out (400ms)
+7. After fade-out completes, replays the current audio prompt so the child hears what they missed
+8. If volume drops again during gameplay, banner re-appears
 
-## Implementation Plan
+## Graceful Fallback
 
-### 1. Install dependency
-```bash
-npm install react-native-volume-manager --legacy-peer-deps
+`react-native-volume-manager` is a native module — not available in Expo Go. All calls are wrapped in try/catch:
+- If `getVolume()` throws → banner never shows, game plays normally
+- If `addVolumeListener()` throws → no subscription, no crash
+- Matches the existing pattern used for `react-native-iap` (lazy `require()` + try/catch)
+
+## Design
+
+- Background: `#F5CDA7` (peach pastel)
+- Font: `fontFamilies.regular` (Raleway), 16px, fontWeight 600
+- Text color: `#7A6F5A`
+- Speaker icon (custom SVG `volume` added to `Icon.tsx`) + "TURN UP YOUR VOLUME!"
+- `borderRadius: 16`, subtle shadow
+- Centered over the game area (absolute positioned)
+
+## Files Modified
+
+| File | Change |
+|------|--------|
+| `src/components/game/VolumeWarningBanner.tsx` | Created — self-contained banner component |
+| `src/screens/GamePlayScreen.tsx` | Import banner, add `volumeLow` state, render + disable grid |
+| `src/components/ui/Icon.tsx` | Added `'volume'` icon type with speaker SVG path |
+| `package.json` | Added `react-native-volume-manager` dependency |
+
+## Component API
+
+```tsx
+<VolumeWarningBanner
+  onDismiss={() => playPrompt(targetOrder[currentTargetIdx])}
+  onVisibilityChange={setVolumeLow}
+/>
 ```
 
-### 2. Create `src/components/game/VolumeWarningBanner.tsx`
-- `getSystemVolume()` — calls `VolumeManager.getVolume()`, returns `number | null`
-- `VolumeManager.addVolumeListener()` — subscribe to real-time volume changes
-- Banner **stays visible** as long as volume is below threshold
-- Fade-out only when listener detects volume >= threshold
-- Calls `onDismiss` callback when fading out (used to replay audio cue)
-- Positioned absolutely over the prompt area (below header, above grid)
-- Clean up listener on unmount
-- Design:
-  - Background: `#F5CDA7` (peach pastel)
-  - Font: `fontFamilies.title` (SuperbusyActivity-Regular), 20px, all caps
-  - Text color: `#7A6F5A`
-  - Speaker icon + "TURN UP YOUR VOLUME"
-  - Rounded corners (`borderRadius.lg`), subtle shadow
+| Prop | Type | Description |
+|------|------|-------------|
+| `onDismiss` | `() => void` | Called after fade-out — triggers audio prompt replay |
+| `onVisibilityChange` | `(visible: boolean) => void` | Reports banner visibility so parent can disable game interaction |
 
-### 3. Add to GamePlayScreen
-- Import `VolumeWarningBanner`
-- Place inside `ScreenContainer`, positioned over the prompt area
-- Pass `onDismiss` callback that replays the current audio cue:
-  ```tsx
-  <VolumeWarningBanner
-    onDismiss={() => {
-      // Replay audio cue for the current target tile
-      if (targetOrder.length > 0 && currentTargetIdx < targetOrder.length) {
-        playPrompt(targetOrder[currentTargetIdx]);
-      }
-    }}
-  />
-  ```
-- Banner renders only when volume is detected as low
-- Game interaction should be blocked (disabled) while banner is visible
+## Constants
 
-### 4. Volume threshold & timing
-- `VOLUME_THRESHOLD = 0.2` (show banner if volume < 20%)
-- Banner persists until volume >= threshold (no auto-dismiss timer)
-- `FADE_DURATION = 400` (fade in/out animation)
-- Audio cue replays after fade-out completes
-
-## Files to Create/Modify
-
-| File | Action |
-|------|--------|
-| `src/components/game/VolumeWarningBanner.tsx` | Create |
-| `src/screens/GamePlayScreen.tsx` | Import + render banner |
-| `package.json` | Add `react-native-volume-manager` |
+- `VOLUME_THRESHOLD = 0.2` (20%)
+- `FADE_DURATION = 400` (ms)
