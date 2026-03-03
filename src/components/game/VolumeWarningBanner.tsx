@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, Animated } from 'react-native';
+import { View, Text, StyleSheet, Animated, NativeModules } from 'react-native';
 import { Icon } from '../ui/Icon';
 import { fontFamilies } from '../../theme/typography';
 
@@ -45,11 +45,16 @@ export const VolumeWarningBanner: React.FC<VolumeWarningBannerProps> = ({
     let removeListener: (() => void) | undefined;
 
     const init = async () => {
+      // Check native module exists before requiring — prevents ERROR log from native bridge
+      if (!NativeModules.VolumeManagerModule && !NativeModules.VolumeManager) {
+        return; // Native module not linked — skip silently
+      }
+
       let VolumeManager: any;
       try {
         VolumeManager = require('react-native-volume-manager').VolumeManager;
       } catch {
-        return; // Native module not available — skip entirely
+        return; // JS package not available — skip entirely
       }
       try {
         // Check initial volume
