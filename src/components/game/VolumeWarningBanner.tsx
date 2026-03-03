@@ -45,9 +45,13 @@ export const VolumeWarningBanner: React.FC<VolumeWarningBannerProps> = ({
     let removeListener: (() => void) | undefined;
 
     const init = async () => {
+      let VolumeManager: any;
       try {
-        const VolumeManager = require('react-native-volume-manager').VolumeManager;
-
+        VolumeManager = require('react-native-volume-manager').VolumeManager;
+      } catch {
+        return; // Native module not available — skip entirely
+      }
+      try {
         // Check initial volume
         const result = await VolumeManager.getVolume();
         const vol = typeof result === 'number' ? result : result?.volume ?? 1;
