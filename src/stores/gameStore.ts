@@ -387,8 +387,11 @@ export const useGameStore = create<GameStoreState>()(
         const cloudMap = new Map(cloudGames.map((g) => [g.id, g]));
         const localMap = new Map(localGames.map((g) => [g.id, g]));
 
+        // Deduplicate cloud games (multiple Firestore docs with same localId)
+        const dedupedCloudGames = Array.from(cloudMap.values());
+
         // Merge cloud games with local: prefer cloud but preserve local file URIs
-        const mergedCloudGames = cloudGames.map((cloudGame) => {
+        const mergedCloudGames = dedupedCloudGames.map((cloudGame) => {
           const localGame = localMap.get(cloudGame.id);
           if (!localGame) return cloudGame;
 
@@ -403,6 +406,7 @@ export const useGameStore = create<GameStoreState>()(
               // Keep local file URI if it exists (avoids remote URL playback issues)
               audioUrl: localTile.audioUrl || cloudTile.audioUrl,
               imageUrl: localTile.imageUrl || cloudTile.imageUrl,
+              imageThumbnailUrl: localTile.imageThumbnailUrl || cloudTile.imageThumbnailUrl,
             };
           });
           return { ...cloudGame, tiles: mergedTiles };

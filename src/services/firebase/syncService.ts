@@ -128,9 +128,18 @@ export const deleteAllUserData = async (userId: string): Promise<void> => {
 
 // ─── Real-time Subscriptions ─────────────────────────────────────────────────
 
+// Track users whose Firestore duplicates have already been cleaned this session
+const cleanedUsers = new Set<string>();
+
 export const subscribeToChanges = (
   userId: string,
 ): (() => void) => {
+  // One-time deduplication cleanup for existing Firestore duplicates
+  if (!cleanedUsers.has(userId)) {
+    cleanedUsers.add(userId);
+    firestoreService.deduplicateCustomGames(userId).catch(() => {});
+  }
+
   const unsubscribers: (() => void)[] = [];
 
   // Subscribe to profile changes

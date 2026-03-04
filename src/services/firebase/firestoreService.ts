@@ -87,8 +87,9 @@ export const createCustomGame = async (
 ): Promise<string> => {
   const gamesRef = collection(db, 'users', userId, 'customGames');
   const docData = customGameToDoc(game);
-  const docRef = await addDoc(gamesRef, docData);
-  return docRef.id;
+  const gameRef = doc(gamesRef, game.id);
+  await setDoc(gameRef, docData);
+  return game.id;
 };
 
 export const getCustomGames = async (
@@ -118,6 +119,56 @@ export const deleteCustomGame = async (
 ): Promise<void> => {
   const gameRef = doc(db, 'users', userId, 'customGames', gameId);
   await deleteDoc(gameRef);
+};
+
+/**
+ * One-time cleanup: deduplicate Firestore custom games.
+ * Old `addDoc` calls created auto-ID docs; this migrates them to use
+ * the game's local ID as the doc ID, then deletes the orphaned auto-ID docs.
+ */
+export const deduplicateCustomGames = async (
+  userId: string,
+): Promise<void> => {
+  const gamesRef = collection(db, 'users', userId, 'customGames');
+  const snapshot = await getDocs(gamesRef);
+  if (snapshot.empty) return;
+
+  // Group docs by localId (the game's real ID)
+  const groups = new Map<string, { docId: string; data: DocumentData }[]>();
+  snapshot.docs.forEach((d) => {
+    const data = d.data();
+    const localId = (data.localId as string) || d.id;
+    const list = groups.get(localId) || [];
+    list.push({ docId: d.id, data });
+    groups.set(localId, list);
+  });
+
+  const promises: Promise<void>[] = [];
+  for (const [localId, docs] of groups) {
+    // Pick the most recent doc as the canonical version
+    const sorted = docs.sort((a, b) => {
+      const aTime = toDate(a.data.updatedAt).getTime();
+      const bTime = toDate(b.data.updatedAt).getTime();
+      return bTime - aTime;
+    });
+    const canonical = sorted[0];
+
+    // Write canonical data under the correct doc ID (localId)
+    if (canonical.docId !== localId) {
+      const correctRef = doc(db, 'users', userId, 'customGames', localId);
+      promises.push(setDoc(correctRef, canonical.data));
+    }
+
+    // Delete all docs that don't match the canonical localId key
+    for (const d of docs) {
+      if (d.docId !== localId) {
+        const oldRef = doc(db, 'users', userId, 'customGames', d.docId);
+        promises.push(deleteDoc(oldRef));
+      }
+    }
+  }
+
+  await Promise.all(promises);
 };
 
 export const onCustomGamesSnapshot = (

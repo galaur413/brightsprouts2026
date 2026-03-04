@@ -105,7 +105,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
           colors.ballColors[
             (bundledPacks.length + index) % colors.ballColors.length
           ],
-        imageUrl: game.tiles?.[0]?.imageThumbnailUrl || game.coverImageUrl || undefined,
+        imageUrl: game.tiles?.[0]?.imageUrl || game.tiles?.[0]?.imageThumbnailUrl || game.coverImageUrl || undefined,
         gameId: game.id,
         packType: 'custom' as const,
         isPremium: false,
