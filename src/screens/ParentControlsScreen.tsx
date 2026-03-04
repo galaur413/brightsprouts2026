@@ -130,6 +130,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
       await syncService.deleteAllUserData(user.uid);
       await authService.deleteAccount();
       resetProfile();
+      useGameStore.getState().syncFromFirestore([]);
       navigation.popToTop();
     } catch {
       Alert.alert(
