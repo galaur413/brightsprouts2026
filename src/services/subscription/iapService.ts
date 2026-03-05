@@ -6,6 +6,7 @@
  * the native module isn't available. All imports are deferred to `initialize()`
  * so the rest of the app works normally without IAP in dev.
  */
+import { Platform } from 'react-native';
 import { debugLog } from '../../utils/debugLog';
 
 const TAG = '[IAP]';
@@ -82,10 +83,11 @@ export const purchaseProduct = async (sku: string): Promise<void> => {
   if (!iap || !connected) throw new Error('Store not connected');
 
   debugLog.info(TAG, 'Requesting subscription purchase for:', sku);
-  await iap.requestPurchase({
-    request: { apple: { sku } },
-    type: 'subs',
-  });
+  const request =
+    Platform.OS === 'ios'
+      ? { apple: { sku } }
+      : { google: { skus: [sku] } };
+  await iap.requestPurchase({ request, type: 'subs' });
 };
 
 export const restorePurchases = async (): Promise<boolean> => {
