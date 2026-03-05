@@ -8,6 +8,7 @@ import { Icon } from '../components/ui/Icon';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
+import { tabletScale } from '../utils/scaling';
 import * as Haptics from 'expo-haptics';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { useGameStore } from '../stores/gameStore';
@@ -86,7 +87,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
     const packBalls: BallConfig[] = bundledPacks.map((pack, index) => ({
       id: pack.id,
       label: pack.name,
-      radius: 44,
+      radius: tabletScale(44),
       color: colors.ballColors[index % colors.ballColors.length],
       iconImage: PACK_ICON_MAP[pack.id],
       iconScale: SCALED_ICON_PACKS.has(pack.id) ? 0.75 : undefined,
@@ -100,7 +101,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
       .map((game, index) => ({
         id: `custom-${game.id}`,
         label: game.name,
-        radius: 44,
+        radius: tabletScale(44),
         color:
           colors.ballColors[
             (bundledPacks.length + index) % colors.ballColors.length
@@ -118,7 +119,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
       allBalls.unshift({
         id: 'create-game',
         label: 'Create Your Game',
-        radius: 44,
+        radius: tabletScale(44),
         color: '#FBE685',
         gameId: '',
         packType: 'custom' as const,
@@ -170,7 +171,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
         accessibilityLabel="Open settings"
         accessibilityRole="button"
       >
-        <Icon name="gear" size={38} color="#7A6F5A" />
+        <Icon name="gear" size={tabletScale(38)} color="#7A6F5A" />
       </Pressable>
 
       {/* Add corner - top right */}
@@ -183,7 +184,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
         accessibilityLabel="Create new game"
         accessibilityRole="button"
       >
-        <Icon name="plus" size={40} color="#7A6F5A" />
+        <Icon name="plus" size={tabletScale(40)} color="#7A6F5A" />
       </Pressable>
 
       {/* First-launch tooltip */}
@@ -202,7 +203,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
       {/* Title section - pushed below corner buttons */}
       <View style={styles.titleSection}>
         <View style={styles.titleRow}>
-          <BrandLogo height={140} />
+          <BrandLogo height={tabletScale(140)} />
           <Image
             source={kidsIllustration}
             style={styles.kidsImage}
@@ -222,7 +223,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
   );
 };
 
-const CORNER_SIZE = 80;
+const CORNER_SIZE = tabletScale(80);
 
 const styles = StyleSheet.create({
   titleSection: {
@@ -237,14 +238,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   kidsImage: {
-    width: 73,
-    height: 70,
+    width: tabletScale(73),
+    height: tabletScale(70),
     marginLeft: -12,
     marginTop: -5,
   },
   subtitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: 13,
+    fontSize: tabletScale(13),
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: -20,
@@ -263,8 +264,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#E4ECE7',
     alignItems: 'flex-start',
     justifyContent: 'flex-start',
-    paddingTop: 10,
-    paddingLeft: 6,
+    paddingTop: tabletScale(10),
+    paddingLeft: tabletScale(6),
     zIndex: 10,
   },
   addCorner: {
@@ -277,8 +278,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FBE685',
     alignItems: 'flex-end',
     justifyContent: 'flex-start',
-    paddingTop: 10,
-    paddingRight: 6,
+    paddingTop: tabletScale(10),
+    paddingRight: tabletScale(6),
     zIndex: 10,
   },
   tooltipOverlay: {
@@ -318,7 +319,7 @@ const styles = StyleSheet.create({
   },
   tooltipText: {
     fontFamily: fontFamilies.regular,
-    fontSize: 14,
+    fontSize: tabletScale(14),
     color: '#5A5040',
   },
 });

@@ -14,6 +14,7 @@ import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing, borderRadius } from '../theme';
 import { fontFamilies } from '../theme/typography';
+import { tabletScale } from '../utils/scaling';
 import { useGameCreationStore, TileCount } from '../stores/gameCreationStore';
 import { useGameStore } from '../stores/gameStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
@@ -229,14 +230,14 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
 
   // Dynamic tile sizing: 2 columns for 4/6, 3 columns for 9
   const gridColumns = tileCount === 9 ? 3 : 2;
-  const tileSize = tileCount === 9 ? 100 : tileCount === 6 ? 130 : 140;
+  const tileSize = tabletScale(tileCount === 9 ? 100 : tileCount === 6 ? 130 : 140);
 
   return (
     <ScreenContainer testID="add-image-voice-cue-screen" edges={['top', 'left', 'right', 'bottom']}>
       {/* Title section */}
       <View style={styles.titleSection}>
         <View style={styles.titleRow}>
-          <BrandLogo height={140} />
+          <BrandLogo height={tabletScale(140)} />
           <Image
             source={kidsIllustration}
             style={styles.kidsImage}
@@ -322,7 +323,7 @@ export const AddImageVoiceCueScreen: React.FC<AddImageVoiceCueScreenProps> = ({
                     />
                   ) : (
                     <View style={styles.tilePlaceholder}>
-                      <Icon name="plus" size={32} color="#C8C8C8" />
+                      <Icon name="plus" size={tabletScale(32)} color="#C8C8C8" />
                     </View>
                   )}
                   {isTileComplete && (
@@ -474,14 +475,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   kidsImage: {
-    width: 73,
-    height: 70,
+    width: tabletScale(73),
+    height: tabletScale(70),
     marginLeft: -12,
     marginTop: -5,
   },
   subtitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: 13,
+    fontSize: tabletScale(13),
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: -20,
@@ -495,8 +496,8 @@ const styles = StyleSheet.create({
   },
   promptText: {
     fontFamily: fontFamilies.regular,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: tabletScale(15),
+    lineHeight: tabletScale(22),
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.md,
@@ -518,7 +519,7 @@ const styles = StyleSheet.create({
   },
   tileCountText: {
     fontFamily: fontFamilies.regular,
-    fontSize: 14,
+    fontSize: tabletScale(14),
     color: colors.textSecondary,
   },
   tileCountTextSelected: {
@@ -576,8 +577,8 @@ const styles = StyleSheet.create({
   finishedButton: {
     marginTop: spacing.xl,
     backgroundColor: '#D4ECE8',
-    paddingVertical: 16,
-    paddingHorizontal: 60,
+    paddingVertical: tabletScale(16),
+    paddingHorizontal: tabletScale(60),
     borderRadius: 12,
     alignItems: 'center',
   },
@@ -589,7 +590,7 @@ const styles = StyleSheet.create({
   },
   finishedButtonText: {
     fontFamily: fontFamilies.regular,
-    fontSize: 18,
+    fontSize: tabletScale(18),
     color: '#6BA89E',
     letterSpacing: 1,
   },
@@ -600,8 +601,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 30,
     left: spacing.lg,
-    width: 44,
-    height: 44,
+    width: tabletScale(44),
+    height: tabletScale(44),
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -2,16 +2,17 @@ import React from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
 import { GameTile } from './GameTile';
 import { spacing } from '../../theme';
+import { tabletScale } from '../../utils/scaling';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 const CONTENT_PADDING = spacing.md;
-const GAP = 10;
+const GAP = tabletScale(10);
 const MAX_TILE_SIZE = 200;
 
 // Space used by header + prompt + back button areas
-const TOP_RESERVED = 300;
-const BOTTOM_RESERVED = 90;
+const TOP_RESERVED = tabletScale(300);
+const BOTTOM_RESERVED = tabletScale(90);
 const AVAILABLE_HEIGHT = SCREEN_HEIGHT - TOP_RESERVED - BOTTOM_RESERVED;
 
 interface GridTile {

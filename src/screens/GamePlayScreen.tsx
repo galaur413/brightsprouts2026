@@ -12,6 +12,7 @@ import * as Haptics from 'expo-haptics';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing } from '../theme';
 import { fontFamilies } from '../theme/typography';
+import { tabletScale } from '../utils/scaling';
 import { useGameStore } from '../stores/gameStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { audioPlayer, ttsService } from '../services/media';
@@ -273,7 +274,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
         {/* BrightSprouts branded header */}
         <View style={styles.titleSection}>
           <View style={styles.titleRow}>
-            <BrandLogo height={140} />
+            <BrandLogo height={tabletScale(140)} />
             <Image source={kidsIllustration} style={styles.kidsImage} contentFit="contain" />
           </View>
           <Text style={styles.subtitle}>THE LEARNING GAME YOU CREATE</Text>
@@ -350,14 +351,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   kidsImage: {
-    width: 73,
-    height: 70,
+    width: tabletScale(73),
+    height: tabletScale(70),
     marginLeft: -12,
     marginTop: -5,
   },
   subtitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: 13,
+    fontSize: tabletScale(13),
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: -20,
@@ -382,8 +383,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 30,
     left: spacing.lg,
-    width: 44,
-    height: 44,
+    width: tabletScale(44),
+    height: tabletScale(44),
     alignItems: 'center',
     justifyContent: 'center',
   },

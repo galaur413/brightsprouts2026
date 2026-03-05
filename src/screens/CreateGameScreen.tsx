@@ -15,6 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing } from '../theme';
 import { fontFamilies } from '../theme/typography';
+import { tabletScale } from '../utils/scaling';
 import { useGameCreationStore } from '../stores/gameCreationStore';
 import { useGameStore } from '../stores/gameStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
@@ -121,7 +122,7 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
       {/* Title section */}
       <View style={styles.titleSection}>
         <View style={styles.titleRow}>
-          <BrandLogo height={140} />
+          <BrandLogo height={tabletScale(140)} />
           <Image
             source={kidsIllustration}
             style={styles.kidsImage}
@@ -201,14 +202,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   kidsImage: {
-    width: 73,
-    height: 70,
+    width: tabletScale(73),
+    height: tabletScale(70),
     marginLeft: -12,
     marginTop: -5,
   },
   subtitle: {
     fontFamily: fontFamilies.regular,
-    fontSize: 13,
+    fontSize: tabletScale(13),
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: -20,
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
   },
   promptText: {
     fontFamily: fontFamilies.regular,
-    fontSize: 20,
+    fontSize: tabletScale(20),
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.xl,
@@ -230,9 +231,9 @@ const styles = StyleSheet.create({
   },
   nameInput: {
     fontFamily: fontFamilies.regular,
-    fontSize: 20,
+    fontSize: tabletScale(20),
     color: colors.textPrimary,
-    minWidth: 220,
+    minWidth: tabletScale(220),
     maxWidth: '85%',
     borderBottomWidth: 2,
     borderBottomColor: '#D9CDA8',
@@ -251,8 +252,8 @@ const styles = StyleSheet.create({
   nextButton: {
     marginTop: spacing.xl,
     backgroundColor: '#D4ECE8',
-    paddingVertical: 16,
-    paddingHorizontal: 60,
+    paddingVertical: tabletScale(16),
+    paddingHorizontal: tabletScale(60),
     borderRadius: 12,
     alignItems: 'center',
   },
@@ -264,7 +265,7 @@ const styles = StyleSheet.create({
   },
   nextButtonText: {
     fontFamily: fontFamilies.regular,
-    fontSize: 18,
+    fontSize: tabletScale(18),
     color: '#6BA89E',
     letterSpacing: 1,
   },
@@ -275,8 +276,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 30,
     left: spacing.lg,
-    width: 44,
-    height: 44,
+    width: tabletScale(44),
+    height: tabletScale(44),
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -5,6 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { Icon } from '../ui/Icon';
 import { colors } from '../../theme';
+import { tabletScale } from '../../utils/scaling';
 import type { BallConfig, BallPosition } from '../../engine/types';
 
 const FORCE_SCALE = 0.002;
@@ -151,7 +152,7 @@ export const Ball: React.FC<BallProps> = ({
           <View style={styles.lockBadge}>
             <Icon
               name="lock"
-              size={14}
+              size={tabletScale(14)}
               color={colors.textOnPrimary}
             />
           </View>
@@ -184,9 +185,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 6,
     right: 6,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: tabletScale(22),
+    height: tabletScale(22),
+    borderRadius: tabletScale(11),
     backgroundColor: 'rgba(0,0,0,0.45)',
     alignItems: 'center',
     justifyContent: 'center',
