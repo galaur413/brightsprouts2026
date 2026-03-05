@@ -49,6 +49,12 @@
       ],
       "@react-native-google-signin/google-signin",
       "expo-asset",
+      [
+        "expo-av",
+        {
+          "microphonePermission": "BrightSprouts needs microphone access so you can record voice cues for your games."
+        }
+      ],
       "react-native-iap",
       [
         "expo-build-properties",
