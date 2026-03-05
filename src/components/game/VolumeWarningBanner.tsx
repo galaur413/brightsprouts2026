@@ -60,7 +60,7 @@ export const VolumeWarningBanner: React.FC<VolumeWarningBannerProps> = ({
         // Check initial volume
         const result = await VolumeManager.getVolume();
         const vol = typeof result === 'number' ? result : result?.volume ?? 1;
-        if (vol < VOLUME_THRESHOLD) {
+        if (vol > 0 && vol < VOLUME_THRESHOLD) {
           fadeIn();
         }
 

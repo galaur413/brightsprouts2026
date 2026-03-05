@@ -7,6 +7,7 @@ const SCREEN_WIDTH = Dimensions.get('window').width;
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 const CONTENT_PADDING = spacing.md;
 const GAP = 10;
+const MAX_TILE_SIZE = 200;
 
 // Space used by header + prompt + back button areas
 const TOP_RESERVED = 300;
@@ -43,7 +44,7 @@ export const GameGrid: React.FC<GameGridProps> = ({
 
   const maxByWidth = Math.floor((availableWidth - (columns - 1) * GAP) / columns);
   const maxByHeight = Math.floor((AVAILABLE_HEIGHT - (rows - 1) * GAP) / rows);
-  const tileSize = Math.min(maxByWidth, maxByHeight);
+  const tileSize = Math.min(maxByWidth, maxByHeight, MAX_TILE_SIZE);
 
   return (
     <View style={[styles.grid, { width: columns * tileSize + (columns - 1) * GAP, gap: GAP }]}>
