@@ -7,7 +7,7 @@ import { PhysicsCanvas } from '../components/main-screen/PhysicsCanvas';
 import { Icon } from '../components/ui/Icon';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing, borderRadius } from '../theme';
-import { fontFamilies } from '../theme/typography';
+import { ralewayStyle } from '../theme/typography';
 import { tabletScale } from '../utils/scaling';
 import * as Haptics from 'expo-haptics';
 import { useUserProfileStore } from '../stores/userProfileStore';
@@ -244,8 +244,8 @@ const styles = StyleSheet.create({
     marginTop: -5,
   },
   subtitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: tabletScale(13),
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: -20,
@@ -318,8 +318,8 @@ const styles = StyleSheet.create({
     borderBottomColor: '#FFFDF5',
   },
   tooltipText: {
-    fontFamily: fontFamilies.regular,
     fontSize: tabletScale(14),
+    ...ralewayStyle('500'),
     color: '#5A5040',
   },
 });

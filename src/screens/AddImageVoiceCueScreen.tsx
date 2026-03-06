@@ -13,7 +13,7 @@ import { imagePicker } from '../services/media';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing, borderRadius } from '../theme';
-import { fontFamilies } from '../theme/typography';
+import { ralewayStyle } from '../theme/typography';
 import { tabletScale } from '../utils/scaling';
 import { useGameCreationStore, TileCount } from '../stores/gameCreationStore';
 import { useGameStore } from '../stores/gameStore';
@@ -481,8 +481,8 @@ const styles = StyleSheet.create({
     marginTop: -5,
   },
   subtitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: tabletScale(13),
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: -20,
@@ -495,8 +495,8 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   promptText: {
-    fontFamily: fontFamilies.regular,
     fontSize: tabletScale(15),
+    ...ralewayStyle('500'),
     lineHeight: tabletScale(22),
     color: colors.textPrimary,
     textAlign: 'center',
@@ -518,8 +518,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#D4ECE8',
   },
   tileCountText: {
-    fontFamily: fontFamilies.regular,
     fontSize: tabletScale(14),
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
   },
   tileCountTextSelected: {
@@ -589,8 +589,8 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   finishedButtonText: {
-    fontFamily: fontFamilies.regular,
     fontSize: tabletScale(18),
+    ...ralewayStyle('600'),
     color: '#6BA89E',
     letterSpacing: 1,
   },
@@ -636,8 +636,8 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   uploadOverlayText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 20,
+    ...ralewayStyle('500'),
     color: '#6BA89E',
     marginTop: spacing.lg,
     letterSpacing: 1,

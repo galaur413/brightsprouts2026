@@ -5,7 +5,7 @@ import { Typography } from '../components/ui/Typography';
 import { Icon } from '../components/ui/Icon';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing, borderRadius } from '../theme';
-import { fontFamilies } from '../theme/typography';
+import { ralewayStyle } from '../theme/typography';
 import type { MainScreenProps } from '../navigation/types';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -180,24 +180,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryTitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: 22,
+    ...ralewayStyle('600'),
     color: colors.textPrimary,
     textAlign: 'center',
     letterSpacing: 0.5,
     marginBottom: spacing.sm,
   },
   secondaryTitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: 20,
+    ...ralewayStyle('600'),
     color: '#8ECFC0',
     textAlign: 'center',
     letterSpacing: 0.5,
     marginBottom: spacing.md,
   },
   promptText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.xl,
@@ -215,8 +215,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   inputText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 26,
+    ...ralewayStyle('500'),
     color: colors.textPrimary,
     letterSpacing: 9,
   },
@@ -250,13 +250,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8D88F',
   },
   keyText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 29,
+    ...ralewayStyle('600'),
     color: '#8B7E5A',
   },
   disclaimer: {
-    fontFamily: fontFamilies.regular,
     fontSize: 11,
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: spacing.lg,

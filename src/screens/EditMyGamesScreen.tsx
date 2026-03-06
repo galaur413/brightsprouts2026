@@ -5,7 +5,7 @@ import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
-import { fontFamilies } from '../theme/typography';
+import { ralewayStyle } from '../theme/typography';
 import { useGameStore } from '../stores/gameStore';
 import type { MainScreenProps } from '../navigation/types';
 import type { CustomGame } from '../types';
@@ -192,8 +192,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   screenTitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: 22,
+    ...ralewayStyle('600'),
     color: colors.textPrimary,
   },
   addButton: {
@@ -241,19 +241,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   gameName: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('500'),
     color: colors.textPrimary,
   },
   tileCount: {
-    fontFamily: fontFamilies.regular,
     fontSize: 14,
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     marginTop: 2,
   },
   createdDate: {
-    fontFamily: fontFamilies.regular,
     fontSize: 12,
+    ...ralewayStyle('500'),
     color: '#B0A898',
     marginTop: 2,
   },
@@ -268,16 +268,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   emptyTitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: 20,
+    ...ralewayStyle('600'),
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
   emptyDescription: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('500'),
     color: '#B0A898',
     textAlign: 'center',
     marginBottom: spacing.lg,
@@ -293,8 +293,8 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   createButtonText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('600'),
     color: '#FFFFFF',
     letterSpacing: 0.5,
   },

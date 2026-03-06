@@ -11,7 +11,7 @@ import { VolumeWarningBanner } from '../components/game/VolumeWarningBanner';
 import * as Haptics from 'expo-haptics';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing } from '../theme';
-import { fontFamilies } from '../theme/typography';
+import { ralewayStyle } from '../theme/typography';
 import { tabletScale } from '../utils/scaling';
 import { useGameStore } from '../stores/gameStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
@@ -113,6 +113,9 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
     Audio.setAudioModeAsync({
       allowsRecordingIOS: false,
       playsInSilentModeIOS: true,
+      shouldDuckAndroid: true,
+      staysActiveInBackground: false,
+      playThroughEarpieceAndroid: false,
     }).catch(() => {});
     initializeGame();
     return () => {
@@ -357,8 +360,8 @@ const styles = StyleSheet.create({
     marginTop: -5,
   },
   subtitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: tabletScale(13),
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: -20,

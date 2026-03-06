@@ -14,7 +14,7 @@ import { Icon } from '../components/ui/Icon';
 import * as Haptics from 'expo-haptics';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { colors, spacing } from '../theme';
-import { fontFamilies } from '../theme/typography';
+import { ralewayStyle } from '../theme/typography';
 import { tabletScale } from '../utils/scaling';
 import { useGameCreationStore } from '../stores/gameCreationStore';
 import { useGameStore } from '../stores/gameStore';
@@ -208,8 +208,8 @@ const styles = StyleSheet.create({
     marginTop: -5,
   },
   subtitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: tabletScale(13),
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     textAlign: 'center',
     marginTop: -20,
@@ -222,16 +222,16 @@ const styles = StyleSheet.create({
     paddingTop: 40,
   },
   promptText: {
-    fontFamily: fontFamilies.regular,
     fontSize: tabletScale(20),
+    ...ralewayStyle('500'),
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.xl,
     letterSpacing: 0.5,
   },
   nameInput: {
-    fontFamily: fontFamilies.regular,
     fontSize: tabletScale(20),
+    ...ralewayStyle('500'),
     color: colors.textPrimary,
     minWidth: tabletScale(220),
     maxWidth: '85%',
@@ -243,8 +243,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   errorText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 12,
+    ...ralewayStyle('500'),
     color: colors.error,
     textAlign: 'center',
     marginBottom: spacing.sm,
@@ -264,8 +264,8 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   nextButtonText: {
-    fontFamily: fontFamilies.regular,
     fontSize: tabletScale(18),
+    ...ralewayStyle('600'),
     color: '#6BA89E',
     letterSpacing: 1,
   },

@@ -4,7 +4,7 @@ import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
-import { fontFamilies } from '../theme/typography';
+import { ralewayStyle } from '../theme/typography';
 import { useAuthStore } from '../stores/authStore';
 import * as firestoreService from '../services/firebase/firestoreService';
 import type { RootScreenProps } from '../navigation/types';
@@ -163,15 +163,15 @@ const styles = StyleSheet.create({
     paddingTop: 80,
   },
   title: {
-    fontFamily: fontFamilies.regular,
     fontSize: 28,
+    ...ralewayStyle('600'),
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.sm,
   },
   prompt: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.xl,
@@ -189,15 +189,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   inputLabel: {
-    fontFamily: fontFamilies.regular,
     fontSize: 14,
+    ...ralewayStyle('600'),
     color: colors.textSecondary,
     marginBottom: spacing.sm,
     letterSpacing: 0.5,
   },
   textInput: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('500'),
     color: colors.textPrimary,
     backgroundColor: '#F5F0E1',
     borderRadius: 12,
@@ -207,15 +207,15 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   successText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 14,
+    ...ralewayStyle('500'),
     color: '#06D6A0',
     textAlign: 'center',
     marginBottom: spacing.md,
   },
   errorText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 14,
+    ...ralewayStyle('500'),
     color: colors.error,
     textAlign: 'center',
     marginBottom: spacing.md,
@@ -244,13 +244,13 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   cancelButtonText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('600'),
     color: '#8B7E5A',
   },
   submitButtonText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('600'),
     color: '#FFFFFF',
   },
   submitButtonTextDisabled: {

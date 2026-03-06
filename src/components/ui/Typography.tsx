@@ -1,6 +1,7 @@
 import React from 'react';
-import { Text, TextStyle, StyleSheet } from 'react-native';
+import { Text, TextStyle } from 'react-native';
 import { typography, colors } from '../../theme';
+import { ralewayStyle } from '../../theme/typography';
 import type { TypographyVariant } from '../../theme';
 
 interface TypographyProps {
@@ -25,11 +26,12 @@ export const Typography: React.FC<TypographyProps> = ({
   testID,
 }) => {
   const variantStyle = typography[variant] || typography.body;
+  const fontStyle = ralewayStyle((variantStyle.fontWeight as '400' | '500' | '600' | '700') || '400');
 
   return (
     <Text
       style={[
-        styles.base,
+        fontStyle,
         variantStyle,
         { color },
         align ? { textAlign: align } : undefined,
@@ -44,10 +46,3 @@ export const Typography: React.FC<TypographyProps> = ({
     </Text>
   );
 };
-
-const styles = StyleSheet.create({
-  base: {
-    fontFamily: 'Raleway',
-    color: colors.textPrimary,
-  },
-});

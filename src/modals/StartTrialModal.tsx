@@ -6,7 +6,7 @@ import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { colors, spacing, borderRadius } from '../theme';
-import { fontFamilies, fontSizes } from '../theme/typography';
+import { ralewayStyle, fontSizes } from '../theme/typography';
 import * as iapService from '../services/subscription/iapService';
 import type { IAPProduct } from '../services/subscription/iapService';
 import { useUserProfileStore } from '../stores/userProfileStore';
@@ -423,13 +423,13 @@ const styles = StyleSheet.create({
     marginBottom: -30,
   },
   titleImage: {
-    width: 550,
-    height: 210,
+    width: '100%',
+    height: 180,
   },
   // Subtitle
   subtitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.sm,
+    ...ralewayStyle('500'),
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.lg,
@@ -454,8 +454,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   benefitText: {
-    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.sm,
+    ...ralewayStyle('500'),
     color: colors.textPrimary,
     flex: 1,
   },
@@ -502,9 +502,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#8ECFC0',
   },
   planName: {
-    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.sm,
-    fontWeight: '700',
+    ...ralewayStyle('700'),
     color: colors.textPrimary,
   },
   discountBadge: {
@@ -514,14 +513,13 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   discountText: {
-    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.xs,
-    fontWeight: '700',
+    ...ralewayStyle('700'),
     color: '#8B7E5A',
   },
   planPrice: {
-    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.xs,
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
   },
   // Continue button (authenticated)
@@ -539,9 +537,8 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   continueText: {
-    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.md,
-    fontWeight: '700',
+    ...ralewayStyle('700'),
     color: '#FFFFFF',
   },
   // Auth buttons (not authenticated)
@@ -584,9 +581,8 @@ const styles = StyleSheet.create({
     color: '#4285F4',
   },
   googleButtonText: {
-    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.md,
-    fontWeight: '700',
+    ...ralewayStyle('700'),
     color: colors.textPrimary,
   },
   // Restore
@@ -595,8 +591,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   restoreText: {
-    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.sm,
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     textDecorationLine: 'underline',
   },
@@ -609,14 +605,14 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   legalText: {
-    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.xs,
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     textDecorationLine: 'underline',
   },
   legalSeparator: {
-    fontFamily: fontFamilies.regular,
     fontSize: fontSizes.xs,
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
   },
 });

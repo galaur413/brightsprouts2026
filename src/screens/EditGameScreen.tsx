@@ -10,7 +10,7 @@ import { AudioRecordButton } from '../components/game/AudioRecordButton';
 import { ImagePickerButton } from '../components/game/ImagePickerButton';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
-import { fontFamilies } from '../theme/typography';
+import { ralewayStyle } from '../theme/typography';
 import { useGameStore } from '../stores/gameStore';
 import type { MainScreenProps } from '../navigation/types';
 import type { GameTile } from '../types';
@@ -375,22 +375,22 @@ const styles = StyleSheet.create({
     paddingTop: 80,
   },
   screenTitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: 28,
+    ...ralewayStyle('600'),
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.lg,
   },
   inputLabel: {
-    fontFamily: fontFamilies.regular,
     fontSize: 12,
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     marginBottom: 6,
     letterSpacing: 0.5,
   },
   nameInput: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('500'),
     color: colors.textPrimary,
     backgroundColor: '#F5F0E1',
     borderRadius: 12,
@@ -404,14 +404,14 @@ const styles = StyleSheet.create({
     borderColor: colors.error,
   },
   errorText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 12,
+    ...ralewayStyle('500'),
     color: colors.error,
     marginBottom: spacing.sm,
   },
   sectionLabel: {
-    fontFamily: fontFamilies.regular,
     fontSize: 14,
+    ...ralewayStyle('600'),
     color: colors.textSecondary,
     marginTop: spacing.md,
     marginBottom: spacing.sm,
@@ -470,8 +470,8 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   saveButtonText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 18,
+    ...ralewayStyle('600'),
     color: '#FFFFFF',
     letterSpacing: 0.5,
   },
@@ -486,8 +486,8 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   cancelButtonText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('500'),
     color: '#8B7E5A',
   },
   backButtonAbsolute: {

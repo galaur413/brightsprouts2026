@@ -5,7 +5,7 @@ import { Icon } from '../components/ui/Icon';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
-import { fontFamilies } from '../theme/typography';
+import { ralewayStyle } from '../theme/typography';
 import { useAuthStore } from '../stores/authStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { useGameStore } from '../stores/gameStore';
@@ -399,8 +399,8 @@ const styles = StyleSheet.create({
     paddingTop: 80,
   },
   screenTitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: 22,
+    ...ralewayStyle('600'),
     color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.xl,
@@ -413,14 +413,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
   },
   displayName: {
-    fontFamily: fontFamilies.regular,
     fontSize: 20,
+    ...ralewayStyle('500'),
     color: colors.textPrimary,
     marginBottom: spacing.sm,
   },
   guestLabel: {
-    fontFamily: fontFamilies.regular,
     fontSize: 20,
+    ...ralewayStyle('600'),
     color: colors.textSecondary,
     marginBottom: spacing.sm,
   },
@@ -431,8 +431,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   planLabel: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('600'),
     color: colors.textSecondary,
   },
   planBadge: {
@@ -441,8 +441,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   planBadgeText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 12,
+    ...ralewayStyle('600'),
     color: '#FFFFFF',
   },
   upgradeButton: {
@@ -455,8 +455,8 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   upgradeButtonText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('600'),
     color: '#FFFFFF',
     letterSpacing: 0.5,
   },
@@ -465,24 +465,24 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
   },
   alreadyAccountText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 14,
-    color: '#8ECFC0',
+    ...ralewayStyle('600'),
+    color: '#5BA89A',
     textDecorationLine: 'underline',
   },
   manageLink: {
     paddingVertical: 4,
   },
   manageLinkText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 14,
-    color: '#8ECFC0',
+    ...ralewayStyle('600'),
+    color: '#5BA89A',
     textDecorationLine: 'underline',
   },
   // Settings section
   sectionTitle: {
-    fontFamily: fontFamilies.regular,
     fontSize: 14,
+    ...ralewayStyle('600'),
     color: colors.textSecondary,
     marginBottom: spacing.sm,
     letterSpacing: 0.5,
@@ -516,14 +516,14 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   menuItemText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('500'),
     color: colors.textPrimary,
   },
   menuItemValue: {
-    fontFamily: fontFamilies.regular,
     fontSize: 14,
-    color: '#B0A898',
+    ...ralewayStyle('500'),
+    color: '#8A7F6F',
   },
   menuItemPressed: {
     opacity: 0.7,
@@ -538,8 +538,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   signOutText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('600'),
     color: colors.error,
   },
   deleteButton: {
@@ -548,13 +548,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   deleteText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 14,
-    color: colors.textLight,
+    ...ralewayStyle('500'),
+    color: colors.textSecondary,
   },
   reAuthHint: {
-    fontFamily: fontFamilies.regular,
     fontSize: 14,
+    ...ralewayStyle('500'),
     color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.md,
@@ -567,8 +567,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   reAuthButtonText: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
+    ...ralewayStyle('600'),
     color: '#FFFFFF',
     letterSpacing: 0.5,
   },

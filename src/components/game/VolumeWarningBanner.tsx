@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, Animated, NativeModules } from 'react-native';
 import { Icon } from '../ui/Icon';
-import { fontFamilies } from '../../theme/typography';
+import { ralewayStyle } from '../../theme/typography';
 
 const VOLUME_THRESHOLD = 0.2;
 const FADE_DURATION = 400;
@@ -60,7 +60,7 @@ export const VolumeWarningBanner: React.FC<VolumeWarningBannerProps> = ({
         // Check initial volume
         const result = await VolumeManager.getVolume();
         const vol = typeof result === 'number' ? result : result?.volume ?? 1;
-        if (vol > 0 && vol < VOLUME_THRESHOLD) {
+        if (vol < VOLUME_THRESHOLD) {
           fadeIn();
         }
 
@@ -130,10 +130,9 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   text: {
-    fontFamily: fontFamilies.regular,
     fontSize: 16,
     color: '#7A6F5A',
-    fontWeight: '600',
+    ...ralewayStyle('600'),
     letterSpacing: 0.5,
   },
 });
