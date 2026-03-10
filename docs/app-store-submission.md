@@ -73,17 +73,17 @@ toddler,learning,vocabulary,kids,preschool,education,flashcards,animals,alphabet
 
 ### Support URL
 ```
-https://brightsproutswebsite.vercel.app/support
+https://www.brightsproutsapp.com/support
 ```
 
 ### Marketing URL (optional)
 ```
-https://brightsproutswebsite.vercel.app
+https://www.brightsproutsapp.com
 ```
 
 ### Privacy Policy URL
 ```
-https://brightsproutswebsite.vercel.app/privacy
+https://www.brightsproutsapp.com/privacy
 ```
 
 ---

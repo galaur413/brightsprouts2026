@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "469354124388-kqmreqknkohl4ql38coi1lenlcpqblsh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.brightsprouts.app",
+            "certificate_hash": "9fcaf9196bd8e2bce80b4142c1d359f392e6fe33"
+          }
+        },
+        {
           "client_id": "469354124388-t7t964vpsaddp26jkoguvi6gqc7i98gm.apps.googleusercontent.com",
           "client_type": 3
         }

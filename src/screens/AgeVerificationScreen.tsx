@@ -253,6 +253,9 @@ const styles = StyleSheet.create({
     fontSize: 29,
     ...ralewayStyle('600'),
     color: '#8B7E5A',
+    lineHeight: 34,
+    textAlignVertical: 'center',
+    includeFontPadding: false,
   },
   disclaimer: {
     fontSize: 11,

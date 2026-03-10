@@ -28,7 +28,7 @@ export const colors = {
 
   // Text
   textPrimary: '#2D3436',
-  textSecondary: '#636E72',
+  textSecondary: '#4D5559',
   textLight: '#B2BEC3',
   textOnPrimary: '#FFFFFF',
 

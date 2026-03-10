@@ -14,25 +14,33 @@ export const playSound = async (
   await Audio.setAudioModeAsync({
     allowsRecordingIOS: false,
     playsInSilentModeIOS: true,
+    shouldDuckAndroid: true,
+    staysActiveInBackground: false,
+    playThroughEarpieceAndroid: false,
   });
 
   const audioSource = typeof source === 'number' ? source : { uri: source };
-  const { sound } = await Audio.Sound.createAsync(audioSource);
+  try {
+    const { sound } = await Audio.Sound.createAsync(audioSource);
 
-  sound.setOnPlaybackStatusUpdate((status: AVPlaybackStatus) => {
-    if (status.isLoaded && status.didJustFinish) {
-      playing = false;
-      sound.unloadAsync().catch(() => {});
-      if (currentSound === sound) {
-        currentSound = null;
+    sound.setOnPlaybackStatusUpdate((status: AVPlaybackStatus) => {
+      if (status.isLoaded && status.didJustFinish) {
+        playing = false;
+        sound.unloadAsync().catch(() => {});
+        if (currentSound === sound) {
+          currentSound = null;
+        }
+        onFinish?.();
       }
-      onFinish?.();
-    }
-  });
+    });
 
-  currentSound = sound;
-  playing = true;
-  await sound.playAsync();
+    currentSound = sound;
+    playing = true;
+    await sound.playAsync();
+  } catch (e) {
+    console.warn('[AudioPlayer] playback failed:', e);
+    throw e;
+  }
 };
 
 export const stopSound = async (): Promise<void> => {

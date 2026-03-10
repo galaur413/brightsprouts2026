@@ -23,13 +23,12 @@
       }
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#FFF8E1"
       },
       "splash": {
-        "image": "./assets/images/splash-icon.png",
-        "resizeMode": "cover",
         "backgroundColor": "#FFF8E1"
       },
       "package": "com.brightsprouts.app",

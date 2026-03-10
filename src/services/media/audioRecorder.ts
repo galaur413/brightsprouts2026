@@ -63,6 +63,9 @@ export const startRecording = async (): Promise<void> => {
   await Audio.setAudioModeAsync({
     allowsRecordingIOS: true,
     playsInSilentModeIOS: true,
+    shouldDuckAndroid: true,
+    staysActiveInBackground: false,
+    playThroughEarpieceAndroid: false,
   });
 
   // Single atomic call — creates, prepares, and starts recording
@@ -114,6 +117,9 @@ export const stopRecording = async (): Promise<RecordingResult> => {
   await Audio.setAudioModeAsync({
     allowsRecordingIOS: false,
     playsInSilentModeIOS: true,
+    shouldDuckAndroid: true,
+    staysActiveInBackground: false,
+    playThroughEarpieceAndroid: false,
   });
 
   // Get duration after stop
