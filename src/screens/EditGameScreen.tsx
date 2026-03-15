@@ -8,6 +8,7 @@ import { Modal } from '../components/ui/Modal';
 import { Icon } from '../components/ui/Icon';
 import { AudioRecordButton } from '../components/game/AudioRecordButton';
 import { ImagePickerButton } from '../components/game/ImagePickerButton';
+import { TextInput } from '../components/ui/TextInput';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing } from '../theme';
 import { ralewayStyle } from '../theme/typography';
@@ -38,6 +39,7 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
     null,
   );
   const [showTileEditor, setShowTileEditor] = useState(false);
+  const [showLabelInput, setShowLabelInput] = useState(false);
 
   // Load game data
   useEffect(() => {
@@ -82,13 +84,16 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
 
   const handleTilePress = useCallback((index: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    const tile = editTiles.find((t) => t.index === index);
+    setShowLabelInput(!!tile?.label.trim());
     setSelectedTileIndex(index);
     setShowTileEditor(true);
-  }, []);
+  }, [editTiles]);
 
   const handleCloseTileEditor = useCallback(() => {
     setShowTileEditor(false);
     setSelectedTileIndex(null);
+    setShowLabelInput(false);
   }, []);
 
   const updateTile = useCallback(
@@ -300,16 +305,10 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
         visible={showTileEditor}
         onClose={handleCloseTileEditor}
         title=""
+        dismissable={!selectedTile?.imageUri || !!selectedTile?.audioUri || !!selectedTile?.label.trim()}
       >
         {selectedTile && selectedTileIndex !== null && (
           <View style={styles.editorContent}>
-            <Typography
-              variant="bodyBold"
-              color={colors.textPrimary}
-              style={styles.editorLabel}
-            >
-              Image
-            </Typography>
             <View style={styles.editorImageContainer}>
               <ImagePickerButton
                 imageUri={selectedTile.imageUri || null}
@@ -330,6 +329,13 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
                 >
                   Record Your Voice
                 </Typography>
+                <Typography
+                  variant="caption"
+                  color={colors.textSecondary}
+                  style={styles.editorHelperText}
+                >
+                  Say "______", "Where's _____?" or "Find ______?"
+                </Typography>
                 <AudioRecordButton
                   audioUri={selectedTile.audioUri || null}
                   onRecordingComplete={(uri) =>
@@ -339,6 +345,40 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
                     updateTile(selectedTileIndex, { audioUri: '' })
                   }
                 />
+
+                {/* Collapsible label input */}
+                {!showLabelInput ? (
+                  <Pressable
+                    onPress={() => setShowLabelInput(true)}
+                    style={styles.labelToggle}
+                  >
+                    <Text style={styles.labelToggleText}>
+                      Optionally add a text label
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <View>
+                    <View style={styles.labelHeaderRow}>
+                      <Typography
+                        variant="bodyBold"
+                        color={colors.textPrimary}
+                      >
+                        Text label
+                      </Typography>
+                      <Pressable onPress={() => setShowLabelInput(false)}>
+                        <Text style={styles.labelHideText}>Hide</Text>
+                      </Pressable>
+                    </View>
+                    <TextInput
+                      value={selectedTile.label}
+                      onChangeText={(text) =>
+                        updateTile(selectedTileIndex, { label: text })
+                      }
+                      placeholder='e.g., cat, mama, ball'
+                      helperText="If you do not add audio, we will use text-to-speech"
+                    />
+                  </View>
+                )}
               </>
             )}
 
@@ -355,6 +395,7 @@ export const EditGameScreen: React.FC<MainScreenProps<'EditGame'>> = ({
               )}
               <Button
                 onPress={handleCloseTileEditor}
+                disabled={!!(selectedTile.imageUri && !selectedTile.audioUri && !selectedTile.label.trim())}
                 accessibilityLabel="Done editing tile"
                 style={styles.editorActionButton}
               >
@@ -506,8 +547,34 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     marginBottom: spacing.sm,
   },
+  editorHelperText: {
+    marginBottom: spacing.sm,
+  },
   editorImageContainer: {
     alignItems: 'center',
+  },
+  labelToggle: {
+    marginTop: spacing.md,
+    alignItems: 'center',
+  },
+  labelToggleText: {
+    ...ralewayStyle('500'),
+    fontSize: 14,
+    color: colors.primary,
+    textDecorationLine: 'underline',
+  },
+  labelHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  labelHideText: {
+    ...ralewayStyle('500'),
+    fontSize: 14,
+    color: colors.primary,
+    textDecorationLine: 'underline',
   },
   editorActions: {
     flexDirection: 'row',

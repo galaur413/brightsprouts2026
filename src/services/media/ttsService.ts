@@ -23,6 +23,7 @@ export const speak = async (
   label: string,
   language: SupportedLanguage,
   packId?: string,
+  labelOnly?: boolean,
 ): Promise<void> => {
   // Check for bundled audio first (pre-generated Nova voice clips)
   if (packId) {
@@ -55,9 +56,11 @@ export const speak = async (
     W: 'double you', X: 'ex', Y: 'why', Z: 'zee',
   };
   const isAlphabet = packId && alphabetPacks.has(packId);
-  const text = packId && labelOnlyPacks.has(packId)
-    ? (isAlphabet ? (letterPhonetics[label] || label) : label)
-    : template.replace('{label}', label);
+  const text = labelOnly
+    ? label
+    : packId && labelOnlyPacks.has(packId)
+      ? (isAlphabet ? (letterPhonetics[label] || label) : label)
+      : template.replace('{label}', label);
   const langCode = isAlphabet ? 'en-US' : languageCodes[language];
 
   Speech.speak(text, {

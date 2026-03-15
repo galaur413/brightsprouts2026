@@ -156,6 +156,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
         tile.enLabel,
         selectedLanguage,
         packType === 'bundled' ? gameId : undefined,
+        packType === 'custom',
       );
     },
     [shuffledTiles, packType, gameId, getGame, selectedLanguage],
@@ -286,7 +287,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
         {/* Vertically center hint + grid in remaining space below header */}
         <View style={styles.gameArea}>
           <View style={styles.promptContainer}>
-            {currentTarget && !showCelebration && packType === 'bundled' && (
+            {currentTarget && !showCelebration && (packType === 'bundled' || currentTarget.label?.trim()) && (
               <Typography
                 variant="h1"
                 color={colors.primary}
