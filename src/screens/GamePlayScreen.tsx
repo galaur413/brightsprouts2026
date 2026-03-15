@@ -288,7 +288,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
           <View style={styles.promptContainer}>
             {currentTarget && !showCelebration && packType === 'bundled' && (
               <Typography
-                variant="h2"
+                variant="h1"
                 color={colors.primary}
                 align="center"
               >
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     paddingBottom: '20%',
   },
   promptContainer: {
-    height: 50,
+    height: 60,
     alignItems: 'center',
     justifyContent: 'center',
   },
