@@ -11,15 +11,13 @@ import * as Haptics from 'expo-haptics';
 import { Typography } from '../ui/Typography';
 import { colors, borderRadius, spacing } from '../../theme';
 
-const CheckmarkIcon: React.FC<{ size: number }> = ({ size }) => (
+const StarIcon: React.FC<{ size: number }> = ({ size }) => (
   <Svg width={size} height={size} viewBox="0 0 100 100">
     <Path
-      d="M20 55 L40 75 L80 25"
-      stroke="#2E7D32"
-      strokeWidth={18}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      fill="none"
+      d="M50 5 L61.8 38.2 L97.6 38.2 L68.9 58.8 L80.7 92 L50 71.4 L19.3 92 L31.1 58.8 L2.4 38.2 L38.2 38.2 Z"
+      fill="#F9E07F"
+      stroke="#E8D06E"
+      strokeWidth={2}
     />
   </Svg>
 );
@@ -56,6 +54,20 @@ export const GameTile: React.FC<GameTileProps> = ({
   size = 96,
 }) => {
   const shakeAnim = useRef(new Animated.Value(0)).current;
+  const starScale = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (isCompleted) {
+      Animated.spring(starScale, {
+        toValue: 1,
+        friction: 5,
+        tension: 100,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      starScale.setValue(0);
+    }
+  }, [isCompleted, starScale]);
 
   useEffect(() => {
     if (isIncorrect) {
@@ -145,15 +157,19 @@ export const GameTile: React.FC<GameTileProps> = ({
               </Typography>
             </View>
           )}
-          {(isCompleted || isIncorrect) && (
+          {isCompleted && (
+            <View style={styles.overlayWrapper}>
+              <View style={styles.overlayBackdrop} />
+              <Animated.View style={[styles.overlayIcon, { transform: [{ scale: starScale }] }]}>
+                <StarIcon size={size * 0.55} />
+              </Animated.View>
+            </View>
+          )}
+          {isIncorrect && (
             <View style={styles.overlayWrapper}>
               <View style={styles.overlayBackdrop} />
               <View style={styles.overlayIcon}>
-                {isCompleted ? (
-                  <CheckmarkIcon size={size * 0.55} />
-                ) : (
-                  <XMarkIcon size={size * 0.55} />
-                )}
+                <XMarkIcon size={size * 0.55} />
               </View>
             </View>
           )}

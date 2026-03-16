@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Animated, Dimensions } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Typography } from '../ui/Typography';
 import { Button } from '../ui/Button';
@@ -10,6 +11,15 @@ interface CelebrationOverlayProps {
   onPlayAgain: () => void;
   onGoHome: () => void;
 }
+
+const StarIcon: React.FC<{ size: number; color: string }> = ({ size, color }) => (
+  <Svg width={size} height={size} viewBox="0 0 100 100">
+    <Path
+      d="M50 5 L61.8 38.2 L97.6 38.2 L68.9 58.8 L80.7 92 L50 71.4 L19.3 92 L31.1 58.8 L2.4 38.2 L38.2 38.2 Z"
+      fill={color}
+    />
+  </Svg>
+);
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -121,15 +131,9 @@ export const CelebrationOverlay: React.FC<CelebrationOverlayProps> = ({
         ]}
       >
         <View style={styles.starsRow}>
-          <Typography variant="hero" align="center">
-            {'*'}
-          </Typography>
-          <Typography variant="hero" align="center">
-            {'*'}
-          </Typography>
-          <Typography variant="hero" align="center">
-            {'*'}
-          </Typography>
+          <StarIcon size={36} color={colors.ballColors[0]} />
+          <StarIcon size={36} color={colors.ballColors[1]} />
+          <StarIcon size={36} color={colors.ballColors[2]} />
         </View>
 
         <Typography
