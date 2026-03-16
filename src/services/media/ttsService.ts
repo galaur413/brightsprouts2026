@@ -5,8 +5,8 @@ import * as audioPlayer from './audioPlayer';
 
 const phraseTemplates: Record<SupportedLanguage, string> = {
   en: 'Where is the {label}?',
-  es: 'Donde esta el {label}?',
-  pt: 'Onde esta o {label}?',
+  es: '¿Dónde está el {label}?',
+  pt: 'Onde está o {label}?',
   de: 'Wo ist der {label}?',
   zh: '{label}在哪里?',
 };
