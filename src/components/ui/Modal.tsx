@@ -7,6 +7,9 @@ import {
   Modal as RNModal,
   Animated,
   Dimensions,
+  KeyboardAvoidingView,
+  ScrollView,
+  Platform,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing, borderRadius, typography, shadows } from '../../theme';
@@ -82,7 +85,18 @@ export const Modal: React.FC<ModalProps> = ({
               {title}
             </Text>
           )}
-          <View style={styles.body}>{children}</View>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            keyboardVerticalOffset={0}
+          >
+            <ScrollView
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.body}>{children}</View>
+            </ScrollView>
+          </KeyboardAvoidingView>
         </Animated.View>
       </View>
     </RNModal>
