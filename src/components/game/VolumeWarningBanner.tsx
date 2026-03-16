@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, Animated, NativeModules } from 'react-native';
+import { View, Text, StyleSheet, Animated } from 'react-native';
 import Constants from 'expo-constants';
 import { Icon } from '../ui/Icon';
 import { ralewayStyle } from '../../theme/typography';
@@ -48,11 +48,6 @@ export const VolumeWarningBanner: React.FC<VolumeWarningBannerProps> = ({
     const init = async () => {
       // Simulator reports volume as 0 (no hardware) — skip to avoid permanent banner
       if (!Constants.isDevice) return;
-
-      // Check native module exists before requiring — prevents ERROR log from native bridge
-      if (!NativeModules.VolumeManagerModule && !NativeModules.VolumeManager) {
-        return; // Native module not linked — skip silently
-      }
 
       let VolumeManager: any;
       try {
