@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
-import { Alert, Platform } from 'react-native';
+import { Alert, Platform, Image as RNImage } from 'react-native';
 
 const IMAGES_DIR = `${FileSystem.documentDirectory}images/`;
 
@@ -12,13 +12,31 @@ const ensureImagesDir = async (): Promise<void> => {
   }
 };
 
+const getImageSize = (uri: string): Promise<{ width: number; height: number }> =>
+  new Promise((resolve, reject) => {
+    RNImage.getSize(uri, (width, height) => resolve({ width, height }), reject);
+  });
+
 const persistImage = async (tempUri: string): Promise<string> => {
-  // Resize to 500x500 and compress to JPEG 0.8
-  const manipulated = await manipulateAsync(
-    tempUri,
-    [{ resize: { width: 500, height: 500 } }],
-    { compress: 0.8, format: SaveFormat.JPEG },
-  );
+  // Get actual dimensions so we can center-crop to square first.
+  // iPad and some Android devices ignore aspect:[1,1] in the picker,
+  // so the image may not be square — force-resizing would stretch it.
+  const { width, height } = await getImageSize(tempUri);
+  const actions: Parameters<typeof manipulateAsync>[1] = [];
+
+  if (width !== height) {
+    const side = Math.min(width, height);
+    const originX = Math.floor((width - side) / 2);
+    const originY = Math.floor((height - side) / 2);
+    actions.push({ crop: { originX, originY, width: side, height: side } });
+  }
+
+  actions.push({ resize: { width: 500, height: 500 } });
+
+  const manipulated = await manipulateAsync(tempUri, actions, {
+    compress: 0.8,
+    format: SaveFormat.JPEG,
+  });
 
   // Copy to permanent Documents directory
   await ensureImagesDir();
