@@ -17,6 +17,7 @@ import type {
   UserProfile,
   CustomGame,
   Feedback,
+  PackRequest,
   SupportedLanguage,
   SubscriptionStatus,
 } from '../../types';
@@ -190,6 +191,19 @@ export const submitFeedback = async (
   const feedbackRef = collection(db, 'feedback');
   const docRef = await addDoc(feedbackRef, {
     ...feedback,
+    createdAt: serverTimestamp(),
+  });
+  return docRef.id;
+};
+
+// ─── Pack Requests ───────────────────────────────────────────────────────────
+
+export const submitPackRequest = async (
+  request: Omit<PackRequest, 'id' | 'createdAt'>,
+): Promise<string> => {
+  const ref = collection(db, 'pack-requests');
+  const docRef = await addDoc(ref, {
+    ...request,
     createdAt: serverTimestamp(),
   });
   return docRef.id;

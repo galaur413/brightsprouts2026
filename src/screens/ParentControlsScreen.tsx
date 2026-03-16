@@ -36,6 +36,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
   const subscriptionStatus = useUserProfileStore(
     (s) => s.subscriptionStatus,
   );
+  const setSubscriptionStatus = useUserProfileStore((s) => s.setSubscriptionStatus);
   const selectedLanguage = useUserProfileStore((s) => s.selectedLanguage);
   const displayName = useUserProfileStore((s) => s.displayName);
   const resetProfile = useUserProfileStore((s) => s.reset);
@@ -260,6 +261,26 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
             </Pressable>
           )}
         </View>
+
+        {/* DEV: Toggle subscription status for simulator testing */}
+        {__DEV__ && (
+          <Pressable
+            onPress={() => {
+              const next = subscriptionStatus === 'free' ? 'premium' : 'free';
+              setSubscriptionStatus(next);
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+            }}
+            style={({ pressed }) => [
+              styles.devToggle,
+              pressed && { opacity: 0.7 },
+            ]}
+            accessibilityLabel="Toggle subscription status (dev only)"
+          >
+            <Text style={styles.devToggleText}>
+              DEV: Tap to switch to {subscriptionStatus === 'free' ? 'PREMIUM' : 'FREE'}
+            </Text>
+          </Pressable>
+        )}
 
         {/* Settings section */}
         <Text style={styles.sectionTitle}>SETTINGS</Text>
@@ -571,6 +592,22 @@ const styles = StyleSheet.create({
     ...ralewayStyle('600'),
     color: '#FFFFFF',
     letterSpacing: 0.5,
+  },
+  devToggle: {
+    backgroundColor: '#FFE0B2',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: '#FFB74D',
+    borderStyle: 'dashed',
+  },
+  devToggleText: {
+    fontSize: 12,
+    ...ralewayStyle('600'),
+    color: '#E65100',
   },
   backButton: {
     position: 'absolute',

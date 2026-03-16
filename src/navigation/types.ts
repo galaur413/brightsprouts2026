@@ -11,6 +11,7 @@ export type RootStackParamList = {
   PlanSelection: undefined;
   Confirmation: { title: string; message: string; onConfirm: () => void };
   Feedback: undefined;
+  PackRequest: undefined;
 };
 
 // Main stack

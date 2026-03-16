@@ -187,6 +187,22 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
       >
         <Icon name="back" size={28} color="#8ECFC0" />
       </Pressable>
+
+      {/* Suggest a Game Pack — bottom-right, aligned with back arrow */}
+      {subscriptionStatus !== 'free' &&
+        customGames.filter((g) => g.isComplete).length >= 1 && (
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              rootNavigation.navigate('PackRequest');
+            }}
+            style={styles.suggestButton}
+            accessibilityLabel="Suggest a game pack"
+            accessibilityRole="link"
+          >
+            <Text style={styles.suggestLink}>Suggest a Game Pack</Text>
+          </Pressable>
+        )}
     </ScreenContainer>
   );
 };
@@ -271,6 +287,18 @@ const styles = StyleSheet.create({
   },
   nextButtonTextDisabled: {
     color: '#A0C5BF',
+  },
+  suggestButton: {
+    position: 'absolute',
+    bottom: 36,
+    right: spacing.lg,
+    justifyContent: 'center',
+  },
+  suggestLink: {
+    fontSize: 13,
+    ...ralewayStyle('500'),
+    color: '#7A7A7A',
+    textDecorationLine: 'underline',
   },
   backButton: {
     position: 'absolute',
