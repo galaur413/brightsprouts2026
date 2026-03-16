@@ -258,12 +258,13 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   disclaimer: {
-    fontSize: 11,
+    fontSize: 9,
     ...ralewayStyle('500'),
     color: colors.textSecondary,
     textAlign: 'center',
-    marginTop: spacing.lg,
-    letterSpacing: 0.5,
+    marginTop: spacing.md,
+    letterSpacing: 0.3,
+    paddingHorizontal: spacing.xl,
   },
   backButton: {
     position: 'absolute',
