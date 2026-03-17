@@ -63,7 +63,7 @@ export const MainScreen: React.FC<MainScreenProps> = ({ navigation }) => {
         return;
       }
       if (ball.isPremium && subscriptionStatus === 'free') {
-        navigation.navigate('StartTrial', { feature: ball.label });
+        navigation.navigate('AgeVerification', { destination: 'StartTrial', feature: ball.label });
         return;
       }
       navigation.navigate('GamePlay', {

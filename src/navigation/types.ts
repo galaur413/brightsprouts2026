@@ -18,7 +18,7 @@ export type RootStackParamList = {
 export type MainStackParamList = {
   MainScreen: undefined;
   GamePlay: { gameId: string; packType: 'bundled' | 'custom' };
-  AgeVerification: { destination: 'ParentControls' | 'CreateGame' };
+  AgeVerification: { destination: 'ParentControls' | 'CreateGame' | 'StartTrial'; feature?: string };
   ParentControls: undefined;
   EditMyGames: undefined;
   CreateGame: undefined;

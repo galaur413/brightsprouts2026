@@ -17,6 +17,12 @@ export const AgeVerificationScreen: React.FC<
   const { destination } = route.params;
 
   const titles = useMemo(() => {
+    if (destination === 'StartTrial') {
+      return {
+        primary: 'UNLOCK PREMIUM',
+        secondary: 'PARENTS ONLY',
+      };
+    }
     if (destination === 'CreateGame') {
       return {
         primary: 'CREATE YOUR OWN GAME',
@@ -58,7 +64,12 @@ export const AgeVerificationScreen: React.FC<
     }
     const age = CURRENT_YEAR - year;
     if (age >= MIN_AGE) {
-      navigation.replace(destination);
+      if (destination === 'StartTrial') {
+        navigation.goBack();
+        (navigation as any).navigate('StartTrial', { feature: route.params.feature });
+      } else {
+        navigation.replace(destination);
+      }
     } else {
       setError('You must be 18 or older');
     }
