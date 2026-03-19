@@ -32,6 +32,9 @@ docs/
 scripts/
 assets/game-packs/.originals/
 
+# Test outputs
+test-outputs/
+
 # Misc
 *.md
 .env.schema
