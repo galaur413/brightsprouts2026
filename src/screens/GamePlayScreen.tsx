@@ -44,6 +44,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
 }) => {
   const { gameId, packType } = route.params;
   const selectedLanguage = useUserProfileStore((s) => s.selectedLanguage);
+  const audioCuesEnabled = useUserProfileStore((s) => s.audioCuesEnabled);
   const bundledPacks = useGameStore((s) => s.bundledPacks);
   const getGame = useGameStore((s) => s.getGame);
 
@@ -142,6 +143,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
           );
           if (gameTile?.audioUrl) {
             try {
+              // Custom recordings always play (parent intentionally recorded them)
               await audioPlayer.playSound(gameTile.audioUrl);
               return;
             } catch (err) {
@@ -151,6 +153,9 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
         }
       }
 
+      // Skip system TTS/bundled audio when audio cues are disabled
+      if (!audioCuesEnabled) return;
+
       // TTS with bundled audio check for bundled packs
       ttsService.speak(
         tile.enLabel,
@@ -159,7 +164,7 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
         packType === 'custom',
       );
     },
-    [shuffledTiles, packType, gameId, getGame, selectedLanguage],
+    [shuffledTiles, packType, gameId, getGame, selectedLanguage, audioCuesEnabled],
   );
 
   // Play prompt when target changes
@@ -298,25 +303,27 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
             )}
           </View>
 
-          <View style={styles.gridContainer} pointerEvents={volumeLow ? 'none' : 'auto'}>
+          <View style={styles.gridContainer} pointerEvents={audioCuesEnabled && volumeLow ? 'none' : 'auto'}>
             <GameGrid
               tiles={shuffledTiles}
               onTilePress={handleTilePress}
               completedIndices={completedIndices}
               incorrectIndex={incorrectIndex}
-              disabled={isProcessing || showCelebration || volumeLow}
+              disabled={isProcessing || showCelebration || (audioCuesEnabled && volumeLow)}
               tileCount={tileCount || undefined}
             />
           </View>
 
-          <VolumeWarningBanner
-            onDismiss={() => {
-              if (targetOrder.length > 0 && currentTargetIdx < targetOrder.length) {
-                playPrompt(targetOrder[currentTargetIdx]);
-              }
-            }}
-            onVisibilityChange={setVolumeLow}
-          />
+          {audioCuesEnabled && (
+            <VolumeWarningBanner
+              onDismiss={() => {
+                if (targetOrder.length > 0 && currentTargetIdx < targetOrder.length) {
+                  playPrompt(targetOrder[currentTargetIdx]);
+                }
+              }}
+              onVisibilityChange={setVolumeLow}
+            />
+          )}
         </View>
       </View>
 

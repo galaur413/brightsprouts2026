@@ -7,6 +7,7 @@ export interface UserProfile {
   authProvider: AuthProvider;
   selectedLanguage: SupportedLanguage;
   subscriptionStatus: SubscriptionStatus;
+  audioCuesEnabled?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

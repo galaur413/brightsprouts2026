@@ -56,7 +56,7 @@ export const getUserProfile = async (
 export const updateUserProfile = async (
   userId: string,
   data: Partial<
-    Pick<UserProfile, 'displayName' | 'selectedLanguage' | 'subscriptionStatus'>
+    Pick<UserProfile, 'displayName' | 'selectedLanguage' | 'subscriptionStatus' | 'audioCuesEnabled'>
   >,
 ): Promise<void> => {
   const userRef = doc(db, 'users', userId);

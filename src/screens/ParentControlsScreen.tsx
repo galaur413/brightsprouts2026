@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Alert, Platform, Linking } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, Platform, Linking, Switch } from 'react-native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
@@ -38,6 +38,8 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
   );
   const setSubscriptionStatus = useUserProfileStore((s) => s.setSubscriptionStatus);
   const selectedLanguage = useUserProfileStore((s) => s.selectedLanguage);
+  const audioCuesEnabled = useUserProfileStore((s) => s.audioCuesEnabled);
+  const setAudioCuesEnabled = useUserProfileStore((s) => s.setAudioCuesEnabled);
   const displayName = useUserProfileStore((s) => s.displayName);
   const resetProfile = useUserProfileStore((s) => s.reset);
 
@@ -319,6 +321,23 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
               <Icon name="forward" size={18} color="#B0A898" />
             </View>
           </Pressable>
+
+          <View style={styles.menuItem}>
+            <View style={styles.menuItemLeft}>
+              <Icon name="volume" size={20} color="#8ECFC0" />
+              <Text style={styles.menuItemText}>Audio Cues</Text>
+            </View>
+            <Switch
+              value={audioCuesEnabled}
+              onValueChange={(value) => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                setAudioCuesEnabled(value);
+              }}
+              trackColor={{ false: '#D4CFC5', true: '#8ECFC0' }}
+              thumbColor="#FFFFFF"
+              accessibilityLabel="Toggle audio cues"
+            />
+          </View>
 
           <Pressable
             onPress={handleSendFeedback}

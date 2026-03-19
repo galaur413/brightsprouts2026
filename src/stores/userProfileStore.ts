@@ -13,10 +13,12 @@ interface UserProfileState {
   displayName: string;
   selectedLanguage: SupportedLanguage;
   subscriptionStatus: SubscriptionStatus;
+  audioCuesEnabled: boolean;
 
   setDisplayName: (name: string) => void;
   setLanguage: (lang: SupportedLanguage) => void;
   setSubscriptionStatus: (status: SubscriptionStatus) => void;
+  setAudioCuesEnabled: (enabled: boolean) => void;
   syncFromFirestore: (profile: UserProfile) => void;
   reset: () => void;
 }
@@ -25,6 +27,7 @@ const initialState = {
   displayName: '',
   selectedLanguage: 'en' as SupportedLanguage,
   subscriptionStatus: 'free' as SubscriptionStatus,
+  audioCuesEnabled: true,
 };
 
 export const useUserProfileStore = create<UserProfileState>()(
@@ -65,11 +68,22 @@ export const useUserProfileStore = create<UserProfileState>()(
         }
       },
 
+      setAudioCuesEnabled: (enabled) => {
+        set({ audioCuesEnabled: enabled });
+        const userId = useAuthStore.getState().user?.uid;
+        if (userId) {
+          firestoreService
+            .updateUserProfile(userId, { audioCuesEnabled: enabled })
+            .catch(() => {});
+        }
+      },
+
       syncFromFirestore: (profile) => {
         set({
           displayName: profile.displayName,
           selectedLanguage: profile.selectedLanguage,
           // Do NOT overwrite subscriptionStatus — StoreKit/IAP is the source of truth
+          ...(profile.audioCuesEnabled !== undefined && { audioCuesEnabled: profile.audioCuesEnabled }),
         });
       },
 
