@@ -103,7 +103,7 @@ const bundledPacksData: GamePack[] = [
       { imageUrl: '', labels: { en: 'flower', es: 'flor', pt: 'flor', de: 'Blume', zh: '花' } },
       { imageUrl: '', labels: { en: 'sun', es: 'sol', pt: 'sol', de: 'Sonne', zh: '太阳' } },
       { imageUrl: '', labels: { en: 'moon', es: 'luna', pt: 'lua', de: 'Mond', zh: '月亮' } },
-      { imageUrl: '', labels: { en: 'star', es: 'estrella', pt: 'estrela', de: 'Stern', zh: '星星' } },
+      { imageUrl: '', labels: { en: 'volcano', es: 'volcán', pt: 'vulcão', de: 'Vulkan', zh: '火山' } },
       { imageUrl: '', labels: { en: 'river', es: 'río', pt: 'rio', de: 'Fluss', zh: '河' } },
       { imageUrl: '', labels: { en: 'cloud', es: 'nube', pt: 'nuvem', de: 'Wolke', zh: '云' } },
       { imageUrl: '', labels: { en: 'rain', es: 'lluvia', pt: 'chuva', de: 'Regen', zh: '雨' } },

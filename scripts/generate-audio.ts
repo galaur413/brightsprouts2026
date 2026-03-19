@@ -54,7 +54,7 @@ const PACK_DATA: Record<string, Array<Record<LangKey, string>>> = {
     { en: 'flower', es: 'flor', pt: 'flor', de: 'Blume', zh: '花' },
     { en: 'sun', es: 'sol', pt: 'sol', de: 'Sonne', zh: '太阳' },
     { en: 'moon', es: 'luna', pt: 'lua', de: 'Mond', zh: '月亮' },
-    { en: 'star', es: 'estrella', pt: 'estrela', de: 'Stern', zh: '星星' },
+    { en: 'volcano', es: 'volcán', pt: 'vulcão', de: 'Vulkan', zh: '火山' },
     { en: 'river', es: 'rio', pt: 'rio', de: 'Fluss', zh: '河' },
     { en: 'cloud', es: 'nube', pt: 'nuvem', de: 'Wolke', zh: '云' },
     { en: 'rain', es: 'lluvia', pt: 'chuva', de: 'Regen', zh: '雨' },
