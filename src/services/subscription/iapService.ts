@@ -6,7 +6,7 @@
  * the native module isn't available. All imports are deferred to `initialize()`
  * so the rest of the app works normally without IAP in dev.
  */
-import { Platform } from 'react-native';
+import { Platform, Linking } from 'react-native';
 import { debugLog } from '../../utils/debugLog';
 
 const TAG = '[IAP]';
@@ -207,6 +207,14 @@ export const executePurchase = (productId: string): Promise<void> => {
       reject(e);
     });
   });
+};
+
+export const showManageSubscriptions = async (): Promise<void> => {
+  if (Platform.OS === 'ios') {
+    await Linking.openURL('itms-apps://apps.apple.com/account/subscriptions');
+  } else {
+    await Linking.openURL('https://play.google.com/store/account/subscriptions');
+  }
 };
 
 export const teardown = async (): Promise<void> => {

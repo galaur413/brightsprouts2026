@@ -170,17 +170,23 @@ Email: [Your email]
 ```
 BrightSprouts is a toddler learning app (ages 1-4) for vocabulary building through image recognition games.
 
+PARENTAL CONTROLS (Guideline 1.3):
+- All parent-only features are gated behind a math multiplication problem (e.g., "7 x 4 = ?") using numbers 3-9. Wrong answers generate a new problem.
+- An ADDITIONAL math gate appears immediately before every purchase action (CONTINUE / CONTINUE WITH APPLE buttons). The purchase only executes after solving the problem correctly.
+- Terms of Use and Privacy Policy are accessible as in-app modal overlays on the Unlock Premium screen. Tapping either link opens a scrollable bottom sheet with the full policy text rendered as native UI elements. There are NO external web links, NO Safari navigation, and NO WebViews. The same content is available at brightsproutsapp.com/terms and brightsproutsapp.com/privacy.
+- Manage Subscription uses the native iOS App Store (itms-apps://) — not Safari.
+
 TESTING THE APP:
 - The app works without sign-in (anonymous-first). Just tap to enter from the main screen.
 - Tap any ball on the main screen to start a bundled game.
 - To test game creation: tap the "+" button (bottom-right corner), then follow the steps to add images and record voice cues.
-- Parent Controls are behind the age verification gate (bottom-left corner) — enter any number to proceed.
+- Parent Controls are behind the math gate (bottom-left corner) — solve the multiplication problem to proceed.
 
 SUBSCRIPTION TESTING:
 - Subscriptions: "brightsprouts_annual" ($47.99/yr) and "brightsprouts_monthly" ($4.99/mo)
-- To test the purchase flow: tap the lock icon on a premium game ball, or go to Parent Controls > Upgrade to Premium.
-- Restore Purchases is available on the Unlock Premium screen.
-- Manage Subscription deep-links to iOS subscription settings.
+- To test the purchase flow: tap the lock icon on a premium game ball → solve math gate → Unlock Premium screen → tap CONTINUE → solve second math gate → purchase executes.
+- Restore Purchases is available on the Unlock Premium screen (no gate needed for restore).
+- Manage Subscription opens the native iOS subscription management sheet.
 
 SIGN-IN:
 - Sign in with Apple is available during the premium upgrade flow or in Parent Controls.

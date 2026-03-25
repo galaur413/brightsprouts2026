@@ -1,10 +1,12 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Alert, Platform, Linking, Image } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, Platform, Image } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
+import { ParentalGateOverlay } from '../components/ui/ParentalGateOverlay';
+import { PolicyViewerModal } from '../components/ui/PolicyViewerModal';
 import { colors, spacing, borderRadius } from '../theme';
 import { ralewayStyle, fontSizes } from '../theme/typography';
 import * as iapService from '../services/subscription/iapService';
@@ -33,6 +35,9 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
   const [activeProvider, setActiveProvider] = useState<'apple' | 'google' | null>(null);
+  const [showGate, setShowGate] = useState(false);
+  const [pendingAction, setPendingAction] = useState<'continue' | 'apple' | 'google' | null>(null);
+  const [policyModal, setPolicyModal] = useState<'privacy' | 'terms' | null>(null);
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const storeSignInWithApple = useAuthStore((s) => s.signInWithApple);
@@ -185,6 +190,30 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     }
   };
 
+  // Parental gate before purchase
+  const requestPurchaseWithGate = (action: 'continue' | 'apple' | 'google') => {
+    setPendingAction(action);
+    setShowGate(true);
+  };
+
+  const handleGatePass = () => {
+    setShowGate(false);
+    const action = pendingAction;
+    setPendingAction(null);
+    if (action === 'continue') {
+      handleContinue();
+    } else if (action === 'apple') {
+      handleContinueWithProvider('apple');
+    } else if (action === 'google') {
+      handleContinueWithProvider('google');
+    }
+  };
+
+  const handleGateCancel = () => {
+    setShowGate(false);
+    setPendingAction(null);
+  };
+
   const isBusy = isPurchasing || isRestoring;
 
   return (
@@ -297,7 +326,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
         {/* Auth-aware action buttons */}
         {isAuthenticated ? (
           <Pressable
-            onPress={handleContinue}
+            onPress={() => requestPurchaseWithGate('continue')}
             disabled={isBusy}
             style={({ pressed }) => [
               styles.continueButton,
@@ -317,7 +346,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
           <View style={styles.authButtonsContainer}>
             {Platform.OS === 'ios' ? (
               <Pressable
-                onPress={() => handleContinueWithProvider('apple')}
+                onPress={() => requestPurchaseWithGate('apple')}
                 disabled={isBusy}
                 style={({ pressed }) => [
                   styles.appleButton,
@@ -338,7 +367,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
               </Pressable>
             ) : (
               <Pressable
-                onPress={() => handleContinueWithProvider('google')}
+                onPress={() => requestPurchaseWithGate('google')}
                 disabled={isBusy}
                 style={({ pressed }) => [
                   styles.googleButton,
@@ -374,25 +403,41 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
           </Text>
         </Pressable>
 
-        {/* Terms & Privacy */}
-        <View style={styles.legalRow}>
-          <Pressable
-            onPress={() => Linking.openURL('https://www.brightsproutsapp.com/terms')}
-            accessibilityRole="link"
+        {/* Legal links (Guidelines 1.3 + 3.1.2(c)) */}
+        <Text style={styles.legalLine}>
+          {'By subscribing, you agree to our '}
+          <Text
+            style={styles.legalLink}
+            onPress={() => setPolicyModal('terms')}
+            accessibilityRole="button"
+            accessibilityLabel="View Terms of Use"
           >
-            <Text style={styles.legalText}>Terms of Use</Text>
-          </Pressable>
-          <Text style={styles.legalSeparator}>|</Text>
-          <Pressable
-            onPress={() => Linking.openURL('https://www.brightsproutsapp.com/privacy')}
-            accessibilityRole="link"
+            Terms of Use
+          </Text>
+          {' and '}
+          <Text
+            style={styles.legalLink}
+            onPress={() => setPolicyModal('privacy')}
+            accessibilityRole="button"
+            accessibilityLabel="View Privacy Policy"
           >
-            <Text style={styles.legalText}>Privacy Policy</Text>
-          </Pressable>
-        </View>
+            Privacy Policy
+          </Text>
+          .
+        </Text>
 
       </View>
     </ScreenContainer>
+    <PolicyViewerModal
+      visible={policyModal !== null}
+      onClose={() => setPolicyModal(null)}
+      policy={policyModal ?? 'privacy'}
+    />
+    <ParentalGateOverlay
+      visible={showGate}
+      onPass={handleGatePass}
+      onCancel={handleGateCancel}
+    />
     </View>
   );
 };
@@ -596,23 +641,15 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textDecorationLine: 'underline',
   },
-  // Legal links
-  legalRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.sm,
+  legalLine: {
+    fontSize: fontSizes.xs,
+    ...ralewayStyle('500'),
+    color: colors.textSecondary,
+    textAlign: 'center',
     marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
-  legalText: {
-    fontSize: fontSizes.xs,
-    ...ralewayStyle('500'),
-    color: colors.textSecondary,
+  legalLink: {
     textDecorationLine: 'underline',
-  },
-  legalSeparator: {
-    fontSize: fontSizes.xs,
-    ...ralewayStyle('500'),
-    color: colors.textSecondary,
   },
 });

@@ -8,8 +8,10 @@ import { colors, spacing, borderRadius } from '../theme';
 import { ralewayStyle } from '../theme/typography';
 import type { MainScreenProps } from '../navigation/types';
 
-const CURRENT_YEAR = new Date().getFullYear();
-const MIN_AGE = 18;
+const generateProblem = () => ({
+  a: Math.floor(Math.random() * 7) + 3,
+  b: Math.floor(Math.random() * 7) + 3,
+});
 
 export const AgeVerificationScreen: React.FC<
   MainScreenProps<'AgeVerification'>
@@ -34,12 +36,14 @@ export const AgeVerificationScreen: React.FC<
       secondary: null,
     };
   }, [destination]);
+
+  const [problem, setProblem] = useState(generateProblem);
   const [digits, setDigits] = useState('');
   const [error, setError] = useState('');
 
   const handleDigitPress = useCallback(
     (digit: string) => {
-      if (digits.length >= 4) return;
+      if (digits.length >= 2) return;
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       const next = digits + digit;
       setError('');
@@ -55,15 +59,10 @@ export const AgeVerificationScreen: React.FC<
   }, []);
 
   const handleSubmit = useCallback(() => {
-    if (digits.length !== 4) return;
+    if (digits.length === 0) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    const year = parseInt(digits, 10);
-    if (year < 1900 || year > CURRENT_YEAR) {
-      setError('Please enter a valid year');
-      return;
-    }
-    const age = CURRENT_YEAR - year;
-    if (age >= MIN_AGE) {
+    const answer = parseInt(digits, 10);
+    if (answer === problem.a * problem.b) {
       if (destination === 'StartTrial') {
         navigation.goBack();
         (navigation as any).navigate('StartTrial', { feature: route.params.feature });
@@ -71,9 +70,11 @@ export const AgeVerificationScreen: React.FC<
         navigation.replace(destination);
       }
     } else {
-      setError('You must be 18 or older');
+      setError("THAT'S NOT RIGHT");
+      setDigits('');
+      setProblem(generateProblem());
     }
-  }, [digits, destination, navigation]);
+  }, [digits, problem, destination, navigation]);
 
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'submit'];
 
@@ -85,7 +86,12 @@ export const AgeVerificationScreen: React.FC<
           <Text style={styles.secondaryTitle}>{titles.secondary}</Text>
         )}
         <Text style={styles.promptText}>
-          PLEASE ENTER YOUR{'\n'}YEAR OF BIRTH
+          TO CONTINUE,{'\n'}SOLVE THIS PROBLEM
+        </Text>
+
+        {/* Math problem */}
+        <Text style={styles.problemText}>
+          {problem.a} x {problem.b} = ?
         </Text>
 
         {/* Input display */}
@@ -161,7 +167,7 @@ export const AgeVerificationScreen: React.FC<
         </View>
 
         <Text style={styles.disclaimer}>
-          THIS INFORMATION WILL NOT BE STORED OR SHARED.
+          THIS VERIFICATION HELPS ENSURE A PARENT IS PRESENT.
         </Text>
       </View>
 
@@ -211,11 +217,18 @@ const styles = StyleSheet.create({
     ...ralewayStyle('500'),
     color: colors.textSecondary,
     textAlign: 'center',
-    marginBottom: spacing.xl,
+    marginBottom: spacing.md,
     letterSpacing: 0.5,
   },
+  problemText: {
+    fontSize: 32,
+    ...ralewayStyle('700'),
+    color: '#8ECFC0',
+    textAlign: 'center',
+    marginBottom: spacing.xl,
+  },
   inputContainer: {
-    width: 252,
+    width: 140,
     height: 53,
     borderRadius: borderRadius.lg,
     borderWidth: 2,
@@ -229,7 +242,7 @@ const styles = StyleSheet.create({
     fontSize: 26,
     ...ralewayStyle('500'),
     color: colors.textPrimary,
-    letterSpacing: 9,
+    letterSpacing: 6,
   },
   errorText: {
     marginBottom: spacing.sm,

@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Alert, Platform, Linking, Switch } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert, Platform, Switch } from 'react-native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
@@ -12,6 +12,7 @@ import { useGameStore } from '../stores/gameStore';
 import * as syncService from '../services/firebase/syncService';
 import * as authService from '../services/auth/authService';
 import { migrateDeviceGames } from '../utils/migrateDeviceGames';
+import * as iapService from '../services/subscription/iapService';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type {
@@ -250,13 +251,10 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
             <Pressable
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                const url = Platform.OS === 'ios'
-                  ? 'https://apps.apple.com/account/subscriptions'
-                  : 'https://play.google.com/store/account/subscriptions';
-                Linking.openURL(url);
+                iapService.showManageSubscriptions().catch(() => {});
               }}
               accessibilityLabel="Manage subscription"
-              accessibilityRole="link"
+              accessibilityRole="button"
               style={styles.manageLink}
             >
               <Text style={styles.manageLinkText}>Manage Subscription</Text>
