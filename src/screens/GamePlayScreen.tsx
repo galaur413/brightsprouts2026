@@ -17,7 +17,16 @@ import { useGameStore } from '../stores/gameStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { audioPlayer, ttsService } from '../services/media';
 import { TILE_IMAGES } from '../assets/tileImages';
-import type { MainScreenProps } from '../navigation/types';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { MainStackParamList, RootStackParamList } from '../navigation/types';
+
+const GAMES_BEFORE_REVIEW_PROMPT = 3;
+
+type GamePlayScreenProps = CompositeScreenProps<
+  NativeStackScreenProps<MainStackParamList, 'GamePlay'>,
+  NativeStackScreenProps<RootStackParamList>
+>;
 
 const kidsIllustration = require('../../assets/images/kids_illustration.png');
 
@@ -38,15 +47,19 @@ const shuffleArray = <T,>(array: T[]): T[] => {
   return shuffled;
 };
 
-export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
+export const GamePlayScreen: React.FC<GamePlayScreenProps> = ({
   navigation,
   route,
 }) => {
   const { gameId, packType } = route.params;
   const selectedLanguage = useUserProfileStore((s) => s.selectedLanguage);
   const audioCuesEnabled = useUserProfileStore((s) => s.audioCuesEnabled);
+  const hasPromptedForReview = useUserProfileStore((s) => s.hasPromptedForReview);
+  const incrementGamesPlayed = useUserProfileStore((s) => s.incrementGamesPlayed);
   const bundledPacks = useGameStore((s) => s.bundledPacks);
   const getGame = useGameStore((s) => s.getGame);
+
+  const shouldPromptRef = useRef(false);
 
   const [shuffledTiles, setShuffledTiles] = useState<ShuffledTile[]>([]);
   const [targetOrder, setTargetOrder] = useState<number[]>([]);
@@ -219,6 +232,13 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
           const nextIdx = currentTargetIdx + 1;
           if (nextIdx >= targetOrder.length) {
             // Game complete
+            const playedCount = incrementGamesPlayed();
+            if (
+              !hasPromptedForReview &&
+              playedCount >= GAMES_BEFORE_REVIEW_PROMPT
+            ) {
+              shouldPromptRef.current = true;
+            }
             setShowCelebration(true);
           } else {
             setCurrentTargetIdx(nextIdx);
@@ -251,17 +271,30 @@ export const GamePlayScreen: React.FC<MainScreenProps<'GamePlay'>> = ({
     ],
   );
 
+  const maybeShowRatingPrompt = useCallback(() => {
+    if (!shouldPromptRef.current) return;
+    shouldPromptRef.current = false;
+    // Defer so the destination screen mounts first; the rating modal
+    // then presents on top of MainScreen rather than the celebration.
+    setTimeout(() => {
+      navigation.navigate('RatingPrompt');
+    }, 300);
+  }, [navigation]);
+
   const handlePlayAgain = useCallback(() => {
     ttsService.stop();
     audioPlayer.cleanup();
     initializeGame();
+    // If a prompt was queued from this completion, hold it for the next exit
+    // so the user who chose to keep playing isn't interrupted.
   }, [initializeGame]);
 
   const handleGoHome = useCallback(() => {
     ttsService.stop();
     audioPlayer.cleanup();
     navigation.navigate('MainScreen');
-  }, [navigation]);
+    maybeShowRatingPrompt();
+  }, [navigation, maybeShowRatingPrompt]);
 
   const tileCount = shuffledTiles.length as 4 | 6 | 9;
 

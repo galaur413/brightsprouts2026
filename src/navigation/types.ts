@@ -10,8 +10,9 @@ export type RootStackParamList = {
   StartTrial: { feature?: string };
   PlanSelection: undefined;
   Confirmation: { title: string; message: string; onConfirm: () => void };
-  Feedback: undefined;
+  Feedback: { initialRating?: number } | undefined;
   PackRequest: undefined;
+  RatingPrompt: undefined;
 };
 
 // Main stack

@@ -8,6 +8,8 @@ export interface UserProfile {
   selectedLanguage: SupportedLanguage;
   subscriptionStatus: SubscriptionStatus;
   audioCuesEnabled?: boolean;
+  gamesPlayedCount?: number;
+  hasPromptedForReview?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

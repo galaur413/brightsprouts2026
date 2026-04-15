@@ -14,11 +14,15 @@ interface UserProfileState {
   selectedLanguage: SupportedLanguage;
   subscriptionStatus: SubscriptionStatus;
   audioCuesEnabled: boolean;
+  gamesPlayedCount: number;
+  hasPromptedForReview: boolean;
 
   setDisplayName: (name: string) => void;
   setLanguage: (lang: SupportedLanguage) => void;
   setSubscriptionStatus: (status: SubscriptionStatus) => void;
   setAudioCuesEnabled: (enabled: boolean) => void;
+  incrementGamesPlayed: () => number;
+  markPromptedForReview: () => void;
   syncFromFirestore: (profile: UserProfile) => void;
   reset: () => void;
 }
@@ -28,11 +32,16 @@ const initialState = {
   selectedLanguage: 'en' as SupportedLanguage,
   subscriptionStatus: 'free' as SubscriptionStatus,
   audioCuesEnabled: true,
+  gamesPlayedCount: 0,
+  hasPromptedForReview: false,
 };
+
+// Sync to Firestore only at these milestones to avoid a write per game
+const GAMES_PLAYED_SYNC_MILESTONES = new Set([1, 3, 5, 10, 25, 50, 100]);
 
 export const useUserProfileStore = create<UserProfileState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...initialState,
 
       setDisplayName: (name) => {
@@ -78,12 +87,42 @@ export const useUserProfileStore = create<UserProfileState>()(
         }
       },
 
+      incrementGamesPlayed: () => {
+        const next = get().gamesPlayedCount + 1;
+        set({ gamesPlayedCount: next });
+        if (GAMES_PLAYED_SYNC_MILESTONES.has(next)) {
+          const userId = useAuthStore.getState().user?.uid;
+          if (userId) {
+            firestoreService
+              .updateUserProfile(userId, { gamesPlayedCount: next })
+              .catch(() => {});
+          }
+        }
+        return next;
+      },
+
+      markPromptedForReview: () => {
+        if (get().hasPromptedForReview) return;
+        set({ hasPromptedForReview: true });
+        const userId = useAuthStore.getState().user?.uid;
+        if (userId) {
+          firestoreService
+            .updateUserProfile(userId, { hasPromptedForReview: true })
+            .catch(() => {});
+        }
+      },
+
       syncFromFirestore: (profile) => {
         set({
           displayName: profile.displayName,
           selectedLanguage: profile.selectedLanguage,
           // Do NOT overwrite subscriptionStatus — StoreKit/IAP is the source of truth
           ...(profile.audioCuesEnabled !== undefined && { audioCuesEnabled: profile.audioCuesEnabled }),
+          ...(typeof profile.gamesPlayedCount === 'number' && {
+            // Take the larger of local vs cloud to survive reinstalls
+            gamesPlayedCount: Math.max(get().gamesPlayedCount, profile.gamesPlayedCount),
+          }),
+          ...(profile.hasPromptedForReview && { hasPromptedForReview: true }),
         });
       },
 

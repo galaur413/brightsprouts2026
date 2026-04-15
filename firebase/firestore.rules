@@ -28,7 +28,22 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.rating is int
         && request.resource.data.rating >= 1
-        && request.resource.data.rating <= 5;
+        && request.resource.data.rating <= 5
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.platform in ['ios', 'android'];
+      allow read, update, delete: if false;
+    }
+
+    // Pack requests are write-only (create) for authenticated users
+    match /pack-requests/{requestId} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['userId', 'suggestion', 'platform'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.suggestion is string
+        && request.resource.data.suggestion.size() > 0
+        && request.resource.data.suggestion.size() <= 2000
+        && request.resource.data.platform in ['ios', 'android'];
       allow read, update, delete: if false;
     }
 

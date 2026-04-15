@@ -13,9 +13,11 @@ const STAR_COUNT = 5;
 
 export const FeedbackModal: React.FC<RootScreenProps<'Feedback'>> = ({
   navigation,
+  route,
 }) => {
   const user = useAuthStore((s) => s.user);
-  const [rating, setRating] = useState(0);
+  const initialRating = route.params?.initialRating ?? 0;
+  const [rating, setRating] = useState(initialRating);
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
