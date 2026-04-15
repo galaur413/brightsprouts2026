@@ -20,11 +20,19 @@ export const onAccountDeleted = auth.user().onDelete(async (user) => {
     customGamesDeleted: 0,
     userDocDeleted: false,
     storageFilesDeleted: 0,
+    sharedPacksDeleted: 0,
+    blockedCreatorsDeleted: 0,
   };
 
   try {
     // Step 1: Delete all documents in users/{userId}/customGames subcollection
     results.customGamesDeleted = await deleteSubcollection(uid, "customGames");
+
+    // Step 1b: Delete users/{userId}/blockedCreators subcollection
+    results.blockedCreatorsDeleted = await deleteSubcollection(
+      uid,
+      "blockedCreators"
+    );
 
     // Step 2: Delete the users/{userId} document
     const db = getFirestore();
@@ -34,14 +42,17 @@ export const onAccountDeleted = auth.user().onDelete(async (user) => {
     // Step 3: Delete all files in Cloud Storage under users/{userId}/
     results.storageFilesDeleted = await deleteUserStorageFiles(uid);
 
-    // Step 4: Log deletion for compliance audit trail
+    // Step 4: Cascade-delete any shared packs the user published so their
+    // share links stop resolving. We intentionally keep reportedShares
+    // docs referencing these packs for audit purposes.
+    results.sharedPacksDeleted = await deleteOwnedSharedPacks(uid);
+
+    // Step 5: Log deletion for compliance audit trail
     logger.info(`COPPA data purge completed for user ${uid}`, {
       uid,
       email: user.email ?? "unknown",
       deletedAt: new Date().toISOString(),
-      customGamesDeleted: results.customGamesDeleted,
-      userDocDeleted: results.userDocDeleted,
-      storageFilesDeleted: results.storageFilesDeleted,
+      ...results,
     });
   } catch (error) {
     logger.error(`COPPA data purge failed for user ${uid}`, {
@@ -84,6 +95,28 @@ async function deleteSubcollection(
   }
 
   return deletedCount;
+}
+
+/**
+ * Deletes all sharedPacks/{shareCode} docs owned by the given user.
+ */
+async function deleteOwnedSharedPacks(userId: string): Promise<number> {
+  const db = getFirestore();
+  const query = db.collection("sharedPacks").where("ownerId", "==", userId);
+  const snapshot = await query.get();
+  if (snapshot.empty) return 0;
+
+  const groups: FirebaseFirestore.QueryDocumentSnapshot[][] = [];
+  for (let i = 0; i < snapshot.docs.length; i += 400) {
+    groups.push(snapshot.docs.slice(i, i + 400));
+  }
+
+  for (const group of groups) {
+    const batch = db.batch();
+    group.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  return snapshot.size;
 }
 
 /**

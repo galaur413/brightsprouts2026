@@ -11,6 +11,7 @@ export { onAccountDeleted } from "./account/onAccountDeleted";
 export { onFeedbackSubmitted } from "./feedback/onFeedbackSubmitted";
 export { onPackRequestSubmitted } from "./feedback/onPackRequestSubmitted";
 export { onReportedShareSubmitted } from "./sharing/onReportedShareSubmitted";
+export { onSharedPackCreated } from "./sharing/onSharedPackCreated";
 
 // Scheduled functions
 export { trialReminder } from "./notifications/trialReminder";

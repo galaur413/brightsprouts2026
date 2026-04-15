@@ -17,6 +17,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.brightsprouts.app",
       "usesAppleSignIn": true,
+      "associatedDomains": [
+        "applinks:brightsproutsapp.com",
+        "applinks:www.brightsproutsapp.com"
+      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "BrightSprouts needs microphone access so you can record voice cues for your games."
@@ -34,6 +38,17 @@
       "package": "com.brightsprouts.app",
       "permissions": [
         "android.permission.RECORD_AUDIO"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "brightsproutsapp.com", "pathPrefix": "/share" },
+            { "scheme": "https", "host": "www.brightsproutsapp.com", "pathPrefix": "/share" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
       ]
     },
     "plugins": [

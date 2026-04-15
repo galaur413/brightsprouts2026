@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import { linking } from './navigation/linking';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StyleSheet, ActivityIndicator, View, Platform, Text } from 'react-native';
 import { useFonts } from 'expo-font';
@@ -112,7 +113,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <GestureHandlerRootView style={styles.root} onLayout={onLayoutRootView}>
-        <NavigationContainer>
+        <NavigationContainer linking={linking}>
           <RootNavigator />
         </NavigationContainer>
       </GestureHandlerRootView>

@@ -63,6 +63,66 @@ firebase functions:log --only onPackRequestSubmitted
 - **Plain-text only**: no HTML, so any hostile content in the message body renders inert.
 - **Cost cap**: `maxInstances: 10`, `timeoutSeconds: 30`, `memory: 256MiB` per function.
 
+## Release Blockers (required before public App/Play release)
+
+### 1. Fill in Apple Team ID
+
+The AASA file uses a placeholder. Before deep links will validate:
+
+```
+brightsprouts_website/public/.well-known/apple-app-site-association
+  -> replace APPLE_TEAM_ID with your 10-char Team ID
+```
+
+Find it at https://developer.apple.com/account → Membership → Team ID.
+After editing, redeploy the website.
+
+### 2. Fill in Android SHA-256 fingerprint
+
+```
+brightsprouts_website/public/.well-known/assetlinks.json
+  -> replace ANDROID_SHA256_FINGERPRINT with Play App Signing fingerprint
+```
+
+Find it in Google Play Console → your app → Setup → App integrity → App
+signing → SHA-256 certificate fingerprint. Copy the colon-separated 64-char
+hex string. Redeploy website after editing.
+
+### 3. Enable Cloud Vision API on the Firebase project
+
+The moderation function (`onSharedPackCreated`) calls Cloud Vision SafeSearch.
+Enable the API:
+
+```
+gcloud services enable vision.googleapis.com --project=<your-firebase-project>
+```
+
+Or via the GCP console: APIs & Services → enable "Cloud Vision API". The
+default Firebase Functions service account already has permission to call
+Cloud Vision when the API is enabled.
+
+### 4. Deploy functions and rules together
+
+```
+cd firebase
+firebase deploy --only firestore:rules,functions
+```
+
+Deploys the new `onSharedPackCreated` (moderation) and updated
+`onAccountDeleted` (cascade) along with feedback, pack-request, and report
+email functions.
+
+### 5. Verify universal links
+
+After website + AASA are deployed:
+
+- iOS: `xcrun simctl openurl booted https://www.brightsproutsapp.com/share/ABCD1234EFGH`
+  should open the app and land on `SharedPackPreview`. If it opens Safari
+  instead, AASA is wrong (wrong Team ID, wrong Content-Type, etc).
+- Android: with a TestFlight-equivalent build installed, send yourself the
+  URL and tap it. Should route into the app. Run `adb shell pm get-app-links com.brightsprouts.app`
+  to check `autoVerify` status.
+
 ## Premium Pack Sharing (sub-phase a)
 
 Premium users can share custom game packs by generating a 12-character share code. Other parents enter the code (Parent Controls → Add Shared Pack) to preview and import the pack. Free recipients hit the paywall first.
