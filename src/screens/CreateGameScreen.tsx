@@ -44,7 +44,10 @@ export const CreateGameScreen: React.FC<MainScreenProps<'CreateGame'>> = ({
   useEffect(() => {
     if (gateChecked.current) return;
     gateChecked.current = true;
-    const completedCount = customGames.filter((g) => g.isComplete).length;
+    // Imported (shared) packs don't count against the user-created game limit.
+    const completedCount = customGames.filter(
+      (g) => g.isComplete && !g.sourceShareCode,
+    ).length;
     if (
       subscriptionStatus === 'free' &&
       completedCount >= FREE_CUSTOM_GAME_LIMIT

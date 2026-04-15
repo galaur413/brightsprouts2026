@@ -10,6 +10,8 @@ import { ConfirmationModal } from '../modals/ConfirmationModal';
 import { FeedbackModal } from '../modals/FeedbackModal';
 import { PackRequestModal } from '../modals/PackRequestModal';
 import { RatingPromptModal } from '../modals/RatingPromptModal';
+import { EnterShareCodeModal } from '../modals/EnterShareCodeModal';
+import { SharedPackPreviewModal } from '../modals/SharedPackPreviewModal';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -33,6 +35,8 @@ export const RootNavigator: React.FC = () => {
         <Stack.Screen name="Feedback" component={FeedbackModal} />
         <Stack.Screen name="PackRequest" component={PackRequestModal} />
         <Stack.Screen name="RatingPrompt" component={RatingPromptModal} />
+        <Stack.Screen name="EnterShareCode" component={EnterShareCodeModal} />
+        <Stack.Screen name="SharedPackPreview" component={SharedPackPreviewModal} />
       </Stack.Group>
     </Stack.Navigator>
   );

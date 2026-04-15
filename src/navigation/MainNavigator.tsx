@@ -9,6 +9,7 @@ import { EditMyGamesScreen } from '../screens/EditMyGamesScreen';
 import { CreateGameScreen } from '../screens/CreateGameScreen';
 import { EditGameScreen } from '../screens/EditGameScreen';
 import { AddImageVoiceCueScreen } from '../screens/AddImageVoiceCueScreen';
+import { ManageSharesScreen } from '../screens/ManageSharesScreen';
 import { colors } from '../theme';
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
@@ -30,6 +31,7 @@ export const MainNavigator: React.FC = () => {
       <Stack.Screen name="CreateGame" component={CreateGameScreen} />
       <Stack.Screen name="EditGame" component={EditGameScreen} />
       <Stack.Screen name="AddImageVoiceCue" component={AddImageVoiceCueScreen} />
+      <Stack.Screen name="ManageShares" component={ManageSharesScreen} />
     </Stack.Navigator>
   );
 };

@@ -256,6 +256,9 @@ const customGameToDoc = (
   })),
   isComplete: game.isComplete,
   localId: game.id,
+  ...(game.sourceShareCode && { sourceShareCode: game.sourceShareCode }),
+  ...(game.sourceOwnerId && { sourceOwnerId: game.sourceOwnerId }),
+  ...(game.sourceCreatorName && { sourceCreatorName: game.sourceCreatorName }),
   createdAt: serverTimestamp(),
   updatedAt: serverTimestamp(),
 });
@@ -302,6 +305,9 @@ const docToCustomGame = (
       )
     : [],
   isComplete: data.isComplete ?? false,
+  sourceShareCode: (data.sourceShareCode as string) || undefined,
+  sourceOwnerId: (data.sourceOwnerId as string) || undefined,
+  sourceCreatorName: (data.sourceCreatorName as string) || undefined,
   createdAt: toDate(data.createdAt),
   updatedAt: toDate(data.updatedAt),
 });

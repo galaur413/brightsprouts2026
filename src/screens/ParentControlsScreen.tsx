@@ -59,6 +59,16 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
     navigation.navigate('Feedback');
   };
 
+  const handleAddSharedPack = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    navigation.navigate('EnterShareCode');
+  };
+
+  const handleManageShares = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    navigation.navigate('ManageShares');
+  };
+
   const handleUpgrade = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     navigation.navigate('StartTrial', { feature: 'subscription' });
@@ -336,6 +346,40 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
               accessibilityLabel="Toggle audio cues"
             />
           </View>
+
+          <Pressable
+            onPress={handleAddSharedPack}
+            accessibilityLabel="Add a shared pack"
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.menuItem,
+              pressed && styles.menuItemPressed,
+            ]}
+          >
+            <View style={styles.menuItemLeft}>
+              <Icon name="plus" size={20} color="#8ECFC0" />
+              <Text style={styles.menuItemText}>Add Shared Pack</Text>
+            </View>
+            <Icon name="forward" size={18} color="#B0A898" />
+          </Pressable>
+
+          {(subscriptionStatus === 'premium' || subscriptionStatus === 'trial') && (
+            <Pressable
+              onPress={handleManageShares}
+              accessibilityLabel="Manage your shared packs"
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.menuItem,
+                pressed && styles.menuItemPressed,
+              ]}
+            >
+              <View style={styles.menuItemLeft}>
+                <Icon name="share" size={20} color="#8ECFC0" />
+                <Text style={styles.menuItemText}>My Shared Packs</Text>
+              </View>
+              <Icon name="forward" size={18} color="#B0A898" />
+            </Pressable>
+          )}
 
           <Pressable
             onPress={handleSendFeedback}

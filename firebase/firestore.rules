@@ -13,6 +13,47 @@ service cloud.firestore {
       match /customGames/{gameId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
+
+      // Blocked creators list (owner-only)
+      match /blockedCreators/{creatorId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Shared packs — premium users publish snapshots addressable by shareCode.
+    // Reads are by exact ID only (no list) to prevent enumeration.
+    match /sharedPacks/{shareCode} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.shareCode == shareCode
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.creatorDisplayName is string
+        && request.resource.data.creatorDisplayName.size() <= 40
+        && request.resource.data.tiles is list
+        && request.resource.data.tiles.size() >= 4
+        && request.resource.data.tiles.size() <= 9;
+      // Only the owner can update (e.g. to set revokedAt).
+      allow update: if request.auth != null
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.shareCode == resource.data.shareCode;
+      allow delete: if request.auth != null
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Reports — any authed user can create; no one reads/updates via client.
+    match /reportedShares/{reportId} {
+      allow create: if request.auth != null
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.shareCode is string
+        && request.resource.data.shareCode.size() > 0
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
     }
 
     // Game packs are read-only for authenticated users

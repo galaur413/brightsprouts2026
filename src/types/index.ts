@@ -25,3 +25,8 @@ export type {
 export type {
   PackRequest,
 } from './packRequest';
+
+export type {
+  SharedPack,
+  ReportedShare,
+} from './sharedPack';

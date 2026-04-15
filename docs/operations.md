@@ -63,6 +63,47 @@ firebase functions:log --only onPackRequestSubmitted
 - **Plain-text only**: no HTML, so any hostile content in the message body renders inert.
 - **Cost cap**: `maxInstances: 10`, `timeoutSeconds: 30`, `memory: 256MiB` per function.
 
+## Premium Pack Sharing (sub-phase a)
+
+Premium users can share custom game packs by generating a 12-character share code. Other parents enter the code (Parent Controls → Add Shared Pack) to preview and import the pack. Free recipients hit the paywall first.
+
+### What's shipped vs deferred
+
+- ✅ Share creation (EditMyGames → share icon)
+- ✅ In-app receive via share code (Parent Controls → Add Shared Pack)
+- ✅ Manage/revoke shares (Parent Controls → My Shared Packs, premium only)
+- ✅ Report button + Block Creator on preview (Apple Guideline 1.2 foundation)
+- ✅ Cloud Function emails you on any report
+- ✅ Imported packs are read-only, don't count against free-tier limit
+- ✅ Hard-revoke enforced via Firestore rules (revoked shares look "not found")
+- ⏳ Deep linking (universal links / app links) — sub-phase b
+- ⏳ Website `/share/[code]` landing page — sub-phase b
+- ⏳ Cloud Vision SafeSearch image moderation — release blocker for App Store
+- ⏳ Account deletion cascade (cleanup owner's shares when they delete account) — release blocker
+- ⏳ Terms of Use UGC clause update — release blocker
+
+### Deployment
+
+Deploy Firestore rules AND the new report function together:
+
+```
+cd firebase
+firebase deploy --only firestore:rules,functions:onReportedShareSubmitted
+```
+
+Same Resend API key as feedback emails — no new secret needed.
+
+### Share-code security
+
+- 12 chars drawn from a 31-char alphabet (no 0/O/1/I/L) → ~59 bits of entropy. Not guessable.
+- Firestore rules expose `get` only, never `list` — no enumeration possible.
+- Revoke sets `revokedAt`. Preview screen refuses to load packs with a set `revokedAt`.
+
+### Known limitations (v0)
+
+- Share links render HTTPS URLs at `brightsproutsapp.com/share/...` but the site doesn't yet redirect into the app. Recipients must manually enter the code in the app until sub-phase b ships.
+- Tile images are served via Firebase Storage download URLs pointing at the owner's `users/{ownerId}/games/{gameId}/**` path. These URLs carry long-lived access tokens — revoke stops the *preview* but anyone who already imported keeps working (and URL tokens remain valid). If the owner deletes their account, imported packs will break. Document this in the Terms of Use.
+
 ## Rating Prompt
 
 The RatingPromptModal triggers after a user's 3rd completed game. ≥4★ → native App Store / Play Store review. <4★ → FeedbackModal (funnels to the email pipeline above).

@@ -17,6 +17,11 @@ export interface CustomGame {
   isComplete: boolean;
   createdAt: Date;
   updatedAt: Date;
+  // Set when this game was imported from another user's share link.
+  // Imported games are read-only and do not count against the free-tier limit.
+  sourceShareCode?: string;
+  sourceOwnerId?: string;
+  sourceCreatorName?: string;
 }
 
 export interface GamePackTile {

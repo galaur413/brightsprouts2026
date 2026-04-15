@@ -13,6 +13,8 @@ export type RootStackParamList = {
   Feedback: { initialRating?: number } | undefined;
   PackRequest: undefined;
   RatingPrompt: undefined;
+  EnterShareCode: undefined;
+  SharedPackPreview: { shareCode: string };
 };
 
 // Main stack
@@ -25,6 +27,7 @@ export type MainStackParamList = {
   CreateGame: undefined;
   EditGame: { gameId: string };
   AddImageVoiceCue: { gameId: string };
+  ManageShares: undefined;
 };
 
 // Screen props helpers

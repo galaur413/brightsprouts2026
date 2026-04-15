@@ -10,6 +10,7 @@ export { onAccountDeleted } from "./account/onAccountDeleted";
 // Firestore triggers
 export { onFeedbackSubmitted } from "./feedback/onFeedbackSubmitted";
 export { onPackRequestSubmitted } from "./feedback/onPackRequestSubmitted";
+export { onReportedShareSubmitted } from "./sharing/onReportedShareSubmitted";
 
 // Scheduled functions
 export { trialReminder } from "./notifications/trialReminder";
