@@ -61,6 +61,11 @@ export const createShare = async (params: {
     );
   }
 
+  // Idempotency: reuse the existing non-revoked share for this game, if any.
+  // Sharing the same pack twice should produce the same code/link.
+  const existing = await findActiveShareForGame({ ownerId, gameId: game.id });
+  if (existing) return existing;
+
   const shareCode = await generateShareCode();
   const docRef = doc(db, SHARED_PACKS, shareCode);
 
@@ -96,6 +101,26 @@ export const createShare = async (params: {
     createdAt: new Date(),
     revokedAt: null,
   };
+};
+
+// Look up a non-revoked share for this owner+game combination.
+const findActiveShareForGame = async (params: {
+  ownerId: string;
+  gameId: string;
+}): Promise<SharedPack | null> => {
+  const q = query(
+    collection(db, SHARED_PACKS),
+    where('ownerId', '==', params.ownerId),
+    where('gameId', '==', params.gameId),
+  );
+  const snapshot = await getDocs(q);
+  for (const d of snapshot.docs) {
+    const data = d.data();
+    if (!data.revokedAt) {
+      return docToSharedPack(d.id, data);
+    }
+  }
+  return null;
 };
 
 // ─── Fetch Share ─────────────────────────────────────────────────────────────
