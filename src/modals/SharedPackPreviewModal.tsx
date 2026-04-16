@@ -27,6 +27,9 @@ type Status =
   | { kind: 'blocked' }
   | { kind: 'ready'; pack: SharedPack };
 
+const DAILY_IMPORT_LIMIT = 10;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
 export const SharedPackPreviewModal: React.FC<RootScreenProps<'SharedPackPreview'>> = ({
   navigation,
   route,
@@ -105,6 +108,17 @@ export const SharedPackPreviewModal: React.FC<RootScreenProps<'SharedPackPreview
     }
     if (alreadyImported) {
       Alert.alert('Already Added', 'This pack is already in your games.');
+      return;
+    }
+
+    const importedToday = customGames.filter(
+      (g) => g.sourceShareCode && Date.now() - new Date(g.createdAt).getTime() < ONE_DAY_MS,
+    ).length;
+    if (importedToday >= DAILY_IMPORT_LIMIT) {
+      Alert.alert(
+        'Daily Limit Reached',
+        `You've added ${DAILY_IMPORT_LIMIT} shared packs today. Please try again tomorrow.`,
+      );
       return;
     }
 

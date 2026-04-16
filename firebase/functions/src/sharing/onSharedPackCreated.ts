@@ -1,6 +1,6 @@
 import { onDocumentCreated } from "firebase-functions/firestore";
 import * as logger from "firebase-functions/logger";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { ImageAnnotatorClient, protos } from "@google-cloud/vision";
 import { sendMail, mailerSecrets } from "../email/mailer";
 
@@ -12,6 +12,11 @@ const CHECKED_CATEGORIES = ["adult", "violence", "racy", "medical"] as const;
 // Runs SafeSearch against every tile image + cover. Cloud Vision bills per
 // image per feature, so cap image count defensively.
 const MAX_IMAGES_PER_PACK = 12;
+
+// Backstop for the client-side cap in sharingService.createShare. If a
+// caller bypasses the JS limit (e.g. reverse-engineers the API), we
+// auto-revoke without spending Vision quota on the scan.
+const DAILY_SHARE_CREATE_LIMIT = 10;
 
 interface SharedPackTile {
   index: number;
@@ -52,6 +57,14 @@ export const onSharedPackCreated = onDocumentCreated(
       return;
     }
 
+    // Rate-limit backstop: if the owner already created >limit shares in
+    // the past 24h INCLUDING this one, revoke immediately without scanning.
+    const ownerSharesToday = await countSharesByOwnerToday(data.ownerId);
+    if (ownerSharesToday > DAILY_SHARE_CREATE_LIMIT) {
+      await rateLimitRevoke(shareCode, ownerSharesToday);
+      return;
+    }
+
     const urls = collectImageUrls(data);
     if (urls.length === 0) {
       logger.warn(`No images to moderate for ${shareCode}`);
@@ -87,6 +100,33 @@ export const onSharedPackCreated = onDocumentCreated(
     }
   }
 );
+
+async function countSharesByOwnerToday(ownerId: string): Promise<number> {
+  const db = getFirestore();
+  const cutoff = Timestamp.fromMillis(Date.now() - 24 * 60 * 60 * 1000);
+  const snap = await db
+    .collection("sharedPacks")
+    .where("ownerId", "==", ownerId)
+    .where("createdAt", ">=", cutoff)
+    .count()
+    .get();
+  return snap.data().count;
+}
+
+async function rateLimitRevoke(
+  shareCode: string,
+  ownerSharesToday: number,
+): Promise<void> {
+  const db = getFirestore();
+  await db.collection("sharedPacks").doc(shareCode).update({
+    revokedAt: FieldValue.serverTimestamp(),
+    rateLimited: true,
+  });
+  logger.warn(
+    `Auto-revoked share ${shareCode} due to per-user daily rate limit`,
+    { shareCode, ownerSharesToday, limit: DAILY_SHARE_CREATE_LIMIT },
+  );
+}
 
 function collectImageUrls(data: SharedPackData): string[] {
   const urls: string[] = [];

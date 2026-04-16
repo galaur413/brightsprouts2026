@@ -23,6 +23,12 @@ const SHARE_CODE_LENGTH = 12; // ~60 bits of entropy
 const SHARED_PACKS = 'sharedPacks';
 const REPORTED_SHARES = 'reportedShares';
 
+// Per-user daily creation cap. Real users won't hit it (creating 10
+// distinct 9-tile packs in a day means hours of work); the cap exists
+// to bound Cloud Vision spend if a script tries to abuse the system.
+// Idempotent re-shares of an existing pack do NOT count.
+export const DAILY_SHARE_CREATE_LIMIT = 10;
+
 // ─── Share Code Generation ──────────────────────────────────────────────────
 
 export const generateShareCode = async (): Promise<string> => {
@@ -66,6 +72,14 @@ export const createShare = async (params: {
   const existing = await findActiveShareForGame({ ownerId, gameId: game.id });
   if (existing) return existing;
 
+  // Daily rate limit (counts only NEW share docs created today).
+  const todayCount = await countSharesCreatedToday(ownerId);
+  if (todayCount >= DAILY_SHARE_CREATE_LIMIT) {
+    throw new Error(
+      `You've shared ${DAILY_SHARE_CREATE_LIMIT} new packs today. Please try again tomorrow.`,
+    );
+  }
+
   const shareCode = await generateShareCode();
   const docRef = doc(db, SHARED_PACKS, shareCode);
 
@@ -101,6 +115,18 @@ export const createShare = async (params: {
     createdAt: new Date(),
     revokedAt: null,
   };
+};
+
+// Count distinct shares this owner has created in the current rolling 24h.
+const countSharesCreatedToday = async (ownerId: string): Promise<number> => {
+  const cutoff = Timestamp.fromMillis(Date.now() - 24 * 60 * 60 * 1000);
+  const q = query(
+    collection(db, SHARED_PACKS),
+    where('ownerId', '==', ownerId),
+    where('createdAt', '>=', cutoff),
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.size;
 };
 
 // Look up a non-revoked share for this owner+game combination.
