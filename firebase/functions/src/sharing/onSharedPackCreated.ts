@@ -1,14 +1,8 @@
 import { onDocumentCreated } from "firebase-functions/firestore";
-import { defineSecret } from "firebase-functions/params";
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { ImageAnnotatorClient, protos } from "@google-cloud/vision";
-import { Resend } from "resend";
-
-const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
-
-const OWNER_EMAIL = "garrett@lauringson.com";
-const FROM_EMAIL = "BrightSprouts Moderation <feedback@brightsproutsapp.com>";
+import { sendMail, mailerSecrets } from "../email/mailer";
 
 // SafeSearch returns one of: UNKNOWN, VERY_UNLIKELY, UNLIKELY, POSSIBLE, LIKELY, VERY_LIKELY.
 // We auto-revoke if any of the "no-go" categories come back LIKELY or VERY_LIKELY.
@@ -41,7 +35,7 @@ interface SharedPackData {
 export const onSharedPackCreated = onDocumentCreated(
   {
     document: "sharedPacks/{shareCode}",
-    secrets: [RESEND_API_KEY],
+    secrets: mailerSecrets,
     maxInstances: 10,
     timeoutSeconds: 120,
     memory: "512MiB",
@@ -155,11 +149,8 @@ async function sendModerationEmail(params: {
   flagged: Array<{ url: string; reasons: string[] }>;
 }): Promise<void> {
   const { shareCode, data, flagged } = params;
-  const resend = new Resend(RESEND_API_KEY.value());
 
-  const subject = sanitizeSubject(
-    `[BrightSprouts] Pack auto-revoked by moderation: ${shareCode}`
-  );
+  const subject = `[BrightSprouts] Pack auto-revoked by moderation: ${shareCode}`;
   const body = [
     `A shared pack was automatically revoked by Cloud Vision SafeSearch.`,
     "",
@@ -177,14 +168,9 @@ async function sendModerationEmail(params: {
     "If this was a false positive, clear revokedAt/moderationFlagged on the doc.",
   ].join("\n");
 
-  await resend.emails.send({
-    from: FROM_EMAIL,
-    to: [OWNER_EMAIL],
+  await sendMail({
+    fromLabel: "Moderation",
     subject,
     text: body,
   });
-}
-
-function sanitizeSubject(subject: string): string {
-  return subject.replace(/[\r\n]/g, " ").slice(0, 200);
 }

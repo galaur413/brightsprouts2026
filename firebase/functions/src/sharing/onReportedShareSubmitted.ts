@@ -1,14 +1,8 @@
 import { onDocumentCreated } from "firebase-functions/firestore";
-import { defineSecret } from "firebase-functions/params";
 import * as logger from "firebase-functions/logger";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { Resend } from "resend";
-
-const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
-
-const OWNER_EMAIL = "garrett@lauringson.com";
-const FROM_EMAIL = "BrightSprouts Moderation <feedback@brightsproutsapp.com>";
+import { sendMail, mailerSecrets } from "../email/mailer";
 
 interface ReportedShareData {
   shareCode: string;
@@ -21,7 +15,7 @@ interface ReportedShareData {
 export const onReportedShareSubmitted = onDocumentCreated(
   {
     document: "reportedShares/{reportId}",
-    secrets: [RESEND_API_KEY],
+    secrets: mailerSecrets,
     maxInstances: 10,
     timeoutSeconds: 30,
     memory: "256MiB",
@@ -50,13 +44,29 @@ export const onReportedShareSubmitted = onDocumentCreated(
     ]);
 
     try {
-      await sendReportEmail({
-        reportId,
-        data,
-        reporterEmail,
-        packName: pack?.name ?? "(unknown)",
-        packOwnerId: pack?.ownerId ?? "(unknown)",
-        packCreator: pack?.creatorDisplayName ?? "(unknown)",
+      const subject = `[BrightSprouts] URGENT: Pack reported (${data.shareCode})`;
+      const body = [
+        "A shared pack has been reported and needs review.",
+        "",
+        `Share code: ${data.shareCode}`,
+        `Pack name: ${pack?.name ?? "(unknown)"}`,
+        `Pack owner (uid): ${pack?.ownerId ?? "(unknown)"}`,
+        `Pack creator display name: ${pack?.creatorDisplayName ?? "(unknown)"}`,
+        `Reporter uid: ${data.reporterId}`,
+        `Reporter email: ${reporterEmail ?? "(unavailable)"}`,
+        `Platform: ${data.platform ?? "(unknown)"}`,
+        `Reason code: ${data.reason}`,
+        `Report ID: ${reportId}`,
+        `Submitted: ${new Date().toISOString()}`,
+        "",
+        "Review in Firebase Console -> Firestore -> sharedPacks/" + data.shareCode,
+        "To revoke the pack, set revokedAt on that doc.",
+      ].join("\n");
+
+      await sendMail({
+        fromLabel: "Moderation",
+        subject,
+        text: body,
       });
       logger.info(`Report email sent for ${reportId}`);
     } catch (error) {
@@ -94,49 +104,4 @@ async function fetchSharedPack(shareCode: string): Promise<{
   } catch {
     return null;
   }
-}
-
-async function sendReportEmail(params: {
-  reportId: string;
-  data: ReportedShareData;
-  reporterEmail: string | null;
-  packName: string;
-  packOwnerId: string;
-  packCreator: string;
-}): Promise<void> {
-  const { reportId, data, reporterEmail, packName, packOwnerId, packCreator } = params;
-  const resend = new Resend(RESEND_API_KEY.value());
-
-  const subject = sanitizeSubject(
-    `[BrightSprouts] URGENT: Pack reported (${data.shareCode})`
-  );
-
-  const body = [
-    "A shared pack has been reported and needs review.",
-    "",
-    `Share code: ${data.shareCode}`,
-    `Pack name: ${packName}`,
-    `Pack owner (uid): ${packOwnerId}`,
-    `Pack creator display name: ${packCreator}`,
-    `Reporter uid: ${data.reporterId}`,
-    `Reporter email: ${reporterEmail ?? "(unavailable)"}`,
-    `Platform: ${data.platform ?? "(unknown)"}`,
-    `Reason code: ${data.reason}`,
-    `Report ID: ${reportId}`,
-    `Submitted: ${new Date().toISOString()}`,
-    "",
-    "Review in Firebase Console → Firestore → sharedPacks/" + data.shareCode,
-    "To revoke the pack, set revokedAt on that doc.",
-  ].join("\n");
-
-  await resend.emails.send({
-    from: FROM_EMAIL,
-    to: [OWNER_EMAIL],
-    subject,
-    text: body,
-  });
-}
-
-function sanitizeSubject(subject: string): string {
-  return subject.replace(/[\r\n]/g, " ").slice(0, 200);
 }

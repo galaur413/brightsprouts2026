@@ -1,14 +1,9 @@
 import { onDocumentCreated } from "firebase-functions/firestore";
-import { defineSecret } from "firebase-functions/params";
 import * as logger from "firebase-functions/logger";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
-import { Resend } from "resend";
+import { sendMail, mailerSecrets } from "../email/mailer";
 
-const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
-
-const OWNER_EMAIL = "garrett@lauringson.com";
-const FROM_EMAIL = "BrightSprouts Feedback <feedback@brightsproutsapp.com>";
 const RATE_LIMIT_PER_HOUR = 5;
 
 interface FeedbackData {
@@ -22,7 +17,7 @@ interface FeedbackData {
 export const onFeedbackSubmitted = onDocumentCreated(
   {
     document: "feedback/{feedbackId}",
-    secrets: [RESEND_API_KEY],
+    secrets: mailerSecrets,
     maxInstances: 10,
     timeoutSeconds: 30,
     memory: "256MiB",
@@ -65,10 +60,26 @@ export const onFeedbackSubmitted = onDocumentCreated(
     const userEmail = await lookupUserEmail(data.userId);
 
     try {
-      await sendFeedbackEmail({
-        feedbackId,
-        data,
-        userEmail,
+      const stars = "*".repeat(data.rating) + "-".repeat(5 - data.rating);
+      const subject = `[BrightSprouts] ${data.rating}/5 (${stars}) feedback from ${data.platform}`;
+      const body = [
+        `Rating: ${data.rating}/5`,
+        `Platform: ${data.platform}`,
+        `User ID: ${data.userId}`,
+        `User email: ${userEmail ?? "(anonymous or unavailable)"}`,
+        `Feedback ID: ${feedbackId}`,
+        `Submitted: ${new Date().toISOString()}`,
+        "",
+        "Message:",
+        "---------",
+        data.message,
+      ].join("\n");
+
+      await sendMail({
+        fromLabel: "Feedback",
+        subject,
+        text: body,
+        replyTo: userEmail ?? undefined,
       });
       logger.info(`Feedback email sent for ${feedbackId}`);
     } catch (error) {
@@ -101,47 +112,6 @@ async function lookupUserEmail(userId: string): Promise<string | null> {
   } catch {
     return null;
   }
-}
-
-async function sendFeedbackEmail(params: {
-  feedbackId: string;
-  data: FeedbackData;
-  userEmail: string | null;
-}): Promise<void> {
-  const { feedbackId, data, userEmail } = params;
-  const resend = new Resend(RESEND_API_KEY.value());
-
-  const stars = "*".repeat(data.rating) + "-".repeat(5 - data.rating);
-  const subject = sanitizeSubject(
-    `[BrightSprouts] ${data.rating}/5 (${stars}) feedback from ${data.platform}`
-  );
-
-  const body = [
-    `Rating: ${data.rating}/5`,
-    `Platform: ${data.platform}`,
-    `User ID: ${data.userId}`,
-    `User email: ${userEmail ?? "(anonymous or unavailable)"}`,
-    `Feedback ID: ${feedbackId}`,
-    `Submitted: ${new Date().toISOString()}`,
-    "",
-    "Message:",
-    "---------",
-    data.message,
-  ].join("\n");
-
-  const replyTo = userEmail ? [userEmail] : undefined;
-
-  await resend.emails.send({
-    from: FROM_EMAIL,
-    to: [OWNER_EMAIL],
-    replyTo,
-    subject,
-    text: body,
-  });
-}
-
-function sanitizeSubject(subject: string): string {
-  return subject.replace(/[\r\n]/g, " ").slice(0, 200);
 }
 
 function validateFeedback(data: FeedbackData): string[] {

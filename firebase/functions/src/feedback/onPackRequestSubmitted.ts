@@ -1,14 +1,9 @@
 import { onDocumentCreated } from "firebase-functions/firestore";
-import { defineSecret } from "firebase-functions/params";
 import * as logger from "firebase-functions/logger";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
-import { Resend } from "resend";
+import { sendMail, mailerSecrets } from "../email/mailer";
 
-const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
-
-const OWNER_EMAIL = "garrett@lauringson.com";
-const FROM_EMAIL = "BrightSprouts Pack Requests <feedback@brightsproutsapp.com>";
 const RATE_LIMIT_PER_HOUR = 5;
 
 interface PackRequestData {
@@ -22,7 +17,7 @@ interface PackRequestData {
 export const onPackRequestSubmitted = onDocumentCreated(
   {
     document: "pack-requests/{requestId}",
-    secrets: [RESEND_API_KEY],
+    secrets: mailerSecrets,
     maxInstances: 10,
     timeoutSeconds: 30,
     memory: "256MiB",
@@ -64,7 +59,25 @@ export const onPackRequestSubmitted = onDocumentCreated(
     const userEmail = data.email ?? (await lookupUserEmail(data.userId));
 
     try {
-      await sendPackRequestEmail({ requestId, data, userEmail });
+      const subject = `[BrightSprouts] New pack request from ${data.platform}`;
+      const body = [
+        `Platform: ${data.platform}`,
+        `User ID: ${data.userId}`,
+        `User email: ${userEmail ?? "(anonymous or unavailable)"}`,
+        `Request ID: ${requestId}`,
+        `Submitted: ${new Date().toISOString()}`,
+        "",
+        "Suggestion:",
+        "-----------",
+        data.suggestion,
+      ].join("\n");
+
+      await sendMail({
+        fromLabel: "Pack Requests",
+        subject,
+        text: body,
+        replyTo: userEmail ?? undefined,
+      });
       logger.info(`Pack request email sent for ${requestId}`);
     } catch (error) {
       logger.error(`Failed to send pack request email for ${requestId}`, {
@@ -96,45 +109,6 @@ async function lookupUserEmail(userId: string): Promise<string | null> {
   } catch {
     return null;
   }
-}
-
-async function sendPackRequestEmail(params: {
-  requestId: string;
-  data: PackRequestData;
-  userEmail: string | null;
-}): Promise<void> {
-  const { requestId, data, userEmail } = params;
-  const resend = new Resend(RESEND_API_KEY.value());
-
-  const subject = sanitizeSubject(
-    `[BrightSprouts] New pack request from ${data.platform}`
-  );
-
-  const body = [
-    `Platform: ${data.platform}`,
-    `User ID: ${data.userId}`,
-    `User email: ${userEmail ?? "(anonymous or unavailable)"}`,
-    `Request ID: ${requestId}`,
-    `Submitted: ${new Date().toISOString()}`,
-    "",
-    "Suggestion:",
-    "-----------",
-    data.suggestion,
-  ].join("\n");
-
-  const replyTo = userEmail ? [userEmail] : undefined;
-
-  await resend.emails.send({
-    from: FROM_EMAIL,
-    to: [OWNER_EMAIL],
-    replyTo,
-    subject,
-    text: body,
-  });
-}
-
-function sanitizeSubject(subject: string): string {
-  return subject.replace(/[\r\n]/g, " ").slice(0, 200);
 }
 
 function validatePackRequest(data: PackRequestData): string[] {

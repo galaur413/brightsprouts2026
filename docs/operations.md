@@ -10,17 +10,19 @@ Firestore `feedback/{id}` and `pack-requests/{id}` document creations fan out to
    https://console.firebase.google.com/project/_/usage/details
    Set a budget alert (e.g. $10/month) to catch runaway spend.
 
-2. **Create Resend account + verify sending domain** — https://resend.com
-   - Add domain `brightsproutsapp.com`
-   - Add the TXT/MX/CNAME records Resend provides to Vercel DNS (or wherever the domain's DNS lives)
-   - Wait for verification (usually <10min, can be up to 72h)
-   - Create an API key scoped to "Full access" or "Sending access"
+2. **Generate a Gmail App Password** (sends from `garrett@lauringson.com`):
+   - Enable 2-Step Verification if not already: https://myaccount.google.com/security
+   - Create an App Password: https://myaccount.google.com/apppasswords
+     - App: "Mail", Device: "Firebase Functions" (any label works)
+     - Google returns a 16-char password, space-separated. Copy WITHOUT spaces.
 
-3. **Store the API key as a Firebase secret**:
+3. **Store credentials as Firebase secrets**:
    ```
    cd firebase
-   firebase functions:secrets:set RESEND_API_KEY
-   # Paste the key when prompted
+   firebase functions:secrets:set GMAIL_USER
+   # Paste: garrett@lauringson.com
+   firebase functions:secrets:set GMAIL_APP_PASSWORD
+   # Paste the 16-char app password (no spaces)
    ```
 
 4. **Deploy**:
@@ -50,10 +52,10 @@ firebase functions:log --only onPackRequestSubmitted
 
 ### Secret rotation
 
-1. Create new key in Resend dashboard
-2. `firebase functions:secrets:set RESEND_API_KEY` (paste new key — this creates a new version)
-3. `firebase deploy --only functions:onFeedbackSubmitted,functions:onPackRequestSubmitted`
-4. Destroy old Resend key after confirming new one works
+1. Revoke old App Password at https://myaccount.google.com/apppasswords
+2. Create a new App Password, copy the 16-char string
+3. `firebase functions:secrets:set GMAIL_APP_PASSWORD` (paste new value)
+4. `firebase deploy --only functions`
 
 ### Guardrails built in
 
@@ -184,5 +186,11 @@ The RatingPromptModal triggers after a user's 3rd completed game. ≥4★ → na
 ### Costs at launch scale
 
 - Cloud Functions invocations: ~free under 2M/month
-- Resend: free tier 100 emails/day, 3000/month. Upgrade to $20/mo for 50k/month if needed.
-- Estimated total: ~$0–5/month until user base grows.
+- Gmail SMTP: free up to 500 sends/day for standard Gmail. Well above expected feedback + moderation volume.
+- Estimated total: ~$0–2/month for Cloud Functions egress until user base grows.
+
+### Gmail sending caveats
+
+- All outbound mail appears as if sent from `garrett@lauringson.com` (that's the authenticated Gmail account). The Reply-To header is set to the submitting user's email where possible so replies route correctly.
+- If Gmail flags the sending pattern as suspicious (rare with App Passwords), monitor `firebase functions:log` for `Invalid login` errors and regenerate the App Password.
+- Do NOT send to large numbers of external recipients from this pipeline — it's intended for owner (`garrett@lauringson.com`) notifications only.
