@@ -9,7 +9,6 @@ import {
   addDoc,
   query,
   where,
-  orderBy,
   serverTimestamp,
   Timestamp,
 } from 'firebase/firestore';
@@ -138,14 +137,16 @@ export const deleteShare = async (shareCode: string): Promise<void> => {
 export const listMyShares = async (ownerId: string): Promise<SharedPack[]> => {
   // Rules deny `list` for arbitrary clients — but an owner querying their own
   // shares is permitted because `resource.data.ownerId == request.auth.uid`
-  // passes the per-doc check. We also order by createdAt desc.
+  // passes the per-doc check. Sort client-side to avoid needing a composite
+  // (ownerId, createdAt) index in Firestore.
   const q = query(
     collection(db, SHARED_PACKS),
     where('ownerId', '==', ownerId),
-    orderBy('createdAt', 'desc'),
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => docToSharedPack(d.id, d.data()));
+  const packs = snapshot.docs.map((d) => docToSharedPack(d.id, d.data()));
+  packs.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  return packs;
 };
 
 // ─── Report ──────────────────────────────────────────────────────────────────

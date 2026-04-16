@@ -37,7 +37,8 @@ export const ManageSharesScreen: React.FC<MainScreenProps<'ManageShares'>> = ({
     try {
       const list = await sharingService.listMyShares(user.uid);
       setShares(list);
-    } catch {
+    } catch (err) {
+      console.warn('[ManageShares] failed to load shares', err);
       setShares([]);
     }
   }, [user?.uid]);
