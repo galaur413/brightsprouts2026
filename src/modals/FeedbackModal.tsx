@@ -19,6 +19,7 @@ export const FeedbackModal: React.FC<RootScreenProps<'Feedback'>> = ({
   const initialRating = route.params?.initialRating ?? 0;
   const [rating, setRating] = useState(initialRating);
   const [message, setMessage] = useState('');
+  const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
@@ -33,6 +34,7 @@ export const FeedbackModal: React.FC<RootScreenProps<'Feedback'>> = ({
         userId: user?.uid ?? 'anonymous',
         rating,
         message: message.trim(),
+        email: email.trim() || undefined,
         platform: Platform.OS === 'ios' ? 'ios' : 'android',
       });
       setSubmitStatus('success');
@@ -89,6 +91,20 @@ export const FeedbackModal: React.FC<RootScreenProps<'Feedback'>> = ({
             );
           })}
         </View>
+
+        <Text style={styles.inputLabel}>YOUR EMAIL (OPTIONAL)</Text>
+        <RNTextInput
+          value={email}
+          onChangeText={setEmail}
+          placeholder="So we can get back to you"
+          placeholderTextColor="#B0A898"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          style={styles.emailInput}
+          accessibilityLabel="Your email address (optional)"
+        />
 
         <Text style={styles.inputLabel}>YOUR MESSAGE</Text>
         <RNTextInput
@@ -196,6 +212,15 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: spacing.sm,
     letterSpacing: 0.5,
+  },
+  emailInput: {
+    fontSize: 16,
+    ...ralewayStyle('500'),
+    color: colors.textPrimary,
+    backgroundColor: '#F5F0E1',
+    borderRadius: 12,
+    padding: spacing.md,
+    marginBottom: spacing.lg,
   },
   textInput: {
     fontSize: 16,

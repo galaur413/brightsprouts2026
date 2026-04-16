@@ -10,6 +10,7 @@ interface FeedbackData {
   userId: string;
   rating: number;
   message: string;
+  email?: string;
   platform: string;
   createdAt?: FirebaseFirestore.Timestamp;
 }
@@ -57,7 +58,9 @@ export const onFeedbackSubmitted = onDocumentCreated(
       return;
     }
 
-    const userEmail = await lookupUserEmail(data.userId);
+    // Prefer the email the user typed in the form; fall back to Firebase Auth lookup.
+    const authEmail = await lookupUserEmail(data.userId);
+    const contactEmail = data.email || authEmail;
 
     try {
       const stars = "*".repeat(data.rating) + "-".repeat(5 - data.rating);
@@ -66,7 +69,8 @@ export const onFeedbackSubmitted = onDocumentCreated(
         `Rating: ${data.rating}/5`,
         `Platform: ${data.platform}`,
         `User ID: ${data.userId}`,
-        `User email: ${userEmail ?? "(anonymous or unavailable)"}`,
+        `User-provided email: ${data.email ?? "(not provided)"}`,
+        `Auth email: ${authEmail ?? "(anonymous or unavailable)"}`,
         `Feedback ID: ${feedbackId}`,
         `Submitted: ${new Date().toISOString()}`,
         "",
@@ -79,7 +83,7 @@ export const onFeedbackSubmitted = onDocumentCreated(
         fromLabel: "Feedback",
         subject,
         text: body,
-        replyTo: userEmail ?? undefined,
+        replyTo: contactEmail ?? undefined,
       });
       logger.info(`Feedback email sent for ${feedbackId}`);
     } catch (error) {
