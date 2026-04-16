@@ -33,6 +33,8 @@
         "backgroundColor": "#FFF8E1"
       },
       "splash": {
+        "image": "./assets/images/splash-icon.png",
+        "resizeMode": "contain",
         "backgroundColor": "#FFF8E1"
       },
       "package": "com.brightsprouts.app",
