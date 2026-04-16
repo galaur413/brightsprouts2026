@@ -16,13 +16,21 @@ Firestore `feedback/{id}` and `pack-requests/{id}` document creations fan out to
      - App: "Mail", Device: "Firebase Functions" (any label works)
      - Google returns a 16-char password, space-separated. Copy WITHOUT spaces.
 
-3. **Store credentials as Firebase secrets**:
+3. **Add the `support@brightsproutsapp.com` alias to Gmail "Send mail as"** (prerequisite for emails to appear from the alias rather than `garrett@lauringson.com`):
+   - Gmail → Settings (gear) → See all settings → Accounts and Import → Send mail as → Add another email address
+   - Enter `support@brightsproutsapp.com`, uncheck "Treat as an alias" if using a separate SMTP, but for a simple Google Workspace alias leave it checked
+   - Google sends a verification email to that address; click the link
+   - Without this step, Gmail silently rewrites the From header back to `garrett@lauringson.com`
+
+4. **Store credentials as Firebase secrets**:
    ```
    cd firebase
    firebase functions:secrets:set GMAIL_USER
    # Paste: garrett@lauringson.com
    firebase functions:secrets:set GMAIL_APP_PASSWORD
    # Paste the 16-char app password (no spaces)
+   firebase functions:secrets:set GMAIL_SEND_AS
+   # Paste: support@brightsproutsapp.com  (leave empty to fall back to GMAIL_USER)
    ```
 
 4. **Deploy**:
