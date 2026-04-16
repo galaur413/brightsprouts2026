@@ -24,7 +24,10 @@ service cloud.firestore {
     // Reads are by exact ID only (no list) to prevent enumeration.
     match /sharedPacks/{shareCode} {
       allow get: if request.auth != null;
-      allow list: if false;
+      // List only allowed when querying your own shares (ownerId == auth.uid).
+      // Firestore enforces that the query includes `where('ownerId', '==', uid)`.
+      allow list: if request.auth != null
+        && resource.data.ownerId == request.auth.uid;
       allow create: if request.auth != null
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.shareCode == shareCode

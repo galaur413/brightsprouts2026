@@ -18,7 +18,7 @@ import { colors, spacing } from '../theme';
 import { ralewayStyle } from '../theme/typography';
 import { useAuthStore } from '../stores/authStore';
 import * as sharingService from '../services/firebase/sharingService';
-import { buildShareMessage, buildShareUrl } from '../utils/shareUrl';
+import { buildShareMessage } from '../utils/shareUrl';
 import type { MainScreenProps } from '../navigation/types';
 import type { SharedPack } from '../types';
 
@@ -61,8 +61,6 @@ export const ManageSharesScreen: React.FC<MainScreenProps<'ManageShares'>> = ({
           packName: pack.name,
           creatorName: pack.creatorDisplayName,
         }),
-        url: buildShareUrl(pack.shareCode),
-        title: `Share "${pack.name}"`,
       });
     } catch {
       // User cancelled or share failed — nothing to do

@@ -19,7 +19,7 @@ import { useGameStore } from '../stores/gameStore';
 import { useUserProfileStore } from '../stores/userProfileStore';
 import { useAuthStore } from '../stores/authStore';
 import * as sharingService from '../services/firebase/sharingService';
-import { buildShareMessage, buildShareUrl } from '../utils/shareUrl';
+import { buildShareMessage } from '../utils/shareUrl';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MainStackParamList, RootStackParamList } from '../navigation/types';
@@ -112,11 +112,7 @@ export const EditMyGamesScreen: React.FC<EditMyGamesScreenProps> = ({
           packName: pack.name,
           creatorName: pack.creatorDisplayName,
         });
-        await Share.share({
-          message,
-          url: buildShareUrl(pack.shareCode),
-          title: `Share "${pack.name}"`,
-        });
+        await Share.share({ message });
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Could not create share link.';
         Alert.alert('Share Failed', msg);
