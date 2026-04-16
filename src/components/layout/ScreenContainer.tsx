@@ -9,6 +9,13 @@ interface ScreenContainerProps {
   scrollable?: boolean;
   style?: ViewStyle;
   contentContainerStyle?: ViewStyle;
+  /**
+   * Elements rendered as siblings of the (optionally scrollable) content.
+   * Use for absolutely-positioned overlays like a back button — placing
+   * them here keeps them anchored to the viewport instead of scrolling
+   * away with the content.
+   */
+  floating?: React.ReactNode;
   testID?: string;
 }
 
@@ -18,6 +25,7 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
   scrollable = false,
   style,
   contentContainerStyle,
+  floating,
   testID,
 }) => {
   const content = scrollable ? (
@@ -40,6 +48,7 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
       testID={testID}
     >
       {content}
+      {floating}
     </SafeAreaView>
   );
 };

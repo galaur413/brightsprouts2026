@@ -212,8 +212,22 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
         ? '#FFD166'
         : '#B0A898';
 
+  const backButton = (
+    <Pressable
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        navigation.goBack();
+      }}
+      style={styles.backButton}
+      accessibilityLabel="Go back"
+      accessibilityRole="button"
+    >
+      <Icon name="back" size={28} color="#8ECFC0" />
+    </Pressable>
+  );
+
   return (
-    <ScreenContainer scrollable testID="parent-controls-screen">
+    <ScreenContainer scrollable testID="parent-controls-screen" floating={backButton}>
       <View style={styles.content}>
         {/* Title */}
         <Text style={styles.screenTitle}>PARENT CONTROLS</Text>
@@ -457,19 +471,6 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
           ) : null}
         </View>
       </View>
-
-      {/* Back button */}
-      <Pressable
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-          navigation.goBack();
-        }}
-        style={styles.backButton}
-        accessibilityLabel="Go back"
-        accessibilityRole="button"
-      >
-        <Icon name="back" size={28} color="#8ECFC0" />
-      </Pressable>
     </ScreenContainer>
   );
 };
