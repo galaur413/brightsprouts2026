@@ -62,29 +62,39 @@ service cloud.firestore {
       allow write: if false; // Admin-only via Firebase console
     }
 
-    // Feedback is write-only (create) for authenticated users
+    // Feedback is write-only. Authenticated users must match their UID;
+    // unauthenticated (anonymous-first) users can write with userId='anonymous'.
     match /feedback/{feedbackId} {
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasAll(['userId', 'rating', 'message', 'platform'])
-        && request.resource.data.userId == request.auth.uid
+      allow create: if request.resource.data.keys().hasAll(['userId', 'rating', 'message', 'platform'])
         && request.resource.data.rating is int
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5
         && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
         && request.resource.data.message.size() <= 2000
-        && request.resource.data.platform in ['ios', 'android'];
+        && request.resource.data.platform in ['ios', 'android']
+        && (
+          // Signed-in user: userId must match auth UID
+          (request.auth != null && request.resource.data.userId == request.auth.uid)
+          ||
+          // Anonymous guest: only the literal string 'anonymous' is allowed
+          (request.auth == null && request.resource.data.userId == 'anonymous')
+        );
       allow read, update, delete: if false;
     }
 
-    // Pack requests are write-only (create) for authenticated users
+    // Pack requests are write-only. Same auth pattern as feedback.
     match /pack-requests/{requestId} {
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasAll(['userId', 'suggestion', 'platform'])
-        && request.resource.data.userId == request.auth.uid
+      allow create: if request.resource.data.keys().hasAll(['userId', 'suggestion', 'platform'])
         && request.resource.data.suggestion is string
         && request.resource.data.suggestion.size() > 0
         && request.resource.data.suggestion.size() <= 2000
-        && request.resource.data.platform in ['ios', 'android'];
+        && request.resource.data.platform in ['ios', 'android']
+        && (
+          (request.auth != null && request.resource.data.userId == request.auth.uid)
+          ||
+          (request.auth == null && request.resource.data.userId == 'anonymous')
+        );
       allow read, update, delete: if false;
     }
 
