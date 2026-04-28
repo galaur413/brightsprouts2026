@@ -1,11 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type {
-  SupportedLanguage,
-  SubscriptionStatus,
-  UserProfile,
-} from '../types';
+import type { SupportedLanguage, SubscriptionStatus, UserProfile } from '../types';
 import * as firestoreService from '../services/firebase/firestoreService';
 import { useAuthStore } from './authStore';
 
@@ -16,11 +12,13 @@ interface UserProfileState {
   audioCuesEnabled: boolean;
   gamesPlayedCount: number;
   hasPromptedForReview: boolean;
+  premiumViaCode: boolean;
 
   setDisplayName: (name: string) => void;
   setLanguage: (lang: SupportedLanguage) => void;
   setSubscriptionStatus: (status: SubscriptionStatus) => void;
   setAudioCuesEnabled: (enabled: boolean) => void;
+  setPremiumViaCode: (value: boolean) => void;
   incrementGamesPlayed: () => number;
   markPromptedForReview: () => void;
   syncFromFirestore: (profile: UserProfile) => void;
@@ -34,6 +32,7 @@ const initialState = {
   audioCuesEnabled: true,
   gamesPlayedCount: 0,
   hasPromptedForReview: false,
+  premiumViaCode: false,
 };
 
 // Sync to Firestore only at these milestones to avoid a write per game
@@ -49,9 +48,7 @@ export const useUserProfileStore = create<UserProfileState>()(
         // Sync to Firestore in background
         const userId = useAuthStore.getState().user?.uid;
         if (userId) {
-          firestoreService
-            .updateUserProfile(userId, { displayName: name })
-            .catch(() => {});
+          firestoreService.updateUserProfile(userId, { displayName: name }).catch(() => {});
         }
       },
 
@@ -60,9 +57,7 @@ export const useUserProfileStore = create<UserProfileState>()(
         // Sync to Firestore in background
         const userId = useAuthStore.getState().user?.uid;
         if (userId) {
-          firestoreService
-            .updateUserProfile(userId, { selectedLanguage: lang })
-            .catch(() => {});
+          firestoreService.updateUserProfile(userId, { selectedLanguage: lang }).catch(() => {});
         }
       },
 
@@ -81,10 +76,15 @@ export const useUserProfileStore = create<UserProfileState>()(
         set({ audioCuesEnabled: enabled });
         const userId = useAuthStore.getState().user?.uid;
         if (userId) {
-          firestoreService
-            .updateUserProfile(userId, { audioCuesEnabled: enabled })
-            .catch(() => {});
+          firestoreService.updateUserProfile(userId, { audioCuesEnabled: enabled }).catch(() => {});
         }
+      },
+
+      setPremiumViaCode: (value) => {
+        set({ premiumViaCode: value });
+        // Cloud-side write is handled atomically by promoCodeService.redeemCode
+        // (it writes both the promoCodes/{code} doc and the user's profile in
+        // a single transaction). This setter only updates local state.
       },
 
       incrementGamesPlayed: () => {
@@ -93,9 +93,7 @@ export const useUserProfileStore = create<UserProfileState>()(
         if (GAMES_PLAYED_SYNC_MILESTONES.has(next)) {
           const userId = useAuthStore.getState().user?.uid;
           if (userId) {
-            firestoreService
-              .updateUserProfile(userId, { gamesPlayedCount: next })
-              .catch(() => {});
+            firestoreService.updateUserProfile(userId, { gamesPlayedCount: next }).catch(() => {});
           }
         }
         return next;
@@ -116,8 +114,18 @@ export const useUserProfileStore = create<UserProfileState>()(
         set({
           displayName: profile.displayName,
           selectedLanguage: profile.selectedLanguage,
-          // Do NOT overwrite subscriptionStatus — StoreKit/IAP is the source of truth
-          ...(profile.audioCuesEnabled !== undefined && { audioCuesEnabled: profile.audioCuesEnabled }),
+          // Do NOT overwrite subscriptionStatus from cloud — StoreKit/IAP is
+          // the source of truth for paid subs. Narrow exception: if the user
+          // redeemed a free promo code on another device, premiumViaCode is
+          // true in Firestore and we restore premium locally so it survives
+          // reinstalls.
+          ...(profile.premiumViaCode === true && {
+            premiumViaCode: true,
+            subscriptionStatus: 'premium' as const,
+          }),
+          ...(profile.audioCuesEnabled !== undefined && {
+            audioCuesEnabled: profile.audioCuesEnabled,
+          }),
           ...(typeof profile.gamesPlayedCount === 'number' && {
             // Take the larger of local vs cloud to survive reinstalls
             gamesPlayedCount: Math.max(get().gamesPlayedCount, profile.gamesPlayedCount),

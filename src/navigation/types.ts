@@ -15,6 +15,7 @@ export type RootStackParamList = {
   RatingPrompt: undefined;
   EnterShareCode: undefined;
   SharedPackPreview: { shareCode: string };
+  RedeemCode: undefined;
 };
 
 // Main stack

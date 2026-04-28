@@ -10,6 +10,7 @@ export interface UserProfile {
   audioCuesEnabled?: boolean;
   gamesPlayedCount?: number;
   hasPromptedForReview?: boolean;
+  premiumViaCode?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

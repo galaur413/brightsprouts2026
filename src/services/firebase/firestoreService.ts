@@ -64,6 +64,7 @@ export const updateUserProfile = async (
       | 'audioCuesEnabled'
       | 'gamesPlayedCount'
       | 'hasPromptedForReview'
+      | 'premiumViaCode'
     >
   >,
 ): Promise<void> => {
@@ -237,6 +238,10 @@ const docToUserProfile = (data: DocumentData): UserProfile => ({
   authProvider: data.authProvider ?? 'email',
   selectedLanguage: data.selectedLanguage ?? 'en',
   subscriptionStatus: data.subscriptionStatus ?? 'free',
+  audioCuesEnabled: data.audioCuesEnabled,
+  gamesPlayedCount: data.gamesPlayedCount,
+  hasPromptedForReview: data.hasPromptedForReview,
+  premiumViaCode: data.premiumViaCode ?? false,
   createdAt: toDate(data.createdAt),
   updatedAt: toDate(data.updatedAt),
 });

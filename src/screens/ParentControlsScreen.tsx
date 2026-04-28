@@ -57,6 +57,11 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({ navi
     navigation.navigate('EnterShareCode');
   };
 
+  const handleRedeemCode = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    navigation.navigate('RedeemCode');
+  };
+
   const handleUpgrade = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     navigation.navigate('StartTrial', { feature: 'subscription' });
@@ -309,6 +314,19 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({ navi
             <View style={styles.menuItemLeft}>
               <Icon name="plus" size={20} color="#8ECFC0" />
               <Text style={styles.menuItemText}>Add Shared Game</Text>
+            </View>
+            <Icon name="forward" size={18} color="#B0A898" />
+          </Pressable>
+
+          <Pressable
+            onPress={handleRedeemCode}
+            accessibilityLabel="Redeem code"
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
+          >
+            <View style={styles.menuItemLeft}>
+              <Icon name="star" size={20} color="#8ECFC0" />
+              <Text style={styles.menuItemText}>Redeem Code</Text>
             </View>
             <Icon name="forward" size={18} color="#B0A898" />
           </Pressable>

@@ -25,10 +25,7 @@ const BENEFITS = [
   'GET THE LATEST LEARNING PACKS',
 ] as const;
 
-
-export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
-  navigation,
-}) => {
+export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({ navigation }) => {
   const [selectedPlan, setSelectedPlan] = useState<PlanId>('annual');
   const [annualProduct, setAnnualProduct] = useState<IAPProduct | null>(null);
   const [monthlyProduct, setMonthlyProduct] = useState<IAPProduct | null>(null);
@@ -87,7 +84,12 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
     }
 
     const product = selectedPlan === 'annual' ? annualProduct : monthlyProduct;
-    debugLog.info('[Purchase] handleContinue — plan:', selectedPlan, 'product:', product?.id ?? 'null');
+    debugLog.info(
+      '[Purchase] handleContinue — plan:',
+      selectedPlan,
+      'product:',
+      product?.id ?? 'null',
+    );
     if (!product) {
       Alert.alert('Not Available', 'Subscription products are loading. Please try again.');
       setIsPurchasing(false);
@@ -100,7 +102,10 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
       navigation.goBack();
     } catch (e: unknown) {
       const isCancelled =
-        e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: boolean }).userCancelled;
+        e &&
+        typeof e === 'object' &&
+        'userCancelled' in e &&
+        (e as { userCancelled: boolean }).userCancelled;
       debugLog.warn('[Purchase] handleContinue error — cancelled:', isCancelled, 'error:', e);
       if (!isCancelled) {
         const msg = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
@@ -132,7 +137,7 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
           { text: 'OK', onPress: () => navigation.goBack() },
         ]);
       } else {
-        Alert.alert('No Purchases Found', 'We couldn\'t find any previous purchases to restore.');
+        Alert.alert('No Purchases Found', "We couldn't find any previous purchases to restore.");
       }
     } catch {
       Alert.alert('Restore Failed', 'Something went wrong. Please try again.');
@@ -145,7 +150,12 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
   const handleContinueWithProvider = async (provider: 'apple' | 'google') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const localGames = [...useGameStore.getState().customGames];
-    debugLog.info('[Purchase] handleContinueWithProvider — provider:', provider, 'localGames:', localGames.length);
+    debugLog.info(
+      '[Purchase] handleContinueWithProvider — provider:',
+      provider,
+      'localGames:',
+      localGames.length,
+    );
 
     setActiveProvider(provider);
     setIsPurchasing(true);
@@ -178,8 +188,16 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
       navigation.goBack();
     } catch (e: unknown) {
       const isCancelled =
-        e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: boolean }).userCancelled;
-      debugLog.warn('[Purchase] handleContinueWithProvider error — cancelled:', isCancelled, 'error:', e);
+        e &&
+        typeof e === 'object' &&
+        'userCancelled' in e &&
+        (e as { userCancelled: boolean }).userCancelled;
+      debugLog.warn(
+        '[Purchase] handleContinueWithProvider error — cancelled:',
+        isCancelled,
+        'error:',
+        e,
+      );
       if (!isCancelled) {
         const msg = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
         Alert.alert('Error', msg);
@@ -218,226 +236,218 @@ export const StartTrialModal: React.FC<RootScreenProps<'StartTrial'>> = ({
 
   return (
     <View style={{ flex: 1 }}>
-    <ScreenContainer testID="unlock-premium-modal" scrollable>
-      <View style={styles.content}>
-        {/* Close X */}
-        <View style={styles.closeRow}>
-          <Pressable
-            onPress={handleClose}
-            style={styles.closeButton}
-            accessibilityLabel="Close"
-            accessibilityRole="button"
-          >
-            <Icon name="x" size={18} color="#EF476F" />
-          </Pressable>
-        </View>
-
-        {/* Title */}
-        <View style={styles.titleContainer}>
-          <Image
-            source={require('../../assets/images/UNLOCK_PREMIUM.webp')}
-            style={styles.titleImage}
-            resizeMode="contain"
-            accessibilityLabel="Unlock Premium"
-          />
-        </View>
-
-        {/* Subtitle */}
-        <Text style={styles.subtitle}>
-          {'ENJOY THESE BENEFITS WHEN YOU\nUPGRADE TO THE PREMIUM PLAN.'}
-        </Text>
-
-        {/* Benefits */}
-        <View style={styles.benefitsContainer}>
-          {BENEFITS.map((benefit) => (
-            <View key={benefit} style={styles.benefitRow}>
-              <View style={styles.checkCircle}>
-                <Icon name="check" size={16} color="#FFFFFF" />
-              </View>
-              <Text style={styles.benefitText}>{benefit}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* Plan cards */}
-        <View style={styles.plansContainer}>
-          {/* Yearly */}
-          <Pressable
-            onPress={() => handleSelectPlan('annual')}
-            style={[
-              styles.planCard,
-              selectedPlan === 'annual' && styles.planCardSelected,
-            ]}
-            accessibilityLabel="Yearly plan, $47.99 per year, 20% off"
-            accessibilityRole="radio"
-            accessibilityState={{ selected: selectedPlan === 'annual' }}
-          >
-            <View style={styles.planLeftSection}>
-              <View
-                style={[
-                  styles.radioOuter,
-                  selectedPlan === 'annual' && styles.radioOuterSelected,
-                ]}
-              >
-                {selectedPlan === 'annual' && (
-                  <View style={styles.radioInner} />
-                )}
-              </View>
-              <Text style={styles.planName}>YEARLY</Text>
-              <View style={styles.discountBadge}>
-                <Text style={styles.discountText}>-20%</Text>
-              </View>
-            </View>
-            <Text style={styles.planPrice}>
-              {annualProduct?.displayPrice ?? '$47.99'}/YEAR
-            </Text>
-          </Pressable>
-
-          {/* Monthly */}
-          <Pressable
-            onPress={() => handleSelectPlan('monthly')}
-            style={[
-              styles.planCard,
-              selectedPlan === 'monthly' && styles.planCardSelected,
-            ]}
-            accessibilityLabel="Monthly plan, $4.99 per month"
-            accessibilityRole="radio"
-            accessibilityState={{ selected: selectedPlan === 'monthly' }}
-          >
-            <View style={styles.planLeftSection}>
-              <View
-                style={[
-                  styles.radioOuter,
-                  selectedPlan === 'monthly' && styles.radioOuterSelected,
-                ]}
-              >
-                {selectedPlan === 'monthly' && (
-                  <View style={styles.radioInner} />
-                )}
-              </View>
-              <Text style={styles.planName}>MONTHLY</Text>
-            </View>
-            <Text style={styles.planPrice}>
-              {monthlyProduct?.displayPrice ?? '$4.99'}/MONTH
-            </Text>
-          </Pressable>
-        </View>
-
-        {/* Auth-aware action buttons */}
-        {isAuthenticated ? (
-          <Pressable
-            onPress={() => requestPurchaseWithGate('continue')}
-            disabled={isBusy}
-            style={({ pressed }) => [
-              styles.continueButton,
-              isBusy && styles.continueButtonDisabled,
-              pressed && !isBusy && styles.continueButtonPressed,
-            ]}
-            accessibilityLabel="Continue"
-            accessibilityRole="button"
-          >
-            {isPurchasing ? (
-              <LoadingSpinner size="sm" color="#FFFFFF" />
-            ) : (
-              <Text style={styles.continueText}>CONTINUE</Text>
-            )}
-          </Pressable>
-        ) : (
-          <View style={styles.authButtonsContainer}>
-            {Platform.OS === 'ios' ? (
-              <Pressable
-                onPress={() => requestPurchaseWithGate('apple')}
-                disabled={isBusy}
-                style={({ pressed }) => [
-                  styles.appleButton,
-                  isBusy && styles.continueButtonDisabled,
-                  pressed && !isBusy && styles.continueButtonPressed,
-                ]}
-                accessibilityLabel="Continue with Apple"
-                accessibilityRole="button"
-              >
-                {activeProvider === 'apple' ? (
-                  <LoadingSpinner size="sm" color="#FFFFFF" />
-                ) : (
-                  <View style={styles.providerButtonContent}>
-                    <Text style={styles.appleLogo}>{'\uF8FF'}</Text>
-                    <Text style={styles.appleButtonText}>Continue with Apple</Text>
-                  </View>
-                )}
-              </Pressable>
-            ) : (
-              <Pressable
-                onPress={() => requestPurchaseWithGate('google')}
-                disabled={isBusy}
-                style={({ pressed }) => [
-                  styles.googleButton,
-                  isBusy && styles.continueButtonDisabled,
-                  pressed && !isBusy && styles.continueButtonPressed,
-                ]}
-                accessibilityLabel="Continue with Google"
-                accessibilityRole="button"
-              >
-                {activeProvider === 'google' ? (
-                  <LoadingSpinner size="sm" color="#000000" />
-                ) : (
-                  <View style={styles.providerButtonContent}>
-                    <Text style={styles.googleG}>G</Text>
-                    <Text style={styles.googleButtonText}>CONTINUE WITH GOOGLE</Text>
-                  </View>
-                )}
-              </Pressable>
-            )}
+      <ScreenContainer testID="unlock-premium-modal" scrollable>
+        <View style={styles.content}>
+          {/* Close X */}
+          <View style={styles.closeRow}>
+            <Pressable
+              onPress={handleClose}
+              style={styles.closeButton}
+              accessibilityLabel="Close"
+              accessibilityRole="button"
+            >
+              <Icon name="x" size={18} color="#EF476F" />
+            </Pressable>
           </View>
-        )}
 
-        {/* Restore purchase */}
-        <Pressable
-          onPress={handleRestore}
-          disabled={isBusy}
-          accessibilityLabel="Restore purchase"
-          accessibilityRole="link"
-          style={styles.restoreContainer}
-        >
-          <Text style={styles.restoreText}>
-            {isRestoring ? 'RESTORING...' : 'RESTORE PURCHASE'}
+          {/* Title */}
+          <View style={styles.titleContainer}>
+            <Image
+              source={require('../../assets/images/UNLOCK_PREMIUM.webp')}
+              style={styles.titleImage}
+              resizeMode="contain"
+              accessibilityLabel="Unlock Premium"
+            />
+          </View>
+
+          {/* Subtitle */}
+          <Text style={styles.subtitle}>
+            {'ENJOY THESE BENEFITS WHEN YOU\nUPGRADE TO THE PREMIUM PLAN.'}
           </Text>
-        </Pressable>
 
-        {/* Legal links (Guidelines 1.3 + 3.1.2(c)) */}
-        <Text style={styles.legalLine}>
-          {'By subscribing, you agree to our '}
-          <Text
-            style={styles.legalLink}
-            onPress={() => setPolicyModal('terms')}
-            accessibilityRole="button"
-            accessibilityLabel="View Terms of Use"
+          {/* Benefits */}
+          <View style={styles.benefitsContainer}>
+            {BENEFITS.map((benefit) => (
+              <View key={benefit} style={styles.benefitRow}>
+                <View style={styles.checkCircle}>
+                  <Icon name="check" size={16} color="#FFFFFF" />
+                </View>
+                <Text style={styles.benefitText}>{benefit}</Text>
+              </View>
+            ))}
+          </View>
+
+          {/* Plan cards */}
+          <View style={styles.plansContainer}>
+            {/* Yearly */}
+            <Pressable
+              onPress={() => handleSelectPlan('annual')}
+              style={[styles.planCard, selectedPlan === 'annual' && styles.planCardSelected]}
+              accessibilityLabel="Yearly plan, $47.99 per year, 20% off"
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selectedPlan === 'annual' }}
+            >
+              <View style={styles.planLeftSection}>
+                <View
+                  style={[
+                    styles.radioOuter,
+                    selectedPlan === 'annual' && styles.radioOuterSelected,
+                  ]}
+                >
+                  {selectedPlan === 'annual' && <View style={styles.radioInner} />}
+                </View>
+                <Text style={styles.planName}>YEARLY</Text>
+                <View style={styles.discountBadge}>
+                  <Text style={styles.discountText}>-20%</Text>
+                </View>
+              </View>
+              <Text style={styles.planPrice}>{annualProduct?.displayPrice ?? '$47.99'}/YEAR</Text>
+            </Pressable>
+
+            {/* Monthly */}
+            <Pressable
+              onPress={() => handleSelectPlan('monthly')}
+              style={[styles.planCard, selectedPlan === 'monthly' && styles.planCardSelected]}
+              accessibilityLabel="Monthly plan, $4.99 per month"
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selectedPlan === 'monthly' }}
+            >
+              <View style={styles.planLeftSection}>
+                <View
+                  style={[
+                    styles.radioOuter,
+                    selectedPlan === 'monthly' && styles.radioOuterSelected,
+                  ]}
+                >
+                  {selectedPlan === 'monthly' && <View style={styles.radioInner} />}
+                </View>
+                <Text style={styles.planName}>MONTHLY</Text>
+              </View>
+              <Text style={styles.planPrice}>{monthlyProduct?.displayPrice ?? '$4.99'}/MONTH</Text>
+            </Pressable>
+          </View>
+
+          {/* Auth-aware action buttons */}
+          {isAuthenticated ? (
+            <Pressable
+              onPress={() => requestPurchaseWithGate('continue')}
+              disabled={isBusy}
+              style={({ pressed }) => [
+                styles.continueButton,
+                isBusy && styles.continueButtonDisabled,
+                pressed && !isBusy && styles.continueButtonPressed,
+              ]}
+              accessibilityLabel="Continue"
+              accessibilityRole="button"
+            >
+              {isPurchasing ? (
+                <LoadingSpinner size="sm" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.continueText}>CONTINUE</Text>
+              )}
+            </Pressable>
+          ) : (
+            <View style={styles.authButtonsContainer}>
+              {Platform.OS === 'ios' ? (
+                <Pressable
+                  onPress={() => requestPurchaseWithGate('apple')}
+                  disabled={isBusy}
+                  style={({ pressed }) => [
+                    styles.appleButton,
+                    isBusy && styles.continueButtonDisabled,
+                    pressed && !isBusy && styles.continueButtonPressed,
+                  ]}
+                  accessibilityLabel="Continue with Apple"
+                  accessibilityRole="button"
+                >
+                  {activeProvider === 'apple' ? (
+                    <LoadingSpinner size="sm" color="#FFFFFF" />
+                  ) : (
+                    <View style={styles.providerButtonContent}>
+                      <Text style={styles.appleLogo}>{'\uF8FF'}</Text>
+                      <Text style={styles.appleButtonText}>Continue with Apple</Text>
+                    </View>
+                  )}
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={() => requestPurchaseWithGate('google')}
+                  disabled={isBusy}
+                  style={({ pressed }) => [
+                    styles.googleButton,
+                    isBusy && styles.continueButtonDisabled,
+                    pressed && !isBusy && styles.continueButtonPressed,
+                  ]}
+                  accessibilityLabel="Continue with Google"
+                  accessibilityRole="button"
+                >
+                  {activeProvider === 'google' ? (
+                    <LoadingSpinner size="sm" color="#000000" />
+                  ) : (
+                    <View style={styles.providerButtonContent}>
+                      <Text style={styles.googleG}>G</Text>
+                      <Text style={styles.googleButtonText}>CONTINUE WITH GOOGLE</Text>
+                    </View>
+                  )}
+                </Pressable>
+              )}
+            </View>
+          )}
+
+          {/* Have a code? */}
+          <Pressable
+            onPress={() => navigation.navigate('RedeemCode')}
+            disabled={isBusy}
+            accessibilityLabel="Have a code?"
+            accessibilityRole="link"
+            style={styles.restoreContainer}
           >
-            Terms of Use
-          </Text>
-          {' and '}
-          <Text
-            style={styles.legalLink}
-            onPress={() => setPolicyModal('privacy')}
-            accessibilityRole="button"
-            accessibilityLabel="View Privacy Policy"
-          >
-            Privacy Policy
-          </Text>
-          .
-        </Text>
+            <Text style={styles.restoreText}>HAVE A CODE?</Text>
+          </Pressable>
 
-      </View>
-    </ScreenContainer>
-    <PolicyViewerModal
-      visible={policyModal !== null}
-      onClose={() => setPolicyModal(null)}
-      policy={policyModal ?? 'privacy'}
-    />
-    <ParentalGateOverlay
-      visible={showGate}
-      onPass={handleGatePass}
-      onCancel={handleGateCancel}
-    />
+          {/* Restore purchase */}
+          <Pressable
+            onPress={handleRestore}
+            disabled={isBusy}
+            accessibilityLabel="Restore purchase"
+            accessibilityRole="link"
+            style={styles.restoreContainer}
+          >
+            <Text style={styles.restoreText}>
+              {isRestoring ? 'RESTORING...' : 'RESTORE PURCHASE'}
+            </Text>
+          </Pressable>
+
+          {/* Legal links (Guidelines 1.3 + 3.1.2(c)) */}
+          <Text style={styles.legalLine}>
+            {'By subscribing, you agree to our '}
+            <Text
+              style={styles.legalLink}
+              onPress={() => setPolicyModal('terms')}
+              accessibilityRole="button"
+              accessibilityLabel="View Terms of Use"
+            >
+              Terms of Use
+            </Text>
+            {' and '}
+            <Text
+              style={styles.legalLink}
+              onPress={() => setPolicyModal('privacy')}
+              accessibilityRole="button"
+              accessibilityLabel="View Privacy Policy"
+            >
+              Privacy Policy
+            </Text>
+            .
+          </Text>
+        </View>
+      </ScreenContainer>
+      <PolicyViewerModal
+        visible={policyModal !== null}
+        onClose={() => setPolicyModal(null)}
+        policy={policyModal ?? 'privacy'}
+      />
+      <ParentalGateOverlay visible={showGate} onPass={handleGatePass} onCancel={handleGateCancel} />
     </View>
   );
 };
