@@ -10,6 +10,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Image } from 'expo-image';
+import * as Clipboard from 'expo-clipboard';
+import { useFocusEffect } from '@react-navigation/native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { Icon } from '../components/ui/Icon';
 import * as Haptics from 'expo-haptics';
@@ -23,31 +25,55 @@ import { buildShareMessage } from '../utils/shareUrl';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MainStackParamList, RootStackParamList } from '../navigation/types';
-import type { CustomGame } from '../types';
+import type { CustomGame, SharedPack } from '../types';
 
-type EditMyGamesScreenProps = CompositeScreenProps<
-  NativeStackScreenProps<MainStackParamList, 'EditMyGames'>,
+type MyGamesScreenProps = CompositeScreenProps<
+  NativeStackScreenProps<MainStackParamList, 'MyGames'>,
   NativeStackScreenProps<RootStackParamList>
 >;
 
-export const EditMyGamesScreen: React.FC<EditMyGamesScreenProps> = ({
-  navigation,
-}) => {
+export const MyGamesScreen: React.FC<MyGamesScreenProps> = ({ navigation }) => {
   const customGames = useGameStore((s) => s.customGames);
   const deleteGame = useGameStore((s) => s.deleteGame);
   const subscriptionStatus = useUserProfileStore((s) => s.subscriptionStatus);
   const displayName = useUserProfileStore((s) => s.displayName);
   const user = useAuthStore((s) => s.user);
-  const [sharingId, setSharingId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [activeShares, setActiveShares] = useState<Map<string, SharedPack>>(new Map());
 
   const isPremium = subscriptionStatus === 'premium' || subscriptionStatus === 'trial';
+
+  const refreshShares = useCallback(async () => {
+    if (!isPremium || !user?.uid) {
+      setActiveShares(new Map());
+      return;
+    }
+    try {
+      const list = await sharingService.listMyShares(user.uid);
+      const map = new Map<string, SharedPack>();
+      for (const pack of list) {
+        if (!pack.revokedAt) map.set(pack.gameId, pack);
+      }
+      setActiveShares(map);
+    } catch (err) {
+      console.warn('[MyGames] failed to load shares', err);
+    }
+  }, [isPremium, user?.uid]);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshShares();
+    }, [refreshShares]),
+  );
 
   const handleEditGame = useCallback(
     (game: CustomGame) => {
       if (game.sourceShareCode) {
         Alert.alert(
           'Shared Pack',
-          `This pack was shared with you${game.sourceCreatorName ? ` by ${game.sourceCreatorName}` : ''} and can't be edited. You can remove it from your library using the trash icon.`,
+          `This pack was shared with you${
+            game.sourceCreatorName ? ` by ${game.sourceCreatorName}` : ''
+          } and can't be edited. You can remove it from your library using the trash icon.`,
         );
         return;
       }
@@ -69,7 +95,15 @@ export const EditMyGamesScreen: React.FC<EditMyGamesScreenProps> = ({
           {
             text: isImported ? 'Remove' : 'Delete',
             style: 'destructive',
-            onPress: () => deleteGame(game.id),
+            onPress: () => {
+              deleteGame(game.id);
+              setActiveShares((prev) => {
+                if (!prev.has(game.id)) return prev;
+                const next = new Map(prev);
+                next.delete(game.id);
+                return next;
+              });
+            },
           },
         ],
       );
@@ -77,7 +111,31 @@ export const EditMyGamesScreen: React.FC<EditMyGamesScreenProps> = ({
     [deleteGame],
   );
 
-  const handleShareGame = useCallback(
+  const sharePack = useCallback(async (pack: SharedPack) => {
+    try {
+      await Share.share({
+        message: buildShareMessage({
+          shareCode: pack.shareCode,
+          packName: pack.name,
+          creatorName: pack.creatorDisplayName,
+        }),
+      });
+    } catch {
+      // user cancelled
+    }
+  }, []);
+
+  const copyShareCode = useCallback(async (pack: SharedPack) => {
+    try {
+      await Clipboard.setStringAsync(pack.shareCode);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      Alert.alert('Copied', `Share code ${pack.shareCode} copied to clipboard.`);
+    } catch {
+      Alert.alert('Failed', 'Could not copy the code. Please try again.');
+    }
+  }, []);
+
+  const handleCreateShare = useCallback(
     async (game: CustomGame) => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 
@@ -93,34 +151,77 @@ export const EditMyGamesScreen: React.FC<EditMyGamesScreenProps> = ({
         return;
       }
       if (!game.isComplete) {
-        Alert.alert(
-          'Finish the Game First',
-          'Add images and audio to all tiles before sharing.',
-        );
+        Alert.alert('Finish the Game First', 'Add images and audio to all tiles before sharing.');
         return;
       }
 
-      setSharingId(game.id);
+      setBusyId(game.id);
       try {
         const pack = await sharingService.createShare({
           ownerId: user.uid,
           creatorDisplayName: displayName || 'A BrightSprouts parent',
           game,
         });
-        const message = buildShareMessage({
-          shareCode: pack.shareCode,
-          packName: pack.name,
-          creatorName: pack.creatorDisplayName,
+        setActiveShares((prev) => {
+          const next = new Map(prev);
+          next.set(pack.gameId, pack);
+          return next;
         });
-        await Share.share({ message });
+        await sharePack(pack);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Could not create share link.';
         Alert.alert('Share Failed', msg);
       } finally {
-        setSharingId(null);
+        setBusyId(null);
       }
     },
-    [isPremium, navigation, user?.uid, displayName],
+    [isPremium, navigation, user?.uid, displayName, sharePack],
+  );
+
+  const handleRevoke = useCallback((pack: SharedPack) => {
+    Alert.alert(
+      'Stop Sharing?',
+      `No one will be able to add "${pack.name}" using this link anymore. Parents who already added it keep their copy.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Stop Sharing',
+          style: 'destructive',
+          onPress: async () => {
+            setBusyId(pack.gameId);
+            try {
+              await sharingService.revokeShare(pack.shareCode);
+              setActiveShares((prev) => {
+                const next = new Map(prev);
+                next.delete(pack.gameId);
+                return next;
+              });
+            } catch {
+              Alert.alert('Failed', 'Please try again.');
+            } finally {
+              setBusyId(null);
+            }
+          },
+        },
+      ],
+    );
+  }, []);
+
+  const handleManageShare = useCallback(
+    (pack: SharedPack) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      Alert.alert(pack.name, `Share code: ${pack.shareCode}`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Copy Code', onPress: () => copyShareCode(pack) },
+        { text: 'Share Again', onPress: () => sharePack(pack) },
+        {
+          text: 'Stop Sharing',
+          style: 'destructive',
+          onPress: () => handleRevoke(pack),
+        },
+      ]);
+    },
+    [copyShareCode, sharePack, handleRevoke],
   );
 
   const handleCreateNew = useCallback(() => {
@@ -139,7 +240,10 @@ export const EditMyGamesScreen: React.FC<EditMyGamesScreenProps> = ({
       const completedTiles = item.tiles.filter(
         (t) => t.imageUrl && (t.audioUrl || t.label.trim()),
       ).length;
-      const isSharing = sharingId === item.id;
+      const isBusy = busyId === item.id;
+      const activeShare = activeShares.get(item.id);
+      const showShareIcon = !isImported && item.isComplete && !activeShare;
+      const showSharingPill = !isImported && !!activeShare;
 
       return (
         <Pressable
@@ -174,24 +278,41 @@ export const EditMyGamesScreen: React.FC<EditMyGamesScreenProps> = ({
               </Text>
               {isImported ? (
                 <Text style={styles.sharedBadge} numberOfLines={1}>
-                  Shared{item.sourceCreatorName ? ` by ${item.sourceCreatorName}` : ''}
+                  Shared
+                  {item.sourceCreatorName ? ` by ${item.sourceCreatorName}` : ''}
                 </Text>
+              ) : showSharingPill ? (
+                <Pressable
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    handleManageShare(activeShare);
+                  }}
+                  onLongPress={(e) => {
+                    e.stopPropagation();
+                    copyShareCode(activeShare);
+                  }}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  accessibilityLabel={`Manage share for ${item.name}. Long press to copy code.`}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.sharingPill} numberOfLines={1}>
+                    SHARING · {activeShare.shareCode} ▾
+                  </Text>
+                </Pressable>
               ) : (
-                <Text style={styles.createdDate}>
-                  Created {formatDate(item.createdAt)}
-                </Text>
+                <Text style={styles.createdDate}>Created {formatDate(item.createdAt)}</Text>
               )}
             </View>
-            {!isImported && item.isComplete && (
+            {showShareIcon && (
               <Pressable
-                onPress={() => handleShareGame(item)}
-                disabled={isSharing}
+                onPress={() => handleCreateShare(item)}
+                disabled={isBusy}
                 accessibilityLabel={`Share ${item.name}`}
                 accessibilityRole="button"
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 style={styles.shareIconButton}
               >
-                {isSharing ? (
+                {isBusy ? (
                   <ActivityIndicator size="small" color="#8ECFC0" />
                 ) : (
                   <Icon name="share" size={20} color="#8ECFC0" />
@@ -214,7 +335,15 @@ export const EditMyGamesScreen: React.FC<EditMyGamesScreenProps> = ({
         </Pressable>
       );
     },
-    [handleEditGame, handleDeleteGame, handleShareGame, sharingId],
+    [
+      handleEditGame,
+      handleDeleteGame,
+      handleCreateShare,
+      handleManageShare,
+      copyShareCode,
+      busyId,
+      activeShares,
+    ],
   );
 
   const renderEmptyState = () => (
@@ -226,10 +355,7 @@ export const EditMyGamesScreen: React.FC<EditMyGamesScreenProps> = ({
       </Text>
       <Pressable
         onPress={handleCreateNew}
-        style={({ pressed }) => [
-          styles.createButton,
-          pressed && styles.createButtonPressed,
-        ]}
+        style={({ pressed }) => [styles.createButton, pressed && styles.createButtonPressed]}
         accessibilityLabel="Create your first game"
         accessibilityRole="button"
       >
@@ -239,7 +365,7 @@ export const EditMyGamesScreen: React.FC<EditMyGamesScreenProps> = ({
   );
 
   return (
-    <ScreenContainer testID="edit-my-games-screen">
+    <ScreenContainer testID="my-games-screen">
       <View style={styles.content}>
         <View style={styles.headerRow}>
           <Text style={styles.screenTitle}>MY GAMES</Text>
@@ -261,15 +387,12 @@ export const EditMyGamesScreen: React.FC<EditMyGamesScreenProps> = ({
           renderItem={renderGameItem}
           ListEmptyComponent={renderEmptyState}
           contentContainerStyle={
-            customGames.length === 0
-              ? styles.emptyListContent
-              : styles.listContent
+            customGames.length === 0 ? styles.emptyListContent : styles.listContent
           }
           showsVerticalScrollIndicator={false}
         />
       </View>
 
-      {/* Back button */}
       <Pressable
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -367,6 +490,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     ...ralewayStyle('600'),
     color: '#8ECFC0',
+    marginTop: 2,
+  },
+  sharingPill: {
+    fontSize: 12,
+    ...ralewayStyle('600'),
+    color: '#8ECFC0',
+    letterSpacing: 1,
     marginTop: 2,
   },
   shareIconButton: {

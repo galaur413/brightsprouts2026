@@ -15,28 +15,21 @@ import { migrateDeviceGames } from '../utils/migrateDeviceGames';
 import * as iapService from '../services/subscription/iapService';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type {
-  RootStackParamList,
-  MainStackParamList,
-} from '../navigation/types';
+import type { RootStackParamList, MainStackParamList } from '../navigation/types';
 
 type ParentControlsScreenProps = CompositeScreenProps<
   NativeStackScreenProps<MainStackParamList, 'ParentControls'>,
   NativeStackScreenProps<RootStackParamList>
 >;
 
-export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
-  navigation,
-}) => {
+export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({ navigation }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const signOut = useAuthStore((s) => s.signOut);
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const storeSignInWithApple = useAuthStore((s) => s.signInWithApple);
   const storeSignInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
-  const subscriptionStatus = useUserProfileStore(
-    (s) => s.subscriptionStatus,
-  );
+  const subscriptionStatus = useUserProfileStore((s) => s.subscriptionStatus);
   const setSubscriptionStatus = useUserProfileStore((s) => s.setSubscriptionStatus);
   const selectedLanguage = useUserProfileStore((s) => s.selectedLanguage);
   const audioCuesEnabled = useUserProfileStore((s) => s.audioCuesEnabled);
@@ -44,9 +37,9 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
   const displayName = useUserProfileStore((s) => s.displayName);
   const resetProfile = useUserProfileStore((s) => s.reset);
 
-  const handleEditMyGames = () => {
+  const handleMyGames = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    navigation.navigate('EditMyGames');
+    navigation.navigate('MyGames');
   };
 
   const handleChangeLanguage = () => {
@@ -64,41 +57,32 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
     navigation.navigate('EnterShareCode');
   };
 
-  const handleManageShares = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    navigation.navigate('ManageShares');
-  };
-
   const handleUpgrade = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     navigation.navigate('StartTrial', { feature: 'subscription' });
   };
 
   const handleSignOut = useCallback(() => {
-    Alert.alert(
-      'Sign Out?',
-      'Your games will still be available on this device.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Sign Out',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setIsProcessing(true);
-              await signOut();
-              resetProfile();
-              navigation.popToTop();
-            } catch (e) {
-              console.warn('Sign-out failed:', e);
-              Alert.alert('Error', 'Failed to sign out. Please try again.');
-            } finally {
-              setIsProcessing(false);
-            }
-          },
+    Alert.alert('Sign Out?', 'Your games will still be available on this device.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign Out',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            setIsProcessing(true);
+            await signOut();
+            resetProfile();
+            navigation.popToTop();
+          } catch (e) {
+            console.warn('Sign-out failed:', e);
+            Alert.alert('Error', 'Failed to sign out. Please try again.');
+          } finally {
+            setIsProcessing(false);
+          }
         },
-      ],
-    );
+      },
+    ]);
   }, [signOut, resetProfile, navigation]);
 
   const handleDeleteAccount = useCallback(() => {
@@ -147,10 +131,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
       useGameStore.getState().syncFromFirestore([]);
       navigation.popToTop();
     } catch {
-      Alert.alert(
-        'Error',
-        'Failed to delete account. Please try again.',
-      );
+      Alert.alert('Error', 'Failed to delete account. Please try again.');
     } finally {
       setIsProcessing(false);
     }
@@ -294,10 +275,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
               setSubscriptionStatus(next);
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
             }}
-            style={({ pressed }) => [
-              styles.devToggle,
-              pressed && { opacity: 0.7 },
-            ]}
+            style={({ pressed }) => [styles.devToggle, pressed && { opacity: 0.7 }]}
             accessibilityLabel="Toggle subscription status (dev only)"
           >
             <Text style={styles.devToggleText}>
@@ -310,17 +288,27 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
         <Text style={styles.sectionTitle}>SETTINGS</Text>
         <View style={styles.menuContainer}>
           <Pressable
-            onPress={handleEditMyGames}
-            accessibilityLabel="Edit my games"
+            onPress={handleMyGames}
+            accessibilityLabel="My games"
             accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.menuItem,
-              pressed && styles.menuItemPressed,
-            ]}
+            style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
           >
             <View style={styles.menuItemLeft}>
               <Icon name="gear" size={20} color="#8ECFC0" />
-              <Text style={styles.menuItemText}>Edit My Games</Text>
+              <Text style={styles.menuItemText}>My Games</Text>
+            </View>
+            <Icon name="forward" size={18} color="#B0A898" />
+          </Pressable>
+
+          <Pressable
+            onPress={handleAddSharedPack}
+            accessibilityLabel="Add a shared game"
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
+          >
+            <View style={styles.menuItemLeft}>
+              <Icon name="plus" size={20} color="#8ECFC0" />
+              <Text style={styles.menuItemText}>Add Shared Game</Text>
             </View>
             <Icon name="forward" size={18} color="#B0A898" />
           </Pressable>
@@ -329,10 +317,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
             onPress={handleChangeLanguage}
             accessibilityLabel="Change language"
             accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.menuItem,
-              pressed && styles.menuItemPressed,
-            ]}
+            style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
           >
             <View style={styles.menuItemLeft}>
               <Icon name="globe" size={20} color="#8ECFC0" />
@@ -360,40 +345,6 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
               accessibilityLabel="Toggle audio cues"
             />
           </View>
-
-          <Pressable
-            onPress={handleAddSharedPack}
-            accessibilityLabel="Add a shared pack"
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.menuItem,
-              pressed && styles.menuItemPressed,
-            ]}
-          >
-            <View style={styles.menuItemLeft}>
-              <Icon name="plus" size={20} color="#8ECFC0" />
-              <Text style={styles.menuItemText}>Add Shared Pack</Text>
-            </View>
-            <Icon name="forward" size={18} color="#B0A898" />
-          </Pressable>
-
-          {(subscriptionStatus === 'premium' || subscriptionStatus === 'trial') && (
-            <Pressable
-              onPress={handleManageShares}
-              accessibilityLabel="Manage your shared packs"
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.menuItem,
-                pressed && styles.menuItemPressed,
-              ]}
-            >
-              <View style={styles.menuItemLeft}>
-                <Icon name="share" size={20} color="#8ECFC0" />
-                <Text style={styles.menuItemText}>My Shared Packs</Text>
-              </View>
-              <Icon name="forward" size={18} color="#B0A898" />
-            </Pressable>
-          )}
 
           <Pressable
             onPress={handleSendFeedback}
@@ -426,10 +377,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
                 }}
                 accessibilityLabel="Sign out"
                 accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.signOutButton,
-                  pressed && styles.menuItemPressed,
-                ]}
+                style={({ pressed }) => [styles.signOutButton, pressed && styles.menuItemPressed]}
               >
                 <Text style={styles.signOutText}>Sign Out</Text>
               </Pressable>
@@ -440,10 +388,7 @@ export const ParentControlsScreen: React.FC<ParentControlsScreenProps> = ({
                 }}
                 accessibilityLabel="Delete account"
                 accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.deleteButton,
-                  pressed && styles.menuItemPressed,
-                ]}
+                style={({ pressed }) => [styles.deleteButton, pressed && styles.menuItemPressed]}
               >
                 <Text style={styles.deleteText}>Delete Account</Text>
               </Pressable>

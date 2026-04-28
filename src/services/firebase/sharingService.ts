@@ -58,9 +58,7 @@ export const createShare = async (params: {
 
   // Ensure all tile media is on remote HTTPS storage. If anything is still
   // local (file:// or content://) the recipient won't be able to download it.
-  const hasLocalMedia = game.tiles.some(
-    (t) => t.imageUrl && !t.imageUrl.startsWith('http'),
-  );
+  const hasLocalMedia = game.tiles.some((t) => t.imageUrl && !t.imageUrl.startsWith('http'));
   if (hasLocalMedia) {
     throw new Error(
       'This game has media that has not finished uploading yet. Please try again in a moment.',
@@ -151,9 +149,7 @@ const findActiveShareForGame = async (params: {
 
 // ─── Fetch Share ─────────────────────────────────────────────────────────────
 
-export const getShareByCode = async (
-  rawCode: string,
-): Promise<SharedPack | null> => {
+export const getShareByCode = async (rawCode: string): Promise<SharedPack | null> => {
   const shareCode = normalizeShareCode(rawCode);
   if (!shareCode) return null;
   const docRef = doc(db, SHARED_PACKS, shareCode);
@@ -183,6 +179,18 @@ export const deleteShare = async (shareCode: string): Promise<void> => {
   await deleteDoc(docRef);
 };
 
+// Revoke every active (non-revoked) share this owner has for a given game.
+// Used when the local game is deleted so share state stays tied to the game.
+export const revokeSharesForGame = async (ownerId: string, gameId: string): Promise<void> => {
+  const q = query(
+    collection(db, SHARED_PACKS),
+    where('ownerId', '==', ownerId),
+    where('gameId', '==', gameId),
+  );
+  const snapshot = await getDocs(q);
+  await Promise.all(snapshot.docs.filter((d) => !d.data().revokedAt).map((d) => revokeShare(d.id)));
+};
+
 // ─── List Owner's Shares ─────────────────────────────────────────────────────
 
 export const listMyShares = async (ownerId: string): Promise<SharedPack[]> => {
@@ -190,10 +198,7 @@ export const listMyShares = async (ownerId: string): Promise<SharedPack[]> => {
   // shares is permitted because `resource.data.ownerId == request.auth.uid`
   // passes the per-doc check. Sort client-side to avoid needing a composite
   // (ownerId, createdAt) index in Firestore.
-  const q = query(
-    collection(db, SHARED_PACKS),
-    where('ownerId', '==', ownerId),
-  );
+  const q = query(collection(db, SHARED_PACKS), where('ownerId', '==', ownerId));
   const snapshot = await getDocs(q);
   const packs = snapshot.docs.map((d) => docToSharedPack(d.id, d.data()));
   packs.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
@@ -251,7 +256,10 @@ export const isCreatorBlocked = async (params: {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const normalizeShareCode = (raw: string): string | null => {
-  const cleaned = raw.trim().toUpperCase().replace(/[^A-Z2-9]/g, '');
+  const cleaned = raw
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z2-9]/g, '');
   if (cleaned.length !== SHARE_CODE_LENGTH) return null;
   return cleaned;
 };

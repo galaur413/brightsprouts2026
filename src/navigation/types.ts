@@ -21,18 +21,24 @@ export type RootStackParamList = {
 export type MainStackParamList = {
   MainScreen: undefined;
   GamePlay: { gameId: string; packType: 'bundled' | 'custom' };
-  AgeVerification: { destination: 'ParentControls' | 'CreateGame' | 'StartTrial'; feature?: string };
+  AgeVerification: {
+    destination: 'ParentControls' | 'CreateGame' | 'StartTrial';
+    feature?: string;
+  };
   ParentControls: undefined;
-  EditMyGames: undefined;
+  MyGames: undefined;
   CreateGame: undefined;
   EditGame: { gameId: string };
   AddImageVoiceCue: { gameId: string };
-  ManageShares: undefined;
 };
 
 // Screen props helpers
-export type RootScreenProps<T extends keyof RootStackParamList> =
-  NativeStackScreenProps<RootStackParamList, T>;
+export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<
+  RootStackParamList,
+  T
+>;
 
-export type MainScreenProps<T extends keyof MainStackParamList> =
-  NativeStackScreenProps<MainStackParamList, T>;
+export type MainScreenProps<T extends keyof MainStackParamList> = NativeStackScreenProps<
+  MainStackParamList,
+  T
+>;
